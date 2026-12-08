@@ -1,0 +1,31 @@
+schema: spec-driven
+
+context: |
+  timber-action is the GitHub Action that runs one of timber's environment
+  applies from a GitHub workflow. timber, in boomdrivedev/timber, delivers
+  what the merge queue lands: it versions, packages, signs and pushes a
+  build's outputs as OCI artifacts with attestations into a registry the
+  owner controls, and keeps channels and environments.
+
+  timber-action's rules and decisions are claims in Boom, and this
+  repository keeps none of its own: `boom query --repository
+  timber-action` gives them, `boom query --repository timber` gives
+  timber's, and `boom query --path timber-action:<file>` gives the claims
+  that bind a file. A change that relies on a claim names it; one that
+  departs from a claim names it and says why. A new rule or decision is
+  proposed to Boom as a claim, or as a new version of the claim that
+  covers it, and never written as a file.
+
+  Every moon command runs inside devenv shell. Commit by pathspec only:
+  git add <paths>; git commit -m "<subject>" -- <paths>. Conventional
+  Commits, scope the part of the tree touched. main is protected: work on
+  a worktree branch and land with sluice submit main.
+
+rules:
+  proposal:
+    - State what is out of scope and which later change it waits on
+  specs:
+    - Before you commit a change's specs, run `openspec validate --all --strict` in the shell and fix each requirement it refuses.
+  tasks:
+    - Every task names its verification, a moon task of a layer, which agents and people run by hand since the gate runs check-static alone, or the task says why no moon task can run it; a rule or decision the change makes is proposed to Boom as a claim
+    - A change that adds a language, a file type or a part with its own tooling has a task that puts it under treefmt, its linter and a check-static moon task, and makes the part a moon project of its own in .moon/workspace.yml, with its language declared and a task per check
