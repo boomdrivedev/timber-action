@@ -29,6 +29,14 @@ treefmt and statix, sluice, flume and OpenSpec. timber, at
   `aarch64-darwin`, on tags `v<x.y.z>`. No release publishes a digest or
   an attestation.
 
+GitHub's Marketplace lists an action from a public repository whose
+root holds its one action metadata file, under a `name` that no listed
+action, no GitHub account and no Marketplace category holds. `branding`
+takes one of the Feather icons that GitHub supports and one of nine
+colors. GitHub's documentation names one way to list a release: the
+release's page, with "Publish this Action to the GitHub Marketplace"
+chosen.
+
 See proposal.md for what is out of scope and what each part waits on.
 
 ## Goals / Non-Goals
@@ -215,6 +223,70 @@ lint adds actionlint over `.github/workflows/`. devenv pins Biome and
 actionlint. Snapshots and the tables of wrong cases are excluded from
 formatting, each with its reason.
 
+### 11. The listing's metadata: `Timber Apply`, one line, `layers` in orange
+
+`action.yml` carries:
+
+```yaml
+name: Timber Apply
+description: Apply a timber environment in a GitHub job, signed with the job's own identity.
+author: boomdrivedev
+branding:
+  icon: layers
+  color: orange
+```
+
+The name names the tool and its one act in timber's terms
+(`names-use-the-domains-terms`). On 2026-12-10, no Marketplace action
+and no GitHub account held `timber-apply`. A unit test reads
+`action.yml` and holds the name, the one line and the branding to GitHub's
+sets, so an edit that breaks the listing fails before a release.
+
+- Not taken: `Timber`. A GitHub account holds that name, and GitHub
+  refuses an action named for an account that another owner holds.
+- Not taken: `Timber Action`. It names the kind of thing, not what it
+  does.
+- Not taken: the icon `package`. Many listed actions show it, and
+  `layers` reads as stacked timber.
+
+### 12. The README leads with the user's whole job
+
+The README's first block is the whole `.github/workflows/timber.yml`, as
+`timbers-action-is-a-github-marketplace-action` (outcome 2) lists it,
+with the fewest inputs:
+
+```yaml
+name: timber
+on:
+  workflow_dispatch:
+    inputs:
+      drive: {required: true}
+      component: {}
+      environment: {}
+      after: {}
+jobs:
+  timber:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
+      packages: write
+    steps:
+      - uses: boomdrivedev/timber-action@v1
+        with:
+          registry: ghcr.io/acme/timber
+```
+
+Each input and output, the `credentials` input among them, follows it.
+`contents: read` lets the action clone the repository, since a job that
+names its permissions is granted no other. `packages: write` lets the
+default login push to `ghcr.io` (decision 7).
+
+- Not taken: the README showing the step alone, as the example of
+  `timber-runs-in-a-ci-job-by-its-own-action` does. The user would still
+  assemble the trigger, the permissions and the environment.
+
 ## Risks / Trade-offs
 
 - [Node 24's type stripping prints an experimental warning on some
@@ -229,9 +301,15 @@ formatting, each with its reason.
   copy] → An asset replaced before the release is pinned as replaced.
   timber's release publishing its own digest or attestation would close
   this, as a unit of timber.
-- [GitHub lists a release in its Marketplace only when a person
-  publishes it on the release's page] → The first listing is a person's
-  act, and later releases are made by the workflow.
+- [GitHub's documentation lists a release in its Marketplace only from
+  the release's page] → The release workflow makes each release, and
+  listing it is a later change of this repository. The first listing is
+  the owner's act.
+- [The name and the branding are public for good once listed] → The
+  first listing is the owner's act, so the owner sees both before they
+  are public. Until then, a later change renames at no cost.
+- [Another action takes `Timber Apply` before the first listing] → GitHub
+  refuses the publish naming the name, and a change picks another.
 - [Moving `v<major>` rewrites a tag that callers resolve] → Only a
   release of the same major moves it, and only to a release whose
   inputs a caller's `with:` still fits.

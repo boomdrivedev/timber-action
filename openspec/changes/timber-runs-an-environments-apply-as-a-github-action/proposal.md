@@ -8,13 +8,20 @@ repository's CI job apply a timber environment by one step,
 writes and the cloud starts by workflow dispatch. This repository holds
 nothing of that action yet, so no job can run it. Written by hand, each
 operator would keep a dozen lines of installer, file-writing shell and
-timber's flags.
+timber's flags. `timbers-action-is-a-github-marketplace-action@07cf4261eb5d`
+makes it a GitHub Marketplace action, so a user finds it there and
+writes their whole job in a few lines around its one step.
 
 ## What Changes
 
 - A GitHub Action at the root of this repository, `action.yml`, whose
   code runs on the runner's Node 24 with no build and no runtime
   dependency.
+- `action.yml` is the repository's one action metadata file, as the
+  Marketplace lists it. It carries a unique name, `Timber Apply`, a
+  one-line description, and branding: an icon and a color.
+- The README shows a user's whole job, the workflow file that runs the
+  action, in a few lines around its one step.
 - The action installs the timber release that its own release names: the
   Linux asset of that release for the runner's machine, checked against
   the SHA-256 that the release commit wrote. A tree that names version
@@ -63,6 +70,8 @@ timber's flags.
   channel.
 - `action-release`: how a release of the action names one timber release,
   and how its version and its major tag move.
+- `marketplace-action`: what the action's metadata says of it to GitHub's
+  Marketplace, and the user's whole job that its README shows.
 
 ### Modified Capabilities
 
@@ -71,7 +80,8 @@ None. The repository has no specs yet.
 ## Impact
 
 - New: `action.yml`, the action's code and tests under `action/`, a
-  release workflow under `.github/workflows/`, and the README's usage.
+  release workflow under `.github/workflows/`, and the README's job and
+  usage.
 - New tooling: Node 24 pinned through proto, TypeScript, Biome and
   actionlint. Each runs through the devenv shell, under treefmt and moon.
 - Callers: the job that timber's setup writes, and the cloud's dispatch
@@ -102,9 +112,13 @@ Each of these waits on work outside this change:
   action. This waits on the design of how that job gets them.
 - **Work in other repositories.** timber's release starting this
   repository's release, timber's setup writing `.github/workflows/timber.yml`
-  and the policy's signer listing, and the cloud's dispatch inputs are
-  units of timber and boomdrive-cloud.
+  as the job that this README shows, the policy's signer listing, and the
+  cloud's dispatch inputs are units of timber and boomdrive-cloud.
 - **Registries that need a credential helper,** such as Amazon ECR's
   `ecr-login`. These wait on a later change of this repository.
-- **The action's first listing in GitHub's Marketplace.** This is a
-  person's act on the release's page.
+- **The action's listing in GitHub's Marketplace.** Each release
+  published to the Marketplace waits on a later change of this
+  repository. The first publish waits on the owner of `boomdrivedev`, who
+  accepts the Marketplace Developer Agreement and chooses the
+  Marketplace on the release's page
+  (`timbers-action-is-a-github-marketplace-action`, outcomes 3 and 5).
