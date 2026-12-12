@@ -1,0 +1,18 @@
+{"schema":"sluice/log@1","at":"2026-12-12T19:41:41Z","event":"carried","to":"origin","numbers":{"1":1}}
+{"schema":"sluice/log@1","at":"2026-12-12T19:41:44Z","event":"took","by":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:41:47Z","event":"opened","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T19:41:47Z","event":"claimed","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:41:47Z","event":"testing","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","submissions":[1],"place":"sluice/try/bolt/timber-action-is-licensed/1"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:01Z","event":"running","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:05Z","event":"ran","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","task":"root:format","hash":"03329e38575d4ef210f33cd96a9eadf6b93ca4a0cfeff3a31b8c484a62378bc0","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:05Z","event":"ran","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","task":"root:licenses","hash":"6cc6213810231d0320b64c85d0f7575041b6750dd127e7b884b56e9daddfa977","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:05Z","event":"ran","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","task":"root:lint","hash":"69d0c424dcbcce50ad7ec433cb318449bde27cbcab22c12381b400d51695491e","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:05Z","event":"ran","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","task":"root:lint-shellcheck","hash":"68b6b4715c50a544a5bf0cfafa8898b8516548cc27bdb485e7d24660f68814b3","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:05Z","event":"detail","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","detail":{"took_ms":454,"estimate_ms":619,"changed":["devenv.nix",".moon/workspace.yml","README.md","openspec/changes/archive/2026-12-12-timber-action-is-licensed-mit-or-apache-2-0/tasks.md","openspec/specs/dependency-licenses/spec.md","CONTRIBUTING.md","LICENSE-MIT","check-licenses.sh","check-licenses-cases.sh","openspec/changes/archive/2026-12-12-timber-action-is-licensed-mit-or-apache-2-0/proposal.md","CLAUDE.md","LICENSE","openspec/changes/archive/2026-12-12-timber-action-is-licensed-mit-or-apache-2-0/.openspec.yaml","moon.yml","openspec/changes/archive/2026-12-12-timber-action-is-licensed-mit-or-apache-2-0/specs/dependency-licenses/spec.md","treefmt.nix","LICENSE-APACHE"]}}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:05Z","event":"ended","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:05Z","event":"result","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","result":"passed"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:05Z","event":"landing","ids":[1],"from":"0312cc5c3a4bd7ee10acc97e5da575e59afec53a","to":"cc762fd4cbac772c698ea1e7b19657da23e41797"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:09Z","event":"released","place":"sluice/try/bolt/timber-action-is-licensed/1"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:09Z","event":"closed","combination":"7d4fb2bca37f0d0d7df571a432b98b5af5be04b1","run":0}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:12Z","event":"landed","ids":[1],"to":"cc762fd4cbac772c698ea1e7b19657da23e41797"}
+{"schema":"sluice/log@1","at":"2026-12-12T19:42:13Z","event":"pending","id":1,"notification":"1:landed","why":"no session recorded"}

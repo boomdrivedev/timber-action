@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 1,
+  "branch": "bolt/timber-action-is-licensed",
+  "head": "5bb4bff0cd4dc325e8ca7e9b0aed0757c3186973",
+  "from": {
+    "agent": "chore/timber-action-is-licensed-mit-or-apache-2-0",
+    "worktree": "chore/timber-action-is-licensed-mit-or-apache-2-0",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/chore--timber-action-is-licensed-mit-or-apache-2-0",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T19:41:40Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "7d4fb2bca37f0d0d7df571a432b98b5af5be04b1",
+    "on": "0312cc5c3a4bd7ee10acc97e5da575e59afec53a",
+    "submissions": [
+      1
+    ]
+  },
+  "result": "passed",
+  "landed_as": "cc762fd4cbac772c698ea1e7b19657da23e41797",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 19000,
+  "span": "00-10070d226677cc67661da27d4a4f1212-28555c86ce10a521-01"
+}
