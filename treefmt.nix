@@ -1,9 +1,9 @@
 _: {
   settings = {
     # treefmt formats alone: the linters run in tasks of their own, the
-    # root's lint among them. A tracked file no formatter claims and no
-    # exclude names fails the check: a new file type is decided in the
-    # change that adds it.
+    # root's lint and lint-shellcheck among them. A tracked file no
+    # formatter claims and no exclude names fails the check: a new file
+    # type is decided in the change that adds it.
     on-unmatched = "fatal";
 
     # What no formatter owns, each with its reason.
@@ -44,6 +44,10 @@ _: {
   programs = {
     deadnix.enable = true;
     nixfmt.enable = true;
+    shfmt = {
+      enable = true;
+      indent_size = 2;
+    };
     taplo.enable = true;
     yamlfmt = {
       enable = true;
