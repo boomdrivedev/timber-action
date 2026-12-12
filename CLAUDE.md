@@ -26,9 +26,19 @@ moves.
 
 Work lands on main only through sluice: work on a worktree branch and
 `sluice submit main`. Never push to main. sluice's gate on every branch
-requires `check-static` alone, each project's format, lint and typecheck:
+requires `check-static` alone, each project's format, lint and typecheck,
+with `root:licenses`, the licence of each package that a tracked
+`package-lock.json` resolves and of each `package.json`:
 `devenv shell -- moon run ':#check-static'`. Run every repository tool
 through the shell, `devenv shell -- <command>`.
+
+## Licence
+
+timber-action is MIT OR Apache-2.0, under MadSwan LLC's copyright line,
+and each commit of a contribution carries a DCO sign-off
+(CONTRIBUTING.md). Each `package.json` states `"license": "MIT OR
+Apache-2.0"`. A dependency's licence joins `check-licenses.sh`'s list only
+in the change that brings the package that needs it.
 
 ## Commits
 
