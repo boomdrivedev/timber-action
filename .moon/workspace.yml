@@ -2,7 +2,8 @@
 # tree; each part with its own language or tooling, the action among them,
 # is a project of its own, listed here, holding its own checks. A
 # branch's policy requires checks by tag:
-#   check-static  each project's format, lint and typecheck tasks, which
+#   check-static  each project's format, lint and typecheck tasks, the
+#                 root's licenses and lint-shellcheck among them, which
 #                 run no test and build nothing: the one tag every branch
 #                 of every boomdrive kit requires (the user, 2026-12-03)
 # Each check is tagged with its layer too, which agents and people run by
