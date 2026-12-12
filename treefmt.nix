@@ -12,8 +12,12 @@ _: {
       "*.md"
       # Written by devenv in its own layout.
       "*.lock"
-      # The licence, as the licence is written.
-      "LICENSE"
+      # timber-action's two licences, each licence's text as its steward
+      # gives it, with MadSwan LLC's copyright line in LICENSE-MIT
+      # (each-tool-is-licensed-mit-or-apache-2-0;
+      # each-tools-copyright-line-names-madswan-llc).
+      "LICENSE-MIT"
+      "LICENSE-APACHE"
       # Git's own list of what it ignores.
       ".gitignore"
       # Empty markers that keep OpenSpec's directories in the tree.
