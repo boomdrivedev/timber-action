@@ -9,3 +9,10 @@ proto:
 # task's hash, so a toolchain change never replays an older result.
 node:
   versionFromPrototools: true
+
+# The action's dev dependencies, which moon installs with npm from
+# action/package-lock.json before a task of the action runs, and the
+# node_modules/.bin each such task finds its tools on.
+javascript:
+  packageManager: 'npm'
+npm: {}

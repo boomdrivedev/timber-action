@@ -1,0 +1,13 @@
+{
+  "name": "timber-action",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "Apply a timber environment in a GitHub job, signed with the job's own identity.",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.0.2",
+    "yaml": "2.9.1"
+  }
+}
