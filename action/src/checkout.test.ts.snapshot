@@ -1,0 +1,13 @@
+exports[`a git that fails is refused, naming its command, its exit code and its words 1`] = `
+{
+  "ok": false,
+  "words": "git clone exited 128: fatal: repository not found"
+}
+`;
+
+exports[`the runner names the run's repository and commit 1`] = `
+{
+  "ok": false,
+  "words": "the runner's GITHUB_REPOSITORY is not owner/name: \\"acme\\""
+}
+`;
