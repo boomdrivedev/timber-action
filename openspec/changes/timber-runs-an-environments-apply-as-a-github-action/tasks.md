@@ -61,7 +61,7 @@
   - the one step `uses: boomdrivedev/timber-action@v1`, with `registry` alone
 
   After it, cover each input and output, the `credentials` input by an example, and the step's failure on any answer but `ok`. Say that the apply finds the channel empty until the store's trade lands. Check it by hand, since no task reads Markdown (`no-task-reads-markdown`): copy the README's job into a file in the scratchpad, outside the tree, and check that `devenv shell -- actionlint <that file>` finds no error. Then read the README against `action.yml`'s inputs and outputs.
-- [ ] 6.6 Propose to Boom design decisions 6 and 8 as decisions that bind timber-action. Decision 6: the action makes its own checkout, with timber's fetches authorized for the run. Decision 8: an `after` dispatch runs `timber follow --component`, and fails where follow does not name the dispatched channel. Check that `boom show <name>` lists each proposed version. No moon task runs a proposal.
+- [x] 6.6 Propose to Boom design decisions 6 and 8 as decisions that bind timber-action. Decision 6: the action makes its own checkout, with timber's fetches authorized for the run. Decision 8: an `after` dispatch runs `timber follow --component`, and fails where follow does not name the dispatched channel. Check that `boom show <name>` lists each proposed version. No moon task runs a proposal.
 
 ## 7. The release
 
