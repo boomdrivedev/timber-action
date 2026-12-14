@@ -15,7 +15,7 @@
 
 ## 3. Reading the run
 
-- [ ] 3.1 Add `action/release.json` holding `{"timber": "0.0.0", "assets": {}}`. Write `action/src/release.ts`, which reads it from the action's own tree and refuses `0.0.0` (`timber-install`, "A tree that names no timber release installs nothing"). Check that `devenv shell -- moon run action:test` passes with its unit test.
+- [x] 3.1 Add `action/release.json` holding `{"timber": "0.0.0", "assets": {}}`. Write `action/src/release.ts`, which reads it from the action's own tree and refuses `0.0.0` (`timber-install`, "A tree that names no timber release installs nothing"). Check that `devenv shell -- moon run action:test` passes with its unit test.
 - [ ] 3.2 Write `action/src/machine.ts`, which maps the runner's `RUNNER_OS` and `RUNNER_ARCH` to the asset's name, and refuses any other runner by its system and machine (`timber-install`, "The runner's machine picks the asset"). Check that `devenv shell -- moon run action:test` passes with its unit test.
 - [ ] 3.3 Write `action/src/dispatch.ts`, which reads the event's name and the event file's `inputs`, and counts an empty value as not named (`run-inputs`, design decision 4). Write one table of wrong cases, one case for each kind of refusal, each answer compared as a snapshot. Check that `devenv shell -- moon run action:test` passes.
 - [ ] 3.4 Write `action/src/inputs.ts`, which reads `registry`, `signer`, the registry's login and `token`, and checks that `ACTIONS_ID_TOKEN_REQUEST_URL` and `ACTIONS_ID_TOKEN_REQUEST_TOKEN` are present (`run-inputs`). Write one table of wrong cases, with snapshots. Check that `devenv shell -- moon run action:test` passes.
