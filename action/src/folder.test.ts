@@ -3,9 +3,8 @@ import { mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { layout, makeRunFolder } from "./folder.ts";
+import { layout, makeRunFolder, removeRunFolder as post } from "./folder.ts";
 import { NodeSystem } from "./node-system.ts";
-import { post } from "./post.ts";
 
 // The real profile in a scratch folder, with the environment a step is given.
 class ScratchSystem extends NodeSystem {

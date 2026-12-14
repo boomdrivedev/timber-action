@@ -2,4 +2,7 @@
 // runs it after the job, whatever its outcome, and it removes the run's
 // folder where the main step left it.
 
-export { removeRunFolder as post } from "./folder.ts";
+import { removeRunFolder } from "./folder.ts";
+import { NodeSystem } from "./node-system.ts";
+
+await removeRunFolder(new NodeSystem());

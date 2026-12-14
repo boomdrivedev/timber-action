@@ -53,7 +53,7 @@
   - a dispatched channel that follow does not name
 
   Check that `devenv shell -- moon run action:test` passes.
-- [ ] 6.4 Wire `action/src/main.ts` and `action/src/post.ts` to `node-system.ts` and `run.ts`. Check that `devenv shell -- moon run action:typecheck` passes. Also check that `GITHUB_EVENT_NAME=push devenv shell -- node action/src/main.ts` exits 1, printing an `::error::` that names `push`. No moon task runs the entry under a runner's environment.
+- [x] 6.4 Wire `action/src/main.ts` and `action/src/post.ts` to `node-system.ts` and `run.ts`. Check that `devenv shell -- moon run action:typecheck` passes. Also check that `GITHUB_EVENT_NAME=push devenv shell -- node action/src/main.ts` exits 1, printing an `::error::` that names `push`. No moon task runs the entry under a runner's environment.
 - [ ] 6.5 Write the README (design decision 12, `marketplace-action`). Its first block is the whole `.github/workflows/timber.yml` of design decision 12:
   - `workflow_dispatch` with the inputs `drive`, `component`, `environment` and `after`
   - `environment: ${{ inputs.environment }}`
