@@ -125,3 +125,36 @@ The action runs on a Linux runner on X64 or ARM64, with the runner's own
 Node 24, `git` and `tar`. It installs the timber release that its own
 release names, checked against the SHA-256 that the release recorded,
 into a folder of the run, and puts nothing on the job's `PATH`.
+
+## Releases
+
+A release names one timber release. A maintainer of
+`boomdrivedev/timber-action` starts the `release` workflow from main,
+with the timber version it installs:
+
+```console
+gh workflow run release.yml --ref main -f timber=<timber version>
+```
+
+The workflow refuses to run off main. `action/scripts/release.ts`
+downloads `timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz`
+of that timber release, and refuses a version that is not
+`<major>.<minor>.<patch>` or a release that lacks either asset. It writes
+the timber version and the SHA-256 of each asset into
+`action/release.json`, and the action's version into
+`action/package.json`, in a release commit off main,
+`chore(release): v<x.y.z>`. Main keeps naming `0.0.0` and no digest, so a
+job that uses `@main` installs nothing.
+
+The version follows the inputs of `action.yml` at the previous release:
+
+- The first release is `1.0.0`.
+- An input removed, an input made required, or a required input added
+  moves the major: a caller's `with:` would break.
+- Otherwise, a release that names another timber release moves the minor.
+- Any other release moves the patch.
+
+The workflow tags the release commit `v<x.y.z>`, moves the major tag
+`v<x>` to it, and makes the GitHub release, whose notes name the timber
+release. Every other tag stays where it is. To roll a release back, move
+`v<x>` back to the previous release's commit.
