@@ -10,7 +10,7 @@
   - the tag `beta`
 
   Check that `devenv shell -- moon run action:test` passes.
-- [ ] 1.2 Write `action/scripts/major.ts <tag>`, in the form of `action/scripts/release.ts` (design decision 2):
+- [x] 1.2 Write `action/scripts/major.ts <tag>`, in the form of `action/scripts/release.ts` (design decision 2):
   1. It refuses the tag by 1.1's rule before it runs anything, printing an `::error::` and exiting 1.
   2. It lists the tag of each published release through `NodeSystem`, with `gh api --paginate repos/$GITHUB_REPOSITORY/releases --jq '.[] | select(.draft | not) | .tag_name'`.
   3. It prints its answer. Where it holds the tag, the answer names the newest published release of the major.
