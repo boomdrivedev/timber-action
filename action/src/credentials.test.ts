@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { readCredentials } from "./credentials.ts";
 import { table } from "./table.ts";
 
-test("a value holds the rest of its line, = and all", () => {
-  assert.deepEqual(readCredentials("onepassword=ops_ab==\n"), {
+test("a value holds the rest of its line, = and all, without its line ending", () => {
+  assert.deepEqual(readCredentials("onepassword=ops_ab==\r\n"), {
     ok: true,
     value: [{ name: "onepassword", value: "ops_ab==" }],
   });
