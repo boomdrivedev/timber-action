@@ -166,3 +166,16 @@ The workflow tags the release commit `v<x.y.z>`, moves the major tag
 `v<x>` to it, and makes the GitHub release, whose notes name the timber
 release. Every other tag stays where it is. To roll a release back, move
 `v<x>` back to the previous release's commit.
+
+## License
+
+timber-action is licensed under either of
+
+- the Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)), or
+- the MIT license ([LICENSE-MIT](LICENSE-MIT)),
+
+at your option. Copyright (c) 2026 MadSwan LLC.
+
+A contribution comes in under the same two licenses, with a Developer
+Certificate of Origin sign-off on each of its commits
+([CONTRIBUTING.md](CONTRIBUTING.md)).

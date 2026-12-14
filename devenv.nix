@@ -88,6 +88,18 @@ let
     assert pkgs.actionlint.version == "1.7.12";
     pkgs.actionlint;
 
+  # The licence check: root:licenses reads each npm lockfile with jq, and
+  # root:lint-shellcheck lints its scripts with shellcheck. nixpkgs'
+  # builds, pinned by devenv.lock and asserted to be these versions, so
+  # every host that runs the gate runs the same
+  # (tools-at-their-pinned-versions).
+  jq =
+    assert pkgs.jq.version == "1.8.2";
+    pkgs.jq;
+  shellcheck =
+    assert pkgs.shellcheck.version == "0.11.0";
+    pkgs.shellcheck;
+
   # The application toolchain .prototools pins, on PATH. proto's home is
   # this repository's, in the git common dir so every worktree shares it,
   # and only this repository's pins are read (no global .prototools).
@@ -116,6 +128,9 @@ in
     # The action's lint (action/moon.yml) and the root's lint-actions.
     biome
     actionlint
+    # The licence check and the lint of its scripts (moon.yml).
+    jq
+    shellcheck
   ];
 
   # moon's task archives (.moon/cache/outputs) are a link into the git common
