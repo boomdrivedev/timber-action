@@ -1,0 +1,51 @@
+exports[`the push's table of cases 1`] = `
+{
+  "case": "a-push-of-a-tag",
+  "answer": {
+    "ok": false,
+    "words": "timber-action publishes a push of the default branch main alone, and this push is of refs/tags/v1.0.0"
+  }
+}
+`;
+
+exports[`the push's table of cases 2`] = `
+{
+  "case": "a-push-of-another-branch",
+  "answer": {
+    "ok": false,
+    "words": "timber-action publishes a push of the default branch main alone, and this push is of refs/heads/feature"
+  }
+}
+`;
+
+exports[`the push's table of cases 3`] = `
+{
+  "case": "a-push-of-the-default-branch",
+  "answer": {
+    "ok": true,
+    "value": {
+      "branch": "main"
+    }
+  }
+}
+`;
+
+exports[`the push's table of cases 4`] = `
+{
+  "case": "event-file-not-json",
+  "answer": {
+    "ok": false,
+    "words": "the run's event file is not JSON: Unexpected end of JSON input"
+  }
+}
+`;
+
+exports[`the push's table of cases 5`] = `
+{
+  "case": "no-default-branch",
+  "answer": {
+    "ok": false,
+    "words": "the push's event file names no default branch: its repository.default_branch is empty or not given"
+  }
+}
+`;
