@@ -133,8 +133,16 @@ A release names one timber release. A maintainer of
 with the timber version it installs:
 
 ```console
-gh workflow run release.yml --ref main -f timber=<timber version>
+gh workflow run release.yml --ref main -f timber=0.18.0
 ```
+
+The workflow offers timber `0.18.0` alone. timber's main after
+`1fe3b667` changed its store's schema v1 in place, and production's
+cloud refuses it, so a release names timber `0.18.0` alone until the
+design rules on a timber v2. timber `0.18.0` does not carry timber's sync
+of the drive's store by the job's identity (`6bd0536e`), so the apply
+answers `absent` until a release of the action names a timber release
+that carries it.
 
 The workflow refuses to run off main. `action/scripts/release.ts`
 downloads `timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz`

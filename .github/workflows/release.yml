@@ -8,10 +8,16 @@ name: release
 on:
   workflow_dispatch:
     inputs:
+      # timber 0.18.0 alone: timber's main after 1fe3b667 changed its
+      # store's schema v1 in place, which production's cloud refuses, so no
+      # release names a later timber until the design rules on a timber v2.
       timber:
-        description: The timber release the action installs, <major>.<minor>.<patch>.
+        description: The timber release the action installs.
         required: true
-        type: string
+        type: choice
+        options:
+          - 0.18.0
+        default: 0.18.0
 
 permissions:
   contents: write
