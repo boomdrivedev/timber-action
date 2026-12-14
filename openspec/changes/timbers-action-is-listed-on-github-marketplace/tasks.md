@@ -39,7 +39,7 @@
 
 ## 3. The README and the listing
 
-- [ ] 3.1 Rewrite the README's "Releases" section by design decision 4 (`marketplace-action`). Keep what it says of the timber release and the version rule. Replace the release's last steps with these:
+- [x] 3.1 Rewrite the README's "Releases" section by design decision 4 (`marketplace-action`). Keep what it says of the timber release and the version rule. Replace the release's last steps with these:
   - The release workflow pushes the tag `v<x.y.z>` and makes a draft GitHub release.
   - A maintainer with two-factor authentication publishes the draft from its page with "Publish this Action to the GitHub Marketplace" chosen. That lists the release.
   - On that publish, `major-tag.yml` moves `v<x>` where the release is the newest published release of its major.
