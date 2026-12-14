@@ -11,7 +11,7 @@
 
 ## 2. The seam
 
-- [ ] 2.1 Write the seam `System` in `action/src/system.ts` (design decision 2), its real profile in `action/src/node-system.ts`, and its fake beside the tests. Write one seam suite, `action/src/system.seam.test.ts`, that runs against both profiles. It covers running a program with an argument list and an environment, downloading bytes from a local HTTP server on `127.0.0.1`, writing a file with a mode, and removing a folder. Check that `devenv shell -- moon run action:test-seam` passes.
+- [x] 2.1 Write the seam `System` in `action/src/system.ts` (design decision 2), its real profile in `action/src/node-system.ts`, and its fake beside the tests. Write one seam suite, `action/src/system.seam.test.ts`, that runs against both profiles. It covers running a program with an argument list and an environment, downloading bytes from a local HTTP server on `127.0.0.1`, writing a file with a mode, and removing a folder. Check that `devenv shell -- moon run action:test-seam` passes.
 
 ## 3. Reading the run
 
