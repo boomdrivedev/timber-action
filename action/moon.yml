@@ -42,7 +42,7 @@ tasks:
     inputs:
       - '@group(sources)'
       - 'src/**/*.snapshot'
-      - 'src/**/cases/**/*'
+      - 'src/cases/**/*'
       - 'scripts/**/*.snapshot'
       - '@group(manifest)'
       - '@group(pins)'

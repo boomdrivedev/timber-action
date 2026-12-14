@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!action/package-lock.json"]
+    "includes": ["**", "!action/package-lock.json", "!action/src/cases"]
   },
   "formatter": {
     "indentStyle": "space",
