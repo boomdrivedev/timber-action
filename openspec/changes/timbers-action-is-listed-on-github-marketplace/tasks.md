@@ -35,7 +35,7 @@
   5. Where `move` is `true`, `git tag --force "$MAJOR" "$TAG"` and `git push --force origin "refs/tags/$MAJOR"`.
 
   Its header comment says that a maintainer's publish starts it, and names `action-release` and `timbers-action-is-a-github-marketplace-action`. Check that `devenv shell -- moon run root:lint-actions` and `devenv shell -- treefmt --ci .github/workflows/major-tag.yml` pass. No moon task runs a workflow: the first release's publish proves it.
-- [ ] 2.3 Propose to Boom design decisions 1 and 2 as one decision that binds timber-action. Each release is a draft that a maintainer publishes from its page with the Marketplace chosen, which lists it. `v<major>` moves on that publish to the newest published release of its major. Load the skill `boom:proposing-claims` first. Cite `timbers-action-is-a-github-marketplace-action` and `a-release-tags-a-release-commit-off-main`. Check that `boom show <name>` lists the proposed version. No moon task runs a proposal.
+- [x] 2.3 Propose to Boom design decisions 1 and 2 as one decision that binds timber-action. Each release is a draft that a maintainer publishes from its page with the Marketplace chosen, which lists it. `v<major>` moves on that publish to the newest published release of its major. Load the skill `boom:proposing-claims` first. Cite `timbers-action-is-a-github-marketplace-action` and `a-release-tags-a-release-commit-off-main`. Check that `boom show <name>` lists the proposed version. No moon task runs a proposal.
 
 ## 3. The README and the listing
 
