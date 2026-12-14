@@ -20,7 +20,7 @@
 
 ## 2. The release and the major tag's workflow
 
-- [ ] 2.1 Make each release a draft (design decision 1, `action-release`, "A release has a GitHub release"):
+- [x] 2.1 Make each release a draft (design decision 1, `action-release`, "A release has a GitHub release"):
   - In `action/scripts/release.ts`, stop writing the output `major`, and take it out of the header comment.
   - In `.github/workflows/release.yml`, make the GitHub release with `gh release create "v$VERSION" --verify-tag --draft`, with the same title and notes.
   - In `release.yml`, take out `git tag --force "$MAJOR"`, its push and the `MAJOR` variable.

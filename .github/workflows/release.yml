@@ -1,8 +1,12 @@
 # A release of the action: a release commit off main's head that names one
 # timber release and the SHA-256 of each of its Linux assets, its tag
-# v<x.y.z>, the major tag v<x> moved to it, and its GitHub release
+# v<x.y.z>, and its GitHub release as a draft
 # (a-release-tags-a-release-commit-off-main). main itself names 0.0.0 and
-# no digest (main-names-version-0-0-0), and no branch is pushed.
+# no digest (main-names-version-0-0-0), and no branch is pushed. A
+# maintainer publishes the draft from its page with "Publish this Action to
+# the GitHub Marketplace" chosen, which lists it, since GitHub lists no
+# release that a workflow publishes (marketplace-action). On that publish,
+# major-tag.yml moves the major tag v<x> (action-release).
 name: release
 
 on:
@@ -62,22 +66,19 @@ jobs:
       - name: Commit, tag and push the release
         env:
           VERSION: ${{ steps.release.outputs.version }}
-          MAJOR: ${{ steps.release.outputs.major }}
           TIMBER: ${{ inputs.timber }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --quiet -m "chore(release): v$VERSION" -m "Installs timber $TIMBER." -- action/release.json action/package.json
           git tag "v$VERSION"
-          git tag --force "$MAJOR"
           git push origin "refs/tags/v$VERSION"
-          git push --force origin "refs/tags/$MAJOR"
 
-      - name: Make the GitHub release
+      - name: Make the GitHub release as a draft
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.release.outputs.version }}
           TIMBER: ${{ inputs.timber }}
         run: |
-          gh release create "v$VERSION" --verify-tag --title "v$VERSION" \
+          gh release create "v$VERSION" --verify-tag --draft --title "v$VERSION" \
             --notes "Installs timber $TIMBER (https://github.com/boomdrivedev/timber/releases/tag/v$TIMBER)."
