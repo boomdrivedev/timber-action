@@ -86,17 +86,25 @@ action.
 
 Each of these waits on work outside this change:
 
-- **A release that names a timber with the job's sync.** timber `0.18.0`,
-  which a release names today, does not reach the drive's store from a
-  job. timber's main carries it from `6bd0536e`
+- **A timber later than `0.18.0`.** Each release of the action names
+  timber `0.18.0` exactly, as the change that made the action set it,
+  and this change keeps that pin. timber's main after `1fe3b667` changed
+  its store's schema v1 in place, and production's cloud refuses it. So
+  no release names a later timber until a timber release writes the
+  cloud's timber store v3 and boomdrive-planner says so. Publish and
+  follow sign no policy, so `0.18.0` is safe for them. timber `0.18.0`
+  does not carry the job's sync of the drive's store, which timber's
+  main carries from `6bd0536e`
   (`a-ci-jobs-command-holds-its-drives-store-alone-and-waits-for-its-push`).
-  A release of the action that names a timber release carrying it waits
-  on that release, and on production's cloud taking its store's schema.
-  Until then, a publish run in a job keeps its records on a runner that
-  ends.
+  Until a release names a timber that carries it, a publish job keeps
+  its publish's and its follow's records in the run's own store, which
+  ends with the run. The registry holds the version's artifacts and its
+  tag, and the drive's channels do not move.
 - **Each tool's main workflow moving to the action.** sluice, timber,
   boomdrive and the other tools each replace their hand-written publish
-  job in a change of their own repository, after the release above.
+  job in a change of their own repository. Each waits for a release of
+  the action that names a timber with the job's sync, under the gate
+  above.
 - **timber's setup writing main's publish job.** It waits on a change of
   timber, as `.github/workflows/timber.yml` does.
 - **A publish that builds its outputs in the job.** An example is

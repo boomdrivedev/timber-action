@@ -11,7 +11,10 @@ login, runs `timber apply` or `timber follow`, sets `answer` and
 `workflow_dispatch`. Every effect goes through the seam `System`, and
 the unit tests run over its fake.
 
-timber, at `boomdrivedev/timber` main, gives what a publish job needs:
+Each release of the action installs timber `0.18.0` exactly. The input
+`timber` of `.github/workflows/release.yml` offers that version alone.
+timber `v0.18.0` gives what a publish job needs, with the same command
+lines and the same JSON as timber's main, but the job's sync:
 
 - `timber publish <revision> --branch <b> --drive <d> --json` takes no
   version. It publishes each component that a commit since the
@@ -30,13 +33,16 @@ timber, at `boomdrivedev/timber` main, gives what a publish job needs:
   `[landing]`, timber takes sluice where the checkout holds its records,
   over `origin`. The action's checkout already fetches `refs/sluice/*`.
 - A publish tags the landed commit and pushes the tag to `origin`.
-- In a job (`GITHUB_ACTIONS=true`), timber trades the job's identity
-  token for a sync token of the drive's store itself. It reads the cloud
-  from `TIMBER_CLOUD`, else `https://app.timber.dev`. Each writing
-  command waits for its push
+- From `6bd0536e` on timber's main, and not in `v0.18.0`, timber in a job
+  (`GITHUB_ACTIONS=true`) trades the job's identity token for a sync
+  token of the drive's store itself. It reads the cloud from
+  `TIMBER_CLOUD`, else `https://app.timber.dev`. Each writing command
+  waits for its push
   (`a-ci-jobs-command-holds-its-drives-store-alone-and-waits-for-its-push`).
   The action already passes the runner's environment to timber, less its
-  own inputs.
+  own inputs, so it needs no change when a release names that timber.
+  With `v0.18.0`, a job's commands keep their records in the run's own
+  state folder.
 
 The family's main workflows run this by hand today. boomdrive's
 `publish.yml` is one example. It writes `config.toml` with `[store]`,
@@ -62,6 +68,14 @@ and for what is out of scope.
 - No choice of which channels move. timber's follow reads the policy.
 - No follow on reports, `timber follow` with no version, in a publish
   job. Moves on reports come through the cloud's `after` dispatch.
+- No change to the timber that the action installs. boomdrive-planner,
+  2026-12-14: "keep the action's timber pinned at v0.18.0 exactly, as
+  the apply change set it. timber main after 1fe3b667 changed its store
+  schema v1 in place and production's cloud refuses it, so take no later
+  timber until a timber release writes the cloud's timber store v3 and
+  boomdrive-planner says so. Publish and follow sign no policy, so
+  v0.18.0 is safe for them." `release.yml`'s choice stays `0.18.0`
+  alone, and main's `action/release.json` stays `0.0.0`.
 
 ## Decisions
 
@@ -250,15 +264,22 @@ The apply stage proposes these claims:
   `publish-refuses-a-revision-that-has-not-landed`.
 - Decision 8, as a new version of
   `timber-action-is-listed-as-timber-apply-in-layers-and-orange`.
+- The pin, as one decision that binds timber-action. Each release of
+  the action names timber `0.18.0` exactly. No release names a later
+  timber until a timber release writes the cloud's timber store v3 and
+  boomdrive-planner says so. Its source is boomdrive-planner's words in
+  the Non-Goals.
 
 ## Risks / Trade-offs
 
 - [Each release names timber `0.18.0`, which does not reach the drive's
-  store from a job] → A publish job on such a release keeps its records
-  on a runner that ends, and its follow answers absent. The README says
-  that a publish job needs a release of the action that names a timber
-  with the job's sync. Each tool's main workflow moves to the action
-  only after such a release, in a change of its own repository.
+  store from a job] → A publish job on such a release pushes the
+  version's artifacts and its tag to the registry. Its publish and its
+  follow record only in the run's own store, which ends with the run,
+  so the drive's channels do not move. The README says so. Each tool's
+  main workflow moves to the action only once a release names a timber
+  with the job's sync, under boomdrive-planner's gate, in a change of
+  its own repository.
 - [A push of main before sluice's records of that landing reach
   `origin`] → timber's publish refuses the head as not landed, and the
   step fails with its words. A re-run of the job publishes it.
@@ -277,9 +298,10 @@ The apply stage proposes these claims:
 A dispatch's job changes nothing. A repository moves its main publish
 onto the action by replacing its hand-written job with the README's,
 naming its `drive` and `registry`. It does so only once a release of the
-action names a timber release with the job's sync. By `action-release`'s
-rule, the release after this change moves the patch where it names the
-same timber, since `drive` is an optional input. To roll back, move `v1`
+action names a timber release with the job's sync, which waits on
+boomdrive-planner's gate. The release after this change names timber
+`0.18.0` again, so by `action-release`'s rule it moves the patch, since
+`drive` is an optional input. To roll back, move `v1`
 back to the previous release's commit. A publish job then fails on its
 push, naming the event, until the repository restores its hand-written
 job.
