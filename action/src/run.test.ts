@@ -85,11 +85,11 @@ const timberRuns = (fake: FakeSystem) => fake.actsOf("run").filter((ran) => ran.
 
 test("a refusal comes before any download, file or process", async () => {
   const fake = runner({ drive: "d1", environment: "production" }, () => assert.fail("timber ran"));
-  fake.setEnv("GITHUB_EVENT_NAME", "push");
+  fake.setEnv("GITHUB_EVENT_NAME", "pull_request");
   assert.equal(await run(fake), 1);
   assert.deepEqual(fake.acts, []);
   assert.equal(fake.printed.length, 1);
-  assert.match(fake.printed[0] ?? "", /^::error::.*push/);
+  assert.match(fake.printed[0] ?? "", /^::error::.*pull_request/);
 });
 
 test("an apply answered ok sets the outputs, and the step succeeds", async () => {
@@ -214,4 +214,213 @@ test("a dispatched channel that follow does not name fails the step, naming each
   const failure = fake.printed.at(-1) ?? "";
   assert.match(failure, /^::error::.*web\/prod.*web\/beta/);
   assert.equal(fake.modeOf(root), undefined);
+});
+
+/** A runner whose step is the action on a push of the ref, and whose timber answers so. */
+function pusher(
+  answers: (args: readonly string[]) => Ran,
+  ref = "refs/heads/main",
+  branch = "main",
+): FakeSystem {
+  const fake = runner({}, answers);
+  fake.setEnv("GITHUB_EVENT_NAME", "push");
+  fake.setEnv("INPUT_DRIVE", "d1");
+  fake.place("/runner/event.json", JSON.stringify({ ref, repository: { default_branch: branch } }));
+  return fake;
+}
+
+// A publish's and a follow's answers in the form timber 0.18.0 prints them.
+const policy = { answer: "ok", value: { revision: sha, installations: [], channels: [] } };
+const version = (component: string, number: string) => ({
+  answer: "ok",
+  value: { published: "version", component, version: number, tag: `v${number}` },
+  component,
+});
+const unchanged = (component: string) => ({
+  answer: "ok",
+  value: { published: "unchanged", component, last: "v0.1.0" },
+  component,
+});
+const refusedComponent = (component: string) => ({
+  answer: "refused",
+  refused: {
+    source: { seam: "build", profile: "moon" },
+    why: `the verdict of ${component} did not pass`,
+  },
+  component,
+});
+const published = (components: unknown[]) =>
+  printed({ answer: "ok", value: { policy, components }, drive: "d1" });
+const followed = (component: string, answers: Record<string, string>) =>
+  printed({
+    answer: "ok",
+    value: {
+      channels: Object.entries(answers).map(([name, answer]) =>
+        answer === "ok"
+          ? {
+              answer,
+              value: { after: "promoted", promoted: "moved" },
+              channel: { component, name },
+            }
+          : {
+              answer,
+              [answer]: {
+                source: { seam: "policy", profile: "policy.toml" },
+                why: `${name} may not move`,
+              },
+              channel: { component, name },
+            },
+      ),
+    },
+    drive: "d1",
+  });
+const publishOf = (branch: string) => [
+  "publish",
+  sha,
+  "--branch",
+  branch,
+  "--drive",
+  "d1",
+  "--json",
+];
+const followOf = (component: string, number: string, branch = "main") => [
+  "follow",
+  number,
+  "--component",
+  component,
+  "--branch",
+  branch,
+  "--drive",
+  "d1",
+  "--json",
+];
+
+test("a push publishes its head and follows the version, sets the outputs, and removes the run's folder", async () => {
+  const publish = published([version("web", "0.2.0")]);
+  const fake = pusher((args) =>
+    args[0] === "publish"
+      ? { code: 0, stdout: publish, stderr: "" }
+      : { code: 0, stdout: followed("web", { beta: "ok" }), stderr: "" },
+  );
+  assert.equal(await run(fake), 0);
+  const runs = timberRuns(fake);
+  assert.deepEqual(
+    runs.map((ran) => ran.args),
+    [publishOf("main"), followOf("web", "0.2.0")],
+  );
+  for (const ran of runs) {
+    assert.equal(ran.cwd, `${root}/checkout`);
+    assert.equal(ran.env.INPUT_TOKEN, undefined);
+  }
+  assert.deepEqual(outputs(fake), {
+    answer: "ok",
+    result: publish.trim(),
+    published: '{"web":{"version":"0.2.0","tag":"v0.2.0"}}',
+  });
+  assert.equal(fake.printed.filter((line) => line.startsWith("::error::")).length, 0);
+  assert.deepEqual(fake.actsOf("remove"), [{ kind: "remove", path: root }]);
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+test("a publish that names no version follows nothing, and succeeds with published {}", async () => {
+  const publish = published([unchanged("web")]);
+  const fake = pusher(
+    () => ({ code: 0, stdout: publish, stderr: "" }),
+    "refs/heads/trunk",
+    "trunk",
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [publishOf("trunk")],
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: publish.trim(), published: "{}" });
+});
+
+test("a publish refused before any component follows nothing, and fails", async () => {
+  const publish = printed({
+    answer: "refused",
+    refused: { source: { seam: "landing", profile: "sluice" }, why: "it has not landed on main" },
+    drive: "d1",
+  });
+  const fake = pusher(() => ({ code: 1, stdout: publish, stderr: "" }));
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [publishOf("main")],
+  );
+  assert.deepEqual(outputs(fake), { answer: "refused", result: publish.trim(), published: "{}" });
+  assert.match(fake.printed.at(-1) ?? "", /^::error::timber publish answered refused by landing/);
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+test("a publish that printed no answer follows nothing, sets no output, and fails naming its exit", async () => {
+  const fake = pusher(() => ({ code: 101, stdout: "", stderr: "panicked\n" }));
+  assert.equal(await run(fake), 1);
+  assert.equal(timberRuns(fake).length, 1);
+  assert.deepEqual(outputs(fake), {});
+  assert.match(
+    fake.printed.at(-1) ?? "",
+    /^::error::timber publish printed no answer: it exited 101: panicked/,
+  );
+});
+
+test("a publish of two components, one refused, follows the other and fails with answer refused", async () => {
+  const publish = published([version("web", "0.2.0"), refusedComponent("api")]);
+  const fake = pusher((args) =>
+    args[0] === "publish"
+      ? { code: 1, stdout: publish, stderr: "" }
+      : { code: 0, stdout: followed("web", { beta: "ok" }), stderr: "" },
+  );
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [publishOf("main"), followOf("web", "0.2.0")],
+  );
+  const set = outputs(fake);
+  assert.equal(set.answer, "refused");
+  assert.equal(set.published, '{"web":{"version":"0.2.0","tag":"v0.2.0"}}');
+  const errors = fake.printed.filter((line) => line.startsWith("::error::"));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0] ?? "", /api: refused by build/);
+});
+
+test("a follow that exits 1 fails the step, published still set, and each later follow still runs", async () => {
+  const publish = published([version("web", "0.2.0"), version("api", "1.1.0")]);
+  const fake = pusher((args) =>
+    args[0] === "publish"
+      ? { code: 0, stdout: publish, stderr: "" }
+      : args[3] === "web"
+        ? { code: 1, stdout: followed("web", { prod: "ok", beta: "refused" }), stderr: "" }
+        : { code: 3, stdout: "", stderr: "store unreadable\n" },
+  );
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [publishOf("main"), followOf("web", "0.2.0"), followOf("api", "1.1.0")],
+  );
+  const set = outputs(fake);
+  assert.equal(set.answer, "unreadable");
+  assert.equal(
+    set.published,
+    '{"web":{"version":"0.2.0","tag":"v0.2.0"},"api":{"version":"1.1.0","tag":"v1.1.0"}}',
+  );
+  const errors = fake.printed.filter((line) => line.startsWith("::error::"));
+  assert.equal(errors.length, 2);
+  assert.match(
+    errors[0] ?? "",
+    /^::error::timber follow 0\.2\.0 of web exited 1: web\/beta: refused/,
+  );
+  assert.match(
+    errors[1] ?? "",
+    /^::error::timber follow 1\.1\.0 of api printed no answer: it exited 3/,
+  );
+});
+
+test("a push of another branch is refused before any download, file or process", async () => {
+  const fake = pusher(() => assert.fail("timber ran"), "refs/heads/feature");
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(fake.acts, []);
+  assert.equal(fake.printed.length, 1);
+  assert.match(fake.printed[0] ?? "", /^::error::.*main.*refs\/heads\/feature/);
 });

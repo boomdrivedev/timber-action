@@ -152,7 +152,10 @@ export function worst(each: readonly Kind[]): Kind {
   return each.reduce<Kind>((worse, kind) => (rank[kind] > rank[worse] ? kind : worse), "ok");
 }
 
-/** The kind of a run: the worst of its exit's and its parts' answers, and unreadable where it printed no answer and exited 0. */
+/**
+ * The kind of a run: the worst of its exit's and its parts' answers, and
+ * unreadable where it printed no answer and exited 0.
+ */
 function runKind(ran: Ran, parts: readonly Kind[] | undefined): Kind {
   if (parts === undefined) return ran.code === 0 ? "unreadable" : exitKind(ran.code);
   return worst([exitKind(ran.code), ...parts]);

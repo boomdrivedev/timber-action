@@ -40,9 +40,11 @@ inputs:
 
 outputs:
   answer:
-    description: The kind of timber's answer, ok, refused, unreadable or absent.
+    description: The kind of timber's answer, ok, refused, unreadable or absent. On a push, ok where the publish and each follow exited 0, else the worst kind of their exits.
   result:
-    description: timber's JSON answer, as timber printed it.
+    description: timber's JSON answer, as timber printed it. On a push, the publish's answer.
+  published:
+    description: On a push, one JSON object of each component the publish gave a version, mapped to its version and its tag, such as {"web":{"version":"0.2.0","tag":"v0.2.0"}}; {} where none.
 
 runs:
   using: node24

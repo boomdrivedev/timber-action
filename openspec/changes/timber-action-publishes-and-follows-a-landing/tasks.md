@@ -32,7 +32,7 @@
   - a follow that exited 1
 
   Check that `devenv shell -- moon run action:test` passes.
-- [ ] 2.2 In `action/src/run.ts`, run a push's target after the same folder, masks, install, checkout, credentials, bindings and Docker login as a dispatch. Then:
+- [x] 2.2 In `action/src/run.ts`, run a push's target after the same folder, masks, install, checkout, credentials, bindings and Docker login as a dispatch. Then:
   1. Run the publish once.
   2. Print its output.
   3. Where the publish answered, run one follow for each version it named, in order, whatever an earlier follow answered, and print each follow's output.

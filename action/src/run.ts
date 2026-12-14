@@ -1,22 +1,36 @@
 // The action's main step, through the seam: every refusal before the first
 // act, then the run's folder, the masks, timber, the checkout, the
 // credentials, timber's bindings and the registry's login, then timber's
-// one command, its answer as the step's outputs, and the folder removed
-// whatever the answer.
+// one command for a dispatch, or a push's publish and the follow of each
+// version it named, their answers as the step's outputs, and the folder
+// removed whatever the answer.
 
 import { join } from "node:path";
 import { renderBindings } from "./bindings.ts";
 import { checkOut, readRepository } from "./checkout.ts";
 import { askMasks, readCredentials, writeCredentials } from "./credentials.ts";
+import type { Dispatch } from "./dispatch.ts";
 import { writeDockerConfig } from "./docker.ts";
-import { readEvent } from "./event.ts";
+import { type Event, readEvent } from "./event.ts";
 import { makeRunFolder } from "./folder.ts";
 import { inputVariable, readInputs } from "./inputs.ts";
 import { digestOf, install } from "./install.ts";
 import { assetFor } from "./machine.ts";
 import { readRelease, releaseFile } from "./release.ts";
-import type { System } from "./system.ts";
-import { readApply, readFollow, timberArgs, timberEnv } from "./timber.ts";
+import type { Ran, System } from "./system.ts";
+import {
+  followArgs,
+  type Kind,
+  publishArgs,
+  publishedJson,
+  readApply,
+  readFollow,
+  readPublish,
+  readVersionFollow,
+  timberArgs,
+  timberEnv,
+  worst,
+} from "./timber.ts";
 import { error, fileCommand } from "./workflow.ts";
 
 /** Runs the main step, and answers its exit code: 0 where timber answered ok, else 1. */
@@ -38,10 +52,6 @@ export async function run(system: System): Promise<number> {
     inputs.value.drive,
   );
   if (!event.ok) return fail(event.words);
-  if (event.value.kind !== "dispatch") {
-    return fail("timber-action does not yet publish a push");
-  }
-  const dispatch = event.value.dispatch;
   const credentials = readCredentials(env[inputVariable("credentials")] ?? "");
   if (!credentials.ok) return fail(credentials.words);
   const release = readRelease(await system.readText(releaseFile));
@@ -86,24 +96,20 @@ export async function run(system: System): Promise<number> {
     await system.makeFolder(run.state, 0o700);
     await system.makeFolder(run.data, 0o700);
 
-    const args = timberArgs(dispatch);
-    system.print(`timber ${args.join(" ")}`);
-    const ran = await system.run(timber.value, args, {
-      env: timberEnv(env, run),
-      cwd: run.checkout,
-    });
-    if (ran.stdout !== "") system.print(ran.stdout.replace(/\n$/, ""));
-    if (ran.stderr !== "") system.print(ran.stderr.replace(/\n$/, ""));
-    const target = dispatch.target;
-    const outcome =
-      target.kind === "environment"
-        ? readApply(ran)
-        : readFollow(ran, target.channel, dispatch.component);
-    if (outcome.answer !== undefined) {
-      await system.appendFile(output, fileCommand("answer", outcome.answer));
-    }
-    await system.appendFile(output, fileCommand("result", outcome.result));
-    return outcome.failed === undefined ? 0 : fail(outcome.failed);
+    const options = { env: timberEnv(env, run), cwd: run.checkout };
+    const timberRun: TimberRun = async (args) => {
+      system.print(`timber ${args.join(" ")}`);
+      const ran = await system.run(timber.value, args, options);
+      if (ran.stdout !== "") system.print(ran.stdout.replace(/\n$/, ""));
+      if (ran.stderr !== "") system.print(ran.stderr.replace(/\n$/, ""));
+      return ran;
+    };
+    const failures =
+      event.value.kind === "dispatch"
+        ? await runDispatch(system, output, event.value.dispatch, timberRun)
+        : await runPush(system, output, event.value, repository.value.sha, timberRun);
+    for (const words of failures) fail(words);
+    return failures.length === 0 ? 0 : 1;
   } catch (thrown) {
     return fail(
       `timber-action failed: ${thrown instanceof Error ? thrown.message : String(thrown)}`,
@@ -111,4 +117,59 @@ export async function run(system: System): Promise<number> {
   } finally {
     await system.removeFolder(run.root);
   }
+}
+
+/** Runs timber once with the arguments, printing its command line and what it printed. */
+type TimberRun = (args: string[]) => Promise<Ran>;
+
+/** Runs a dispatch's one command and sets its outputs; answers the step's failures. */
+async function runDispatch(
+  system: System,
+  output: string,
+  dispatch: Dispatch,
+  timberRun: TimberRun,
+): Promise<string[]> {
+  const ran = await timberRun(timberArgs(dispatch));
+  const target = dispatch.target;
+  const outcome =
+    target.kind === "environment"
+      ? readApply(ran)
+      : readFollow(ran, target.channel, dispatch.component);
+  if (outcome.answer !== undefined) {
+    await system.appendFile(output, fileCommand("answer", outcome.answer));
+  }
+  await system.appendFile(output, fileCommand("result", outcome.result));
+  return outcome.failed === undefined ? [] : [outcome.failed];
+}
+
+/**
+ * Runs a push's publish of the head once, then the follow of each version
+ * it named, in its answer's order, whatever an earlier follow answered,
+ * and sets the outputs where the publish answered; answers the step's
+ * failures (publish-run).
+ */
+async function runPush(
+  system: System,
+  output: string,
+  push: Extract<Event, { kind: "push" }>,
+  head: string,
+  timberRun: TimberRun,
+): Promise<string[]> {
+  const publish = readPublish(await timberRun(publishArgs(head, push.branch, push.drive)));
+  const kinds: Kind[] = [publish.kind];
+  const failures = publish.failed === undefined ? [] : [publish.failed];
+  for (const release of publish.releases) {
+    const follow = readVersionFollow(
+      await timberRun(followArgs(release, push.branch, push.drive)),
+      release,
+    );
+    kinds.push(follow.kind);
+    if (follow.failed !== undefined) failures.push(follow.failed);
+  }
+  if (publish.result !== undefined) {
+    await system.appendFile(output, fileCommand("answer", worst(kinds)));
+    await system.appendFile(output, fileCommand("result", publish.result));
+    await system.appendFile(output, fileCommand("published", publishedJson(publish.releases)));
+  }
+  return failures;
 }
