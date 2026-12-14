@@ -44,6 +44,7 @@ tasks:
       - 'src/**/*.snapshot'
       - 'src/cases/**/*'
       - 'scripts/**/*.snapshot'
+      - '/action.yml'
       - '@group(manifest)'
       - '@group(pins)'
     tags: [check-fast]

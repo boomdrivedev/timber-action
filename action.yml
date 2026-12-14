@@ -1,0 +1,45 @@
+name: Timber Apply
+description: Apply a timber environment in a GitHub job, signed with the job's own identity.
+author: boomdrivedev
+branding:
+  icon: layers
+  color: orange
+
+# The dispatch names the drive, the component, and the environment or the
+# after channel: the action reads them from the event, not from these
+# inputs.
+inputs:
+  registry:
+    description: The registry timber's store is in, as <host>/<root>, such as ghcr.io/acme/timber.
+    required: true
+  signer:
+    description: The signer of the policy that signs this job's reports and moves, by the job's own identity.
+    required: false
+    default: main
+  credentials:
+    description: One credential on each line, as <name>=<value>. Each becomes a file of its own for the one run, named in timber's [credentials].
+    required: false
+    default: ''
+  registry-username:
+    description: The username the run logs in to the registry with.
+    required: false
+    default: ${{ github.actor }}
+  registry-password:
+    description: The password the run logs in to the registry with.
+    required: false
+    default: ${{ github.token }}
+  token:
+    description: The token the action's checkout of the repository, and timber's fetches from it, are authorized with.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  answer:
+    description: The kind of timber's answer, ok, refused, unreadable or absent.
+  result:
+    description: timber's JSON answer, as timber printed it.
+
+runs:
+  using: node24
+  main: action/src/main.ts
+  post: action/src/post.ts
