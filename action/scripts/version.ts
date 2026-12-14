@@ -1,8 +1,9 @@
 // The release's logic, each part a value in and a value out: the newest
 // previous release, the timber release a release names, the next version,
-// and the files a release commit writes (action-release). A release names
-// one timber release and the SHA-256 of each of its Linux assets, in a
-// release commit off main (a-release-tags-a-release-commit-off-main).
+// the files a release commit writes, and whether a published release moves
+// its major tag (action-release). A release names one timber release and
+// the SHA-256 of each of its Linux assets, in a release commit off main
+// (a-release-tags-a-release-commit-off-main).
 
 import { parse } from "yaml";
 import { accept, type Checked, refuse } from "../src/checked.ts";
@@ -28,6 +29,36 @@ export function newestTag(tags: readonly string[]): string | undefined {
   const releases = tags.filter((tag) => tag.startsWith("v") && semver.test(tag.slice(1)));
   releases.sort((a, b) => compare(triple(a.slice(1)), triple(b.slice(1))));
   return releases.at(-1);
+}
+
+/**
+ * What a published release does to its major tag `v<x>`: it moves there
+ * where the release is the newest published release of that major, and
+ * otherwise stays on `newest`, the newest one.
+ */
+export type MajorMove =
+  | { readonly major: string; readonly move: true }
+  | { readonly major: string; readonly move: false; readonly newest: string };
+
+/**
+ * The major tag's move on the publish of `tag`, given the tag of every
+ * published release, with or without `tag` itself. It refuses a tag that is
+ * not `v<x.y.z>`, compares versions within the tag's major alone, and passes
+ * over published tags of another form.
+ */
+export function majorMove(tag: string, published: readonly string[]): Checked<MajorMove> {
+  if (!tag.startsWith("v") || !semver.test(tag.slice(1))) {
+    return refuse(`the published tag is not v<major>.<minor>.<patch>: ${JSON.stringify(tag)}`);
+  }
+  const [major] = triple(tag.slice(1));
+  const sameMajor = published.filter(
+    (each) =>
+      each.startsWith("v") && semver.test(each.slice(1)) && triple(each.slice(1))[0] === major,
+  );
+  const newest = newestTag([...sameMajor, tag]) ?? tag;
+  const majorTag = `v${major}`;
+  if (newest === tag) return accept({ major: majorTag, move: true });
+  return accept({ major: majorTag, move: false, newest });
 }
 
 /** The timber version a release names, refused where it is not `<major>.<minor>.<patch>`. */
