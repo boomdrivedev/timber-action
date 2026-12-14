@@ -1,0 +1,41 @@
+exports[`each value is a TOML string, escaped 1`] = `
+# timber's bindings for one run of timber-action, removed when the run ends.
+
+[store]
+registry = "registry.example.com:5000/acme/\\"timber\\""
+
+[signing]
+signer = "main\\\\ci"
+workflow = "github-actions"
+
+[credentials]
+"dash0" = "/tmp/a \\"quoted\\"\\\\path\\u0007/dash0"
+
+`;
+
+exports[`the bindings with no credential name no [credentials] 1`] = `
+# timber's bindings for one run of timber-action, removed when the run ends.
+
+[store]
+registry = "ghcr.io/acme/timber"
+
+[signing]
+signer = "main"
+workflow = "github-actions"
+
+`;
+
+exports[`the bindings with one credential 1`] = `
+# timber's bindings for one run of timber-action, removed when the run ends.
+
+[store]
+registry = "ghcr.io/acme/timber"
+
+[signing]
+signer = "main"
+workflow = "github-actions"
+
+[credentials]
+"onepassword" = "/home/runner/work/_temp/timber-action-a1/credentials/onepassword"
+
+`;

@@ -1,0 +1,364 @@
+// timber's runs: the command lines of the apply, the follow, the publish
+// and the follow of a version, the environment each runs in, and the
+// reading of timber's answer. timber prints one JSON document,
+// {"answer": "ok" | "refused" | "unreadable" | "absent", ...}, as timber
+// 0.18.0 prints it (timber-seams' answer_json), and exits 0, 1, 3 or 4
+// for the four. A follow's ok answer holds each channel it followed, each
+// answered on its own and naming its channel as {"component", "name"}
+// (timber-core's Follows and PublishFollowed). A publish's ok answer holds
+// the policy's answer and each component's, in the policy's order, each
+// naming its component; a component's ok value is {"published":
+// "version", "version", "tag", ...}, its version bare and its tag
+// carrying the component's prefix, or {"published": "unchanged", ...}
+// (timber-core's Publish).
+
+import type { Dispatch } from "./dispatch.ts";
+import type { RunFolder } from "./folder.ts";
+import type { Ran } from "./system.ts";
+
+export const kinds = ["ok", "refused", "unreadable", "absent"] as const;
+export type Kind = (typeof kinds)[number];
+
+/** The arguments of timber's one command for the dispatch: an apply, or a follow of the component. */
+export function timberArgs(dispatch: Dispatch): string[] {
+  const component = dispatch.component === undefined ? [] : ["--component", dispatch.component];
+  const drive = ["--drive", dispatch.drive, "--json"];
+  return dispatch.target.kind === "environment"
+    ? ["apply", dispatch.target.environment, ...component, ...drive]
+    : ["follow", ...component, ...drive];
+}
+
+/** The arguments of the publish of the push's head, on the default branch. */
+export function publishArgs(head: string, branch: string, drive: string): string[] {
+  return ["publish", head, "--branch", branch, "--drive", drive, "--json"];
+}
+
+/** The arguments of the follow of a version the publish named, by its component. */
+export function followArgs(release: Release, branch: string, drive: string): string[] {
+  return [
+    "follow",
+    release.version,
+    "--component",
+    release.component,
+    "--branch",
+    branch,
+    "--drive",
+    drive,
+    "--json",
+  ];
+}
+
+/**
+ * The environment timber runs in: the runner's, without the action's own
+ * inputs, which hold the credentials, the password and the token, and
+ * with timber's configuration, state, data and Docker folders the run's.
+ */
+export function timberEnv(
+  runner: Readonly<Record<string, string>>,
+  folder: RunFolder,
+): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [name, value] of Object.entries(runner)) {
+    if (!name.startsWith("INPUT_") && !name.startsWith("STATE_")) env[name] = value;
+  }
+  return {
+    ...env,
+    XDG_CONFIG_HOME: folder.config,
+    XDG_STATE_HOME: folder.state,
+    XDG_DATA_HOME: folder.data,
+    DOCKER_CONFIG: folder.docker,
+  };
+}
+
+/** What the step makes of timber's run: its outputs, and its failure's words. */
+export interface Outcome {
+  /** The output answer, where timber answered for what was dispatched. */
+  readonly answer: Kind | undefined;
+  /** The output result: timber's JSON answer as printed. */
+  readonly result: string;
+  /** The step's failure, in timber's words; undefined where the step succeeds. */
+  readonly failed: string | undefined;
+}
+
+type Json = Record<string, unknown>;
+
+function isObject(value: unknown): value is Json {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function kindOf(value: unknown): Kind | undefined {
+  return isObject(value) && kinds.includes(value.answer as Kind)
+    ? (value.answer as Kind)
+    : undefined;
+}
+
+/** An answer that is not ok, in timber's words: its source, what, why and what the source said. */
+export function reasonWords(answer: Json): string {
+  const kind = kindOf(answer) ?? "unreadable";
+  const reason = answer[kind];
+  if (!isObject(reason)) return kind;
+  const source = isObject(reason.source)
+    ? ` by ${String(reason.source.seam)} (${String(reason.source.profile)})`
+    : "";
+  const what = typeof reason.what === "string" ? `: ${reason.what}` : "";
+  const why =
+    reason.why === undefined
+      ? ""
+      : `: ${typeof reason.why === "string" ? reason.why : JSON.stringify(reason.why)}`;
+  const said = typeof reason.said === "string" ? `\n${reason.said.replace(/\n$/, "")}` : "";
+  const unrecorded =
+    typeof reason.unrecorded === "string"
+      ? `\nthe keeper did not record the refusal: ${reason.unrecorded}`
+      : "";
+  return `${kind}${source}${what}${why}${said}${unrecorded}`;
+}
+
+/** timber's answer, where its run printed one in timber's form. */
+function answered(ran: Ran): Json | undefined {
+  let printed: unknown;
+  try {
+    printed = JSON.parse(ran.stdout);
+  } catch {
+    return undefined;
+  }
+  return kindOf(printed) === undefined ? undefined : (printed as Json);
+}
+
+/** The words of a run that printed no answer: its exit code and its standard error. */
+function noAnswer(command: string, ran: Ran): string {
+  return `timber ${command} printed no answer: it exited ${ran.code}: ${ran.stderr.trim()}`;
+}
+
+/** Reads timber's run as JSON, or a failure naming its exit code and its standard error. */
+function parse(command: string, ran: Ran): { answer: Json } | { failed: Outcome } {
+  const answer = answered(ran);
+  if (answer === undefined) {
+    return {
+      failed: { answer: undefined, result: ran.stdout.trim(), failed: noAnswer(command, ran) },
+    };
+  }
+  return { answer };
+}
+
+/** The kind an exit code names, as timber exits; an exit that names no kind counts as unreadable. */
+export function exitKind(code: number): Kind {
+  return code === 0 ? "ok" : code === 1 ? "refused" : code === 4 ? "absent" : "unreadable";
+}
+
+const rank: Readonly<Record<Kind, number>> = { ok: 0, absent: 1, refused: 2, unreadable: 3 };
+
+/** The worst of several kinds, unreadable over refused over absent over ok, as timber ranks its exits. */
+export function worst(each: readonly Kind[]): Kind {
+  return each.reduce<Kind>((worse, kind) => (rank[kind] > rank[worse] ? kind : worse), "ok");
+}
+
+/**
+ * The kind of a run: the worst of its exit's and its parts' answers, and
+ * unreadable where it printed no answer and exited 0.
+ */
+function runKind(ran: Ran, parts: readonly Kind[] | undefined): Kind {
+  if (parts === undefined) return ran.code === 0 ? "unreadable" : exitKind(ran.code);
+  return worst([exitKind(ran.code), ...parts]);
+}
+
+/** The outcome of an apply: its answer, and the step's failure on any answer but ok. */
+export function readApply(ran: Ran): Outcome {
+  const parsed = parse("apply", ran);
+  if ("failed" in parsed) return parsed.failed;
+  const kind = kindOf(parsed.answer) as Kind;
+  const result = ran.stdout.trim();
+  if (kind !== "ok") {
+    return { answer: kind, result, failed: `timber apply answered ${reasonWords(parsed.answer)}` };
+  }
+  if (ran.code !== 0) {
+    return {
+      answer: kind,
+      result,
+      failed: `timber apply answered ok and exited ${ran.code}: ${ran.stderr.trim()}`,
+    };
+  }
+  return { answer: kind, result, failed: undefined };
+}
+
+/** A followed channel as a person names it: `<component>/<name>`, or its name where it has no component. */
+function spelled(channel: unknown): string {
+  if (!isObject(channel)) return JSON.stringify(channel);
+  const name = String(channel.name);
+  return typeof channel.component === "string" ? `${channel.component}/${name}` : name;
+}
+
+/**
+ * The outcome of a follow for the dispatched after channel: the answer
+ * for that channel, held among them, and the step's failure where follow
+ * exits other than 0 or names no such channel.
+ */
+export function readFollow(ran: Ran, channel: string, component: string | undefined): Outcome {
+  const parsed = parse("follow", ran);
+  if ("failed" in parsed) return parsed.failed;
+  const result = ran.stdout.trim();
+  const top = kindOf(parsed.answer) as Kind;
+  if (top !== "ok") {
+    return { answer: top, result, failed: `timber follow answered ${reasonWords(parsed.answer)}` };
+  }
+  const value = parsed.answer.value;
+  const channels = isObject(value) && Array.isArray(value.channels) ? value.channels : [];
+  const followed = channels.filter(isObject);
+  const dispatched = followed.find(
+    (each) =>
+      isObject(each.channel) &&
+      each.channel.name === channel &&
+      (component === undefined || each.channel.component === component),
+  );
+  if (dispatched === undefined) {
+    const named = followed.map((each) => spelled(each.channel));
+    const wanted = component === undefined ? channel : `${component}/${channel}`;
+    return {
+      answer: undefined,
+      result,
+      failed: `timber follow names no channel ${wanted}: it followed ${named.length === 0 ? "no channel" : named.join(", ")}`,
+    };
+  }
+  const answer = kindOf(dispatched) ?? "unreadable";
+  if (ran.code !== 0 || answer !== "ok") {
+    const words = followed
+      .filter((each) => kindOf(each) !== "ok")
+      .map((each) => `${spelled(each.channel)}: ${reasonWords(each)}`);
+    const said = words.length === 0 ? ran.stderr.trim() : words.join("\n");
+    return { answer, result, failed: `timber follow exited ${ran.code}: ${said}` };
+  }
+  return { answer, result, failed: undefined };
+}
+
+/** A version the publish named: its component, its version bare and its tag. */
+export interface Release {
+  readonly component: string;
+  readonly version: string;
+  readonly tag: string;
+}
+
+/** What the step makes of the publish: its kind, its answer, each version it named, and its failure's words. */
+export interface PublishOutcome {
+  /** The worst kind of the publish's exit and its answers. */
+  readonly kind: Kind;
+  /** The output result, the publish's JSON answer as printed; undefined where it printed none. */
+  readonly result: string | undefined;
+  /** Each component the publish gave a version, in its answer's order. */
+  readonly releases: readonly Release[];
+  /** The step's failure, in timber's words; undefined where the publish succeeded. */
+  readonly failed: string | undefined;
+}
+
+/**
+ * The outcome of a publish: each component it gave a version, and the
+ * step's failure in timber's words for the publish's whole refusal, or
+ * for the policy and each component that did not answer ok, or naming
+ * the exit code and the standard error where timber printed no answer.
+ */
+export function readPublish(ran: Ran): PublishOutcome {
+  const answer = answered(ran);
+  if (answer === undefined) {
+    return {
+      kind: runKind(ran, undefined),
+      result: undefined,
+      releases: [],
+      failed: noAnswer("publish", ran),
+    };
+  }
+  const result = ran.stdout.trim();
+  const top = kindOf(answer) as Kind;
+  if (top !== "ok") {
+    return {
+      kind: runKind(ran, [top]),
+      result,
+      releases: [],
+      failed: `timber publish answered ${reasonWords(answer)}`,
+    };
+  }
+  const value = isObject(answer.value) ? answer.value : {};
+  const components = Array.isArray(value.components) ? value.components : [];
+  const parts: Kind[] = [];
+  const words: string[] = [];
+  const releases: Release[] = [];
+  const policy = value.policy;
+  const policyKind = kindOf(policy) ?? "unreadable";
+  parts.push(policyKind);
+  if (policyKind !== "ok") words.push(`the policy: ${reasonWords(isObject(policy) ? policy : {})}`);
+  for (const each of components) {
+    const component = isObject(each) ? each : {};
+    const name = typeof component.component === "string" ? component.component : "a component";
+    const kind = kindOf(component) ?? "unreadable";
+    parts.push(kind);
+    if (kind !== "ok") {
+      words.push(`${name}: ${reasonWords(component)}`);
+      continue;
+    }
+    const published = isObject(component.value) ? component.value : {};
+    if (published.published !== "version") continue;
+    if (typeof published.version !== "string" || typeof published.tag !== "string") {
+      parts.push("unreadable");
+      words.push(`${name}: unreadable: its answer names a version, and no version or no tag`);
+      continue;
+    }
+    releases.push({ component: name, version: published.version, tag: published.tag });
+  }
+  const kind = runKind(ran, parts);
+  const failed =
+    words.length > 0
+      ? `timber publish exited ${ran.code}: ${words.join("\n")}`
+      : ran.code !== 0
+        ? `timber publish answered ok and exited ${ran.code}: ${ran.stderr.trim()}`
+        : undefined;
+  return { kind, result, releases, failed };
+}
+
+/** The output published: each version the publish named, by its component, with its version and its tag. */
+export function publishedJson(releases: readonly Release[]): string {
+  const published: Record<string, { version: string; tag: string }> = {};
+  for (const release of releases) {
+    published[release.component] = { version: release.version, tag: release.tag };
+  }
+  return JSON.stringify(published);
+}
+
+/** What the step makes of a follow of a version: its kind, and its failure's words. */
+export interface FollowOutcome {
+  /** The worst kind of the follow's exit and its answers. */
+  readonly kind: Kind;
+  /** The step's failure, in timber's words; undefined where the follow succeeded. */
+  readonly failed: string | undefined;
+}
+
+/**
+ * The outcome of the follow of a version the publish named: the step's
+ * failure, naming the follow's exit and each channel that did not answer
+ * ok in timber's words, its whole refusal, or its exit code and its
+ * standard error where timber printed no answer. A channel held, with
+ * exit 0, is no failure.
+ */
+export function readVersionFollow(ran: Ran, release: Release): FollowOutcome {
+  const command = `follow ${release.version} of ${release.component}`;
+  const answer = answered(ran);
+  if (answer === undefined) {
+    return { kind: runKind(ran, undefined), failed: noAnswer(command, ran) };
+  }
+  const top = kindOf(answer) as Kind;
+  if (top !== "ok") {
+    return {
+      kind: runKind(ran, [top]),
+      failed: `timber ${command} answered ${reasonWords(answer)}`,
+    };
+  }
+  const value = answer.value;
+  const channels = isObject(value) && Array.isArray(value.channels) ? value.channels : [];
+  const followed = channels.map((each) => (isObject(each) ? each : {}));
+  const kind = runKind(
+    ran,
+    followed.map((each) => kindOf(each) ?? "unreadable"),
+  );
+  if (kind === "ok") return { kind, failed: undefined };
+  const words = followed
+    .filter((each) => kindOf(each) !== "ok")
+    .map((each) => `${spelled(each.channel)}: ${reasonWords(each)}`);
+  const said = words.length === 0 ? ran.stderr.trim() : words.join("\n");
+  return { kind, failed: `timber ${command} exited ${ran.code}: ${said}` };
+}

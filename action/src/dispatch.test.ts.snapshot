@@ -1,0 +1,102 @@
+exports[`the dispatch's table of cases 1`] = `
+{
+  "case": "an-after-channel",
+  "answer": {
+    "ok": true,
+    "value": {
+      "drive": "d1",
+      "target": {
+        "kind": "after",
+        "channel": "prod"
+      }
+    }
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 2`] = `
+{
+  "case": "an-environment-of-a-component",
+  "answer": {
+    "ok": true,
+    "value": {
+      "drive": "d1",
+      "component": "web",
+      "target": {
+        "kind": "environment",
+        "environment": "production"
+      }
+    }
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 3`] = `
+{
+  "case": "both-environment-and-after",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch names both environment and after, and names exactly one of the two"
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 4`] = `
+{
+  "case": "drive-of-another-form",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch's drive is not a drive's id, of letters, digits, - and _: \\"d1/../d2\\""
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 5`] = `
+{
+  "case": "event-file-not-json",
+  "answer": {
+    "ok": false,
+    "words": "the run's event file is not JSON: Unexpected end of JSON input"
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 6`] = `
+{
+  "case": "input-not-text",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch's input drive is not text: 5"
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 7`] = `
+{
+  "case": "name-not-one-word",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch's environment is not one word: it holds whitespace or a control character: \\"production\\\\nstaging\\""
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 8`] = `
+{
+  "case": "neither-environment-nor-after",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch names neither environment nor after, and names exactly one of the two"
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 9`] = `
+{
+  "case": "no-drive",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch names no drive: its input drive is empty or not given"
+  }
+}
+`;
