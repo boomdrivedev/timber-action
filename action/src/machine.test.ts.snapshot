@@ -1,0 +1,41 @@
+exports[`any other runner is refused, naming its system and machine 1`] = `
+{
+  "system": "macOS",
+  "machine": "ARM64",
+  "asset": {
+    "ok": false,
+    "words": "timber-action runs on a Linux runner on X64 or ARM64, and this runner is macOS on ARM64"
+  }
+}
+`;
+
+exports[`any other runner is refused, naming its system and machine 2`] = `
+{
+  "system": "Windows",
+  "machine": "X64",
+  "asset": {
+    "ok": false,
+    "words": "timber-action runs on a Linux runner on X64 or ARM64, and this runner is Windows on X64"
+  }
+}
+`;
+
+exports[`any other runner is refused, naming its system and machine 3`] = `
+{
+  "system": "Linux",
+  "machine": "ARM",
+  "asset": {
+    "ok": false,
+    "words": "timber-action runs on a Linux runner on X64 or ARM64, and this runner is Linux on ARM"
+  }
+}
+`;
+
+exports[`any other runner is refused, naming its system and machine 4`] = `
+{
+  "asset": {
+    "ok": false,
+    "words": "timber-action runs on a Linux runner on X64 or ARM64, and this runner is an unnamed system on an unnamed machine"
+  }
+}
+`;
