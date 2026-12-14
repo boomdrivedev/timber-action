@@ -65,7 +65,7 @@
 
 ## 7. The release
 
-- [ ] 7.1 Write `action/scripts/release.ts` and its unit-tested modules (design decision 9, `action-release`):
+- [x] 7.1 Write `action/scripts/release.ts` and its unit-tested modules (design decision 9, `action-release`):
   - the newest previous tag `v<x.y.z>`
   - the refusal of a timber version that is not `<major>.<minor>.<patch>`, or that lacks either Linux asset
   - the next version, from the inputs of `action.yml` at the previous tag and on main, read with `yaml`

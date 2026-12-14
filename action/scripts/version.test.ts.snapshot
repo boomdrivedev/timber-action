@@ -1,0 +1,24 @@
+exports[`a timber release that lacks a Linux asset is refused, naming it 1`] = `
+{
+  "ok": false,
+  "words": "timber 0.13.0 has no release with each Linux asset: it lacks timber-aarch64-linux.tar.gz (404 Not Found)"
+}
+`;
+
+exports[`a timber version that is not <major>.<minor>.<patch> is refused 1`] = `
+{
+  "ok": false,
+  "words": "the timber version is not <major>.<minor>.<patch>: \\"v0.18.0\\""
+}
+`;
+
+exports[`the release commit's release file and package.json 1`] = `
+{
+  "timber": "0.18.0",
+  "assets": {
+    "timber-x86_64-linux.tar.gz": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "timber-aarch64-linux.tar.gz": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  }
+}
+
+`;
