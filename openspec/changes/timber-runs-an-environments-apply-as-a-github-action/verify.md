@@ -2,7 +2,7 @@
 
 The verify stage checked the branch
 `change/timber-runs-an-environments-apply-as-a-github-action` at
-`042f348` on 2026-12-13.
+`1e982c7` on 2026-12-13.
 
 **Verdict: the work holds. The change is ready to archive.**
 
@@ -10,27 +10,39 @@ The verify stage checked the branch
 
 `devenv shell -- moon run ':#check-fast'` ran one time and exited 0.
 `check-fast` holds every task that `check-static`, the gate's tag,
-holds. It also holds each project's tests.
+holds. It also holds each project's tests. 8 tasks completed. 4 of
+them replayed from moon's cache of a passing run with the same inputs.
 
 | Task | Outcome |
 |---|---|
 | `root:format` (treefmt) | passed: 55 files, 0 changed |
-| `root:lint` (statix) | passed |
-| `root:lint-actions` (actionlint) | passed |
-| `action:lint` (Biome) | passed |
-| `action:typecheck` (tsc) | passed |
-| `action:test` | passed: 58 tests, 0 failed |
-| `action:test-seam` | passed: 30 tests, 0 failed, against the runner and the fake |
+| `root:lint` (statix) | passed, from the cache |
+| `root:lint-actions` (actionlint) | passed, from the cache |
+| `action:lint` (Biome) | passed, from the cache: 40 files, no fixes |
+| `action:install` (`npm ci`) | ran, never cached: 5 packages added |
+| `action:typecheck` (tsc) | passed, from the cache |
+| `action:test` | passed after `action:install`: 58 tests, 0 failed |
+| `action:test-seam` | passed after `action:install`: 30 tests, 0 failed, against the runner and the fake |
 
 ## OpenSpec
 
 - `openspec instructions apply --change timber-runs-an-environments-apply-as-a-github-action --json`
-  gives `"state": "all_done"`. All 30 tasks are done.
+  gives `"state": "all_done"`. All 31 tasks are done.
 - `openspec validate timber-runs-an-environments-apply-as-a-github-action --strict`
   gives "Change 'timber-runs-an-environments-apply-as-a-github-action' is valid".
 
 ## The tasks' own checks, done again by hand
 
+- Task 1.7, checked by reading: `.moon/toolchains.yml` keeps Node from
+  `.prototools` and has no `javascript` or `npm` toolchain.
+  `action:install` runs `npm ci --no-audit --no-fund`. It has no tag and
+  `cache: false`, and its inputs are the manifest and the pins.
+  `typecheck`, `test` and `test-seam` each depend on it. `typecheck`
+  runs `node_modules/.bin/tsc`. The comments of `action/moon.yml` and
+  `.moon/workspace.yml` name `install`. Design decision 10 says the
+  same. The whole checks above ran `action:install` before the tests.
+  This stage did not run the task's `sluice exec` on a fresh worktree,
+  because that runs the gate's checks a second time.
 - The README's first block went into a file outside the tree.
   `devenv shell -- actionlint` found no error in it (6.5).
 - `GITHUB_EVENT_NAME=push node action/src/main.ts` exits 1 and prints
