@@ -76,6 +76,18 @@ let
     assert pkgs.statix.version == "0.5.8-unstable-2026-07-17";
     pkgs.statix;
 
+  # The linters of the action and its workflows, each in a task of its own
+  # and none inside treefmt: Biome over the TypeScript and JSON by
+  # biome.json, which treefmt.nix's Biome lays out by too, and actionlint
+  # over the workflows. nixpkgs' builds, pinned by devenv.lock and asserted
+  # to be these versions, as statix is.
+  biome =
+    assert pkgs.biome.version == "2.5.13";
+    pkgs.biome;
+  actionlint =
+    assert pkgs.actionlint.version == "1.7.12";
+    pkgs.actionlint;
+
   # The application toolchain .prototools pins, on PATH. proto's home is
   # this repository's, in the git common dir so every worktree shares it,
   # and only this repository's pins are read (no global .prototools).
@@ -90,7 +102,7 @@ let
 in
 {
   # The system tools are this file's, pinned by devenv.lock; the application
-  # tools (moon) are .prototools', installed by the
+  # tools (moon and Node) are .prototools', installed by the
   # timber-action:proto:install task on entering the shell and activated by
   # enterShell. Every moon command in this repository runs inside
   # `devenv shell`.
@@ -101,6 +113,9 @@ in
     openspec
     # The root's lint (moon.yml).
     statix
+    # The action's lint (action/moon.yml) and the root's lint-actions.
+    biome
+    actionlint
   ];
 
   # moon's task archives (.moon/cache/outputs) are a link into the git common
