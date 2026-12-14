@@ -10,9 +10,9 @@ proto:
 node:
   versionFromPrototools: true
 
-# The action's dev dependencies, which moon installs with npm from
-# action/package-lock.json before a task of the action runs, and the
-# node_modules/.bin each such task finds its tools on.
-javascript:
-  packageManager: 'npm'
-npm: {}
+# No JavaScript toolchain, as boomdrive-cloud and weir take none: the
+# action's tasks run the Node and npm .prototools pins, which the devenv
+# shell activates, and install its packages through action:install rather
+# than through moon. moon runs its own install with the user's $SHELL,
+# whose startup files can set a PATH without that Node, and skips it in a
+# run given --force; a task runs with bash, in the shell's environment.

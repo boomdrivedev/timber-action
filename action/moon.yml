@@ -4,8 +4,8 @@ $schema: 'https://moonrepo.dev/schemas/project.json'
 # tagged, with no build and no runtime dependency, and the release script.
 # Its dev dependencies, TypeScript, Node's types and the release script's
 # YAML reader, are package.json's, locked by package-lock.json and
-# installed by moon's JavaScript toolchain before a task runs. One task per
-# check, each with the inputs it reads and nothing else.
+# installed by the install task, which each task that reads them depends
+# on. One task per check, each with the inputs it reads and nothing else.
 language: 'typescript'
 layer: 'application'
 
@@ -15,6 +15,12 @@ fileGroups:
   pins: ['/.prototools', '/devenv.nix', '/devenv.lock']
 
 tasks:
+  # No tag: it checks nothing. It installs the dev dependencies exactly as
+  # package-lock.json locks them, into node_modules, every time it runs.
+  install:
+    command: 'npm ci --no-audit --no-fund'
+    inputs: ['@group(manifest)', '@group(pins)']
+    options: {cache: false}
   # Biome's recommended rules over the action's TypeScript and JSON, by the
   # root biome.json.
   lint:
@@ -28,7 +34,8 @@ tasks:
     tags: [check-fast, check-static]
   # tsc refuses any syntax Node cannot strip (erasableSyntaxOnly).
   typecheck:
-    command: 'tsc --noEmit'
+    command: 'node_modules/.bin/tsc --noEmit'
+    deps: ['install']
     inputs:
       - '@group(sources)'
       - '@group(manifest)'
@@ -39,6 +46,7 @@ tasks:
   # suite's.
   test:
     command: 'node --test "src/**/!(*.seam).test.ts" "scripts/**/*.test.ts"'
+    deps: ['install']
     inputs:
       - '@group(sources)'
       - 'src/**/*.snapshot'
@@ -53,6 +61,7 @@ tasks:
   # program, serves bytes on 127.0.0.1, and writes and removes files.
   test-seam:
     command: 'node --test "src/**/*.seam.test.ts"'
+    deps: ['install']
     inputs:
       - '@group(sources)'
       - '@group(manifest)'
