@@ -2,7 +2,7 @@
 
 ## 1. The major tag's rule
 
-- [ ] 1.1 In `action/scripts/version.ts`, add the pure rule for the major tag (design decision 2, `action-release`, "A release is a tag and its major tag"). It takes the published tag and the tag of every published release, which may or may not include the published tag itself. It refuses a tag that is not `v<x.y.z>`, naming it. Otherwise it answers the major tag `v<x>`, and whether the tag is the newest published release of that major. Where the tag is not the newest, it names the newest. It compares versions within the tag's major alone, and passes over published tags of another form. In `action/scripts/version.test.ts`, add one table of cases for the rule:
+- [x] 1.1 In `action/scripts/version.ts`, add the pure rule for the major tag (design decision 2, `action-release`, "A release is a tag and its major tag"). It takes the published tag and the tag of every published release, which may or may not include the published tag itself. It refuses a tag that is not `v<x.y.z>`, naming it. Otherwise it answers the major tag `v<x>`, and whether the tag is the newest published release of that major. Where the tag is not the newest, it names the newest. It compares versions within the tag's major alone, and passes over published tags of another form. In `action/scripts/version.test.ts`, add one table of cases for the rule:
   - the first release published
   - a newer minor published
   - an older release published after a newer one
