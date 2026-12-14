@@ -1,0 +1,10 @@
+zsh:1: command not found: npm
+▮▮▮▮ root:lint-actions (2f1331a2)
+▮▮▮▮ root:format (69fa7589)
+▮▮▮▮ npm install
+▮▮▮▮ root:lint-actions (36ms, 2f1331a2)
+▮▮▮▮ root:format (29ms, 69fa7589)
+Error: process::failed
+
+  × Process npm failed: exit code 127
+
