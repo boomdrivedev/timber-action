@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/timber-applies-an-environment-in-a-github-job",
+  "log": "sluice/log@1",
+  "base": "9802020bd04d6e7dcba97ebf293deb8d102cca1a",
+  "verified": true,
+  "covered_by": {
+    "at": "9802020bd04d6e7dcba97ebf293deb8d102cca1a",
+    "result": "passed",
+    "ran": 1,
+    "replayed": 2
+  },
+  "window": 2,
+  "next_place": 8,
+  "next_candidate": 6,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "9802020bd04d6e7dcba97ebf293deb8d102cca1a",
+  "kept": "2026-12-14T05:58:05Z"
+}

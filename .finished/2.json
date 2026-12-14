@@ -1,0 +1,64 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 2,
+  "branch": "bolt/timber-applies-an-environment-in-a-github-job",
+  "head": "d4b3b47dd68fdbdd43d9567df4e9d6b194693384",
+  "from": {
+    "agent": "change/timber-runs-an-environments-apply-as-a-github-action",
+    "worktree": "change/timber-runs-an-environments-apply-as-a-github-action",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/change--timber-runs-an-environments-apply-as-a-github-action",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-14T04:39:15Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "tested": {
+    "combination": "71e8a7236b60c9bd74b16084d0b76a2e84f408a9",
+    "on": "0312cc5c3a4bd7ee10acc97e5da575e59afec53a",
+    "submissions": [
+      2
+    ]
+  },
+  "result": "failed",
+  "failed": [
+    {
+      "task": "action:lint",
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/timber-action/timber-action.git/sluice-remote/origin/.logs/bolt/timber-applies-an-environment-in-a-github-job/c1/run.out",
+      "not_run": "the run's report holds no outcome for it"
+    },
+    {
+      "task": "action:typecheck",
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/timber-action/timber-action.git/sluice-remote/origin/.logs/bolt/timber-applies-an-environment-in-a-github-job/c1/run.out",
+      "not_run": "the run's report holds no outcome for it"
+    },
+    {
+      "task": "root:format",
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/timber-action/timber-action.git/sluice-remote/origin/.logs/bolt/timber-applies-an-environment-in-a-github-job/c1/run.out",
+      "not_run": "the run's report holds no outcome for it"
+    },
+    {
+      "task": "root:lint-actions",
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/timber-action/timber-action.git/sluice-remote/origin/.logs/bolt/timber-applies-an-environment-in-a-github-job/c1/run.out",
+      "not_run": "the run's report holds no outcome for it"
+    }
+  ],
+  "run_logs": [
+    {
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/timber-action/timber-action.git/sluice-remote/origin/.logs/bolt/timber-applies-an-environment-in-a-github-job/c1/run.out"
+    }
+  ],
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-14T04:51:47Z"
+  },
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 58000,
+  "runs_with_no_outcome": 1,
+  "span": "00-639af2aa67a1a8dc1defe46d59970e48-1ecc1288fbc907ac-01",
+  "sent_back": {
+    "name": "blamed",
+    "at": "2026-12-14T04:40:16Z"
+  }
+}

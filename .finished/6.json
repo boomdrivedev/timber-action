@@ -1,0 +1,33 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 6,
+  "branch": "bolt/timber-applies-an-environment-in-a-github-job",
+  "head": "306140ac3acf608b5e55f03fc9df89458d2480b6",
+  "from": {
+    "agent": "change/timber-action-publishes-and-follows-a-landing",
+    "worktree": "change/timber-action-publishes-and-follows-a-landing",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/change--timber-action-publishes-and-follows-a-landing",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-14T05:37:46Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "conflict": {
+    "paths": [
+      "openspec/specs/marketplace-action/spec.md"
+    ],
+    "with": []
+  },
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-14T05:57:21Z"
+  },
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "span": "00-f2a2912e3fe955ba4f0bef255f9c1473-c57ed8475543ed3f-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-14T05:37:48Z"
+  }
+}

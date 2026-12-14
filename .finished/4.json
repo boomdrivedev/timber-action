@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 4,
+  "branch": "bolt/timber-applies-an-environment-in-a-github-job",
+  "head": "2145b7431430046a58c75f8fae7b5567d514dd74",
+  "from": {
+    "agent": "fix/timber-applies-an-environment-in-a-github-job-1",
+    "worktree": "fix/timber-applies-an-environment-in-a-github-job-1",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/fix--timber-applies-an-environment-in-a-github-job-1",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-14T04:58:13Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "eca39d2f8bb005a5d6ff454fb0e5731b723a1941",
+    "on": "15e633123b8e25504bbe976dead5ab78ad78a56b",
+    "submissions": [
+      4
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e35685978130ee6d9084924234fb71dab82fe3d3",
+  "drive": "local",
+  "under_test_ms": 18000,
+  "span": "00-a4b15eb11b0a53e549313e82918fefad-57508637d47345bc-01"
+}
