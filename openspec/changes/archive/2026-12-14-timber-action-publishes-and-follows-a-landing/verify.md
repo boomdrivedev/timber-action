@@ -23,11 +23,17 @@ base is now at `e661d3f`.
 
 sluice recorded 3 results for `50517fa`.
 
-`git merge-tree` of the branch with the base at `e661d3f` gives no
-conflict. The base archived `timbers-action-is-listed-on-github-marketplace`
+The base archived `timbers-action-is-listed-on-github-marketplace`
 after the branch was cut. That change added two requirements at the
 end of `openspec/specs/marketplace-action/spec.md`, and changed the
-README's release section.
+README's release section. `git merge-tree` of the branch with the base
+at `e661d3f` gives no conflict before this change's archive. After the
+archive, `openspec/specs/marketplace-action/spec.md` conflicts, since
+both sides add requirements at the end of the file. The merge keeps the
+base's two requirements, "A release is listed by its maintainer's
+publish" and "The first listing is the owner's act", and this change's
+"The README shows main's publish job". The README merges with no
+conflict.
 
 ## OpenSpec
 
