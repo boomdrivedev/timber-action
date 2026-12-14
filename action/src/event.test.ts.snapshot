@@ -1,0 +1,72 @@
+exports[`the event's table of cases 1`] = `
+{
+  "case": "a-dispatch-whose-drive-names-another-drive",
+  "answer": {
+    "ok": false,
+    "words": "the input drive names the drive d2, and the dispatch names the drive d1"
+  }
+}
+`;
+
+exports[`the event's table of cases 2`] = `
+{
+  "case": "a-dispatch-whose-drive-names-the-same-drive",
+  "answer": {
+    "ok": true,
+    "value": {
+      "kind": "dispatch",
+      "dispatch": {
+        "drive": "d1",
+        "target": {
+          "kind": "environment",
+          "environment": "production"
+        }
+      }
+    }
+  }
+}
+`;
+
+exports[`the event's table of cases 3`] = `
+{
+  "case": "a-pull-request",
+  "answer": {
+    "ok": false,
+    "words": "timber-action runs in a workflow_dispatch or a push, and this run's event is pull_request"
+  }
+}
+`;
+
+exports[`the event's table of cases 4`] = `
+{
+  "case": "a-push-of-the-default-branch-with-a-drive",
+  "answer": {
+    "ok": true,
+    "value": {
+      "kind": "push",
+      "branch": "main",
+      "drive": "d1"
+    }
+  }
+}
+`;
+
+exports[`the event's table of cases 5`] = `
+{
+  "case": "a-push-with-no-drive",
+  "answer": {
+    "ok": false,
+    "words": "the push names no drive: the input drive is empty, and names the drive a push publishes to"
+  }
+}
+`;
+
+exports[`the event's table of cases 6`] = `
+{
+  "case": "no-event-file",
+  "answer": {
+    "ok": false,
+    "words": "the run's event file, which GITHUB_EVENT_PATH names, is not there"
+  }
+}
+`;

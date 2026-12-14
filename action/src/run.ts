@@ -8,8 +8,8 @@ import { join } from "node:path";
 import { renderBindings } from "./bindings.ts";
 import { checkOut, readRepository } from "./checkout.ts";
 import { askMasks, readCredentials, writeCredentials } from "./credentials.ts";
-import { readDispatch } from "./dispatch.ts";
 import { writeDockerConfig } from "./docker.ts";
+import { readEvent } from "./event.ts";
 import { makeRunFolder } from "./folder.ts";
 import { inputVariable, readInputs } from "./inputs.ts";
 import { digestOf, install } from "./install.ts";
@@ -27,18 +27,21 @@ export async function run(system: System): Promise<number> {
   };
   const env = system.environment();
 
-  // Every refusal comes before the first download, file or process.
-  const eventName = env.GITHUB_EVENT_NAME;
-  const eventPath = env.GITHUB_EVENT_PATH ?? "";
-  const dispatch = readDispatch(
-    eventName,
-    eventName === "workflow_dispatch" && eventPath !== ""
-      ? await system.readText(eventPath)
-      : undefined,
-  );
-  if (!dispatch.ok) return fail(dispatch.words);
+  // Every refusal comes before the first download, file or process. The
+  // inputs come first, so the event takes the checked input drive.
   const inputs = readInputs(env);
   if (!inputs.ok) return fail(inputs.words);
+  const eventPath = env.GITHUB_EVENT_PATH ?? "";
+  const event = readEvent(
+    env.GITHUB_EVENT_NAME,
+    eventPath === "" ? undefined : await system.readText(eventPath),
+    inputs.value.drive,
+  );
+  if (!event.ok) return fail(event.words);
+  if (event.value.kind !== "dispatch") {
+    return fail("timber-action does not yet publish a push");
+  }
+  const dispatch = event.value.dispatch;
   const credentials = readCredentials(env[inputVariable("credentials")] ?? "");
   if (!credentials.ok) return fail(credentials.words);
   const release = readRelease(await system.readText(releaseFile));
@@ -83,7 +86,7 @@ export async function run(system: System): Promise<number> {
     await system.makeFolder(run.state, 0o700);
     await system.makeFolder(run.data, 0o700);
 
-    const args = timberArgs(dispatch.value);
+    const args = timberArgs(dispatch);
     system.print(`timber ${args.join(" ")}`);
     const ran = await system.run(timber.value, args, {
       env: timberEnv(env, run),
@@ -91,11 +94,11 @@ export async function run(system: System): Promise<number> {
     });
     if (ran.stdout !== "") system.print(ran.stdout.replace(/\n$/, ""));
     if (ran.stderr !== "") system.print(ran.stderr.replace(/\n$/, ""));
-    const target = dispatch.value.target;
+    const target = dispatch.target;
     const outcome =
       target.kind === "environment"
         ? readApply(ran)
-        : readFollow(ran, target.channel, dispatch.value.component);
+        : readFollow(ran, target.channel, dispatch.component);
     if (outcome.answer !== undefined) {
       await system.appendFile(output, fileCommand("answer", outcome.answer));
     }

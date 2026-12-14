@@ -1,1 +1,1 @@
-{ "event_name": "workflow_dispatch", "event": { "inputs": { "environment": "production" } } }
+{ "event": { "inputs": { "environment": "production" } } }

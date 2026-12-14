@@ -1,35 +1,5 @@
 exports[`the dispatch's table of cases 1`] = `
 {
-  "case": "a-push",
-  "answer": {
-    "ok": false,
-    "words": "timber-action runs in a workflow_dispatch, and this run's event is push"
-  }
-}
-`;
-
-exports[`the dispatch's table of cases 10`] = `
-{
-  "case": "no-drive",
-  "answer": {
-    "ok": false,
-    "words": "the dispatch names no drive: its input drive is empty or not given"
-  }
-}
-`;
-
-exports[`the dispatch's table of cases 11`] = `
-{
-  "case": "no-event-file",
-  "answer": {
-    "ok": false,
-    "words": "the run's event file, which GITHUB_EVENT_PATH names, is not there"
-  }
-}
-`;
-
-exports[`the dispatch's table of cases 2`] = `
-{
   "case": "an-after-channel",
   "answer": {
     "ok": true,
@@ -44,7 +14,7 @@ exports[`the dispatch's table of cases 2`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 3`] = `
+exports[`the dispatch's table of cases 2`] = `
 {
   "case": "an-environment-of-a-component",
   "answer": {
@@ -61,7 +31,7 @@ exports[`the dispatch's table of cases 3`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 4`] = `
+exports[`the dispatch's table of cases 3`] = `
 {
   "case": "both-environment-and-after",
   "answer": {
@@ -71,7 +41,7 @@ exports[`the dispatch's table of cases 4`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 5`] = `
+exports[`the dispatch's table of cases 4`] = `
 {
   "case": "drive-of-another-form",
   "answer": {
@@ -81,7 +51,7 @@ exports[`the dispatch's table of cases 5`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 6`] = `
+exports[`the dispatch's table of cases 5`] = `
 {
   "case": "event-file-not-json",
   "answer": {
@@ -91,7 +61,7 @@ exports[`the dispatch's table of cases 6`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 7`] = `
+exports[`the dispatch's table of cases 6`] = `
 {
   "case": "input-not-text",
   "answer": {
@@ -101,7 +71,7 @@ exports[`the dispatch's table of cases 7`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 8`] = `
+exports[`the dispatch's table of cases 7`] = `
 {
   "case": "name-not-one-word",
   "answer": {
@@ -111,12 +81,22 @@ exports[`the dispatch's table of cases 8`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 9`] = `
+exports[`the dispatch's table of cases 8`] = `
 {
   "case": "neither-environment-nor-after",
   "answer": {
     "ok": false,
     "words": "the dispatch names neither environment nor after, and names exactly one of the two"
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 9`] = `
+{
+  "case": "no-drive",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch names no drive: its input drive is empty or not given"
   }
 }
 `;

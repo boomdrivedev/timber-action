@@ -1,4 +1,4 @@
-// The run's workflow dispatch: the cloud's one way to start the job
+// The run's workflow dispatch: the cloud's one way to start an apply's job
 // (the-cloud-reaches-github-through-the-one-boomdrive-app-in-every-stage).
 // The event file's inputs name the drive, the component, and exactly one
 // of the environment to apply and the after channel to follow. GitHub
@@ -24,19 +24,8 @@ const drive = /^[A-Za-z0-9_-]+$/;
 // One word: no whitespace and no control character.
 const word = /^[^\s\p{Cc}]+$/u;
 
-/** Reads the dispatch from the event's name and the event file's text. */
-export function readDispatch(
-  eventName: string | undefined,
-  eventText: string | undefined,
-): Checked<Dispatch> {
-  if (eventName !== "workflow_dispatch") {
-    return refuse(
-      `timber-action runs in a workflow_dispatch, and this run's event is ${eventName === undefined || eventName === "" ? "not named" : eventName}`,
-    );
-  }
-  if (eventText === undefined) {
-    return refuse("the run's event file, which GITHUB_EVENT_PATH names, is not there");
-  }
+/** Reads the dispatch from the event file's text. */
+export function readDispatch(eventText: string): Checked<Dispatch> {
   let event: unknown;
   try {
     event = JSON.parse(eventText);
