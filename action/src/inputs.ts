@@ -22,6 +22,8 @@ export interface Inputs {
   readonly username: string;
   readonly password: string;
   readonly token: string;
+  /** The drive's id that the input drive names, where it names one. */
+  readonly drive: string | undefined;
 }
 
 /** The variable that names an input, as the runner sets it. */
@@ -36,6 +38,8 @@ export function input(env: Readonly<Record<string, string>>, name: string): stri
 
 // One word: no whitespace and no control character.
 const word = /^[^\s\p{Cc}]+$/u;
+// A drive's id: letters, digits, - and _.
+const driveId = /^[A-Za-z0-9_-]+$/;
 
 /** Reads the inputs, after the identity token's presence. */
 export function readInputs(env: Readonly<Record<string, string>>): Checked<Inputs> {
@@ -60,7 +64,20 @@ export function readInputs(env: Readonly<Record<string, string>>): Checked<Input
   if (password === "") return refuse("the input registry-password is empty");
   const token = input(env, "token");
   if (token === "") return refuse("the input token is empty");
-  return accept({ registry: registry.value, signer, username, password, token });
+  const drive = input(env, "drive");
+  if (drive !== "" && !driveId.test(drive)) {
+    return refuse(
+      `the input drive is not a drive's id, of letters, digits, - and _: ${JSON.stringify(drive)}`,
+    );
+  }
+  return accept({
+    registry: registry.value,
+    signer,
+    username,
+    password,
+    token,
+    drive: drive === "" ? undefined : drive,
+  });
 }
 
 /** A registry's host followed by a root's path, as timber's `[store] registry` reads it. */

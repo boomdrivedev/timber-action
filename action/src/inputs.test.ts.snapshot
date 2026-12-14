@@ -1,14 +1,34 @@
 exports[`the inputs' table of cases 1`] = `
 {
-  "case": "no-identity-token",
+  "case": "a-drive-of-another-form",
   "answer": {
     "ok": false,
-    "words": "the job grants no identity token: ACTIONS_ID_TOKEN_REQUEST_URL is not set, so grant the job the permission id-token: write"
+    "words": "the input drive is not a drive's id, of letters, digits, - and _: \\"d1/../d2\\""
   }
 }
 `;
 
 exports[`the inputs' table of cases 10`] = `
+{
+  "case": "registry-with-a-space",
+  "answer": {
+    "ok": false,
+    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"ghcr.io/acme timber\\" holds whitespace or a control character"
+  }
+}
+`;
+
+exports[`the inputs' table of cases 11`] = `
+{
+  "case": "registry-with-an-empty-part",
+  "answer": {
+    "ok": false,
+    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"ghcr.io/acme//timber\\" has an empty part in its root"
+  }
+}
+`;
+
+exports[`the inputs' table of cases 12`] = `
 {
   "case": "signer-not-one-word",
   "answer": {
@@ -18,7 +38,7 @@ exports[`the inputs' table of cases 10`] = `
 }
 `;
 
-exports[`the inputs' table of cases 11`] = `
+exports[`the inputs' table of cases 13`] = `
 {
   "case": "the-fewest-inputs",
   "answer": {
@@ -40,6 +60,37 @@ exports[`the inputs' table of cases 11`] = `
 
 exports[`the inputs' table of cases 2`] = `
 {
+  "case": "a-drive",
+  "answer": {
+    "ok": true,
+    "value": {
+      "registry": {
+        "host": "ghcr.io",
+        "root": "acme/timber",
+        "address": "ghcr.io/acme/timber"
+      },
+      "signer": "main",
+      "username": "octocat",
+      "password": "ghs_password",
+      "token": "ghs_token",
+      "drive": "d1"
+    }
+  }
+}
+`;
+
+exports[`the inputs' table of cases 3`] = `
+{
+  "case": "no-identity-token",
+  "answer": {
+    "ok": false,
+    "words": "the job grants no identity token: ACTIONS_ID_TOKEN_REQUEST_URL is not set, so grant the job the permission id-token: write"
+  }
+}
+`;
+
+exports[`the inputs' table of cases 4`] = `
+{
   "case": "no-registry-password",
   "answer": {
     "ok": false,
@@ -48,7 +99,7 @@ exports[`the inputs' table of cases 2`] = `
 }
 `;
 
-exports[`the inputs' table of cases 3`] = `
+exports[`the inputs' table of cases 5`] = `
 {
   "case": "no-registry-username",
   "answer": {
@@ -58,7 +109,7 @@ exports[`the inputs' table of cases 3`] = `
 }
 `;
 
-exports[`the inputs' table of cases 4`] = `
+exports[`the inputs' table of cases 6`] = `
 {
   "case": "no-registry",
   "answer": {
@@ -68,7 +119,7 @@ exports[`the inputs' table of cases 4`] = `
 }
 `;
 
-exports[`the inputs' table of cases 5`] = `
+exports[`the inputs' table of cases 7`] = `
 {
   "case": "no-token",
   "answer": {
@@ -78,7 +129,7 @@ exports[`the inputs' table of cases 5`] = `
 }
 `;
 
-exports[`the inputs' table of cases 6`] = `
+exports[`the inputs' table of cases 8`] = `
 {
   "case": "registry-host-alone",
   "answer": {
@@ -88,32 +139,12 @@ exports[`the inputs' table of cases 6`] = `
 }
 `;
 
-exports[`the inputs' table of cases 7`] = `
+exports[`the inputs' table of cases 9`] = `
 {
   "case": "registry-with-a-scheme",
   "answer": {
     "ok": false,
     "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"https://ghcr.io/acme/timber\\" names a scheme"
-  }
-}
-`;
-
-exports[`the inputs' table of cases 8`] = `
-{
-  "case": "registry-with-a-space",
-  "answer": {
-    "ok": false,
-    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"ghcr.io/acme timber\\" holds whitespace or a control character"
-  }
-}
-`;
-
-exports[`the inputs' table of cases 9`] = `
-{
-  "case": "registry-with-an-empty-part",
-  "answer": {
-    "ok": false,
-    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"ghcr.io/acme//timber\\" has an empty part in its root"
   }
 }
 `;
