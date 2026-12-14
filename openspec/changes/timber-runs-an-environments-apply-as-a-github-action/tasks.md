@@ -24,7 +24,7 @@
 
 ## 4. Installing timber
 
-- [ ] 4.1 Write `action/src/install.ts`. Through `System`, it downloads the asset of the release that `release.json` names, checks its SHA-256 against the release's, and extracts `timber` into the run's `bin/` with the runner's `tar`. It extracts nothing on a mismatch, and fails naming the address and the answer on a failed download (`timber-install`). Unit tests use the fake `System`. Check that `devenv shell -- moon run action:test` passes.
+- [x] 4.1 Write `action/src/install.ts`. Through `System`, it downloads the asset of the release that `release.json` names, checks its SHA-256 against the release's, and extracts `timber` into the run's `bin/` with the runner's `tar`. It extracts nothing on a mismatch, and fails naming the address and the answer on a failed download (`timber-install`). Unit tests use the fake `System`. Check that `devenv shell -- moon run action:test` passes.
 
 ## 5. The run's files
 
