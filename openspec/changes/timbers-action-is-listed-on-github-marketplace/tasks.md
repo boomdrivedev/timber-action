@@ -49,7 +49,7 @@
   - To roll back, move `v<x>` back to the previous release's commit.
 
   Check it by reading it against `.github/workflows/release.yml` and `.github/workflows/major-tag.yml`, since no task reads Markdown (`no-task-reads-markdown`).
-- [ ] 3.2 Propose to Boom a new version of `timber-action-is-listed-as-timber-apply-in-layers-and-orange` that adds the primary category Deployment and no other category (design decision 3). Load the skill `boom:proposing-claims` first. The name, the branding and the category are public once listed, so the person accepts them together before the first listing. Check that `boom show timber-action-is-listed-as-timber-apply-in-layers-and-orange` names the new version as its newest. No moon task runs a proposal.
+- [x] 3.2 Propose to Boom a new version of `timber-action-is-listed-as-timber-apply-in-layers-and-orange` that adds the primary category Deployment and no other category (design decision 3). Load the skill `boom:proposing-claims` first. The name, the branding and the category are public once listed, so the person accepts them together before the first listing. Check that `boom show timber-action-is-listed-as-timber-apply-in-layers-and-orange` names the new version as its newest. No moon task runs a proposal.
 
 ## Workflow follow-up
 
