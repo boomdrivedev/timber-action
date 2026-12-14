@@ -2,12 +2,28 @@ exports[`a follow answered absent before any channel fails, carrying timber's wo
 "timber follow answered absent by store (drive d1): the channel stable of web holds no version"
 `;
 
+exports[`a follow of a version that exits 1 fails, carrying each refused channel's words 1`] = `
+"timber follow 0.2.0 of web exited 1: web/beta: refused by policy (.config/timber/policy.toml): signer\\nmain may not promote web/beta; its promoters are release"
+`;
+
 exports[`a follow that exits 1 fails, carrying timber's words 1`] = `
 "timber follow exited 1: web/prod: refused by policy (.config/timber/policy.toml): signer\\nmain may not promote web/prod; its promoters are release"
 `;
 
 exports[`a follow that names no dispatched channel fails, naming it and each channel followed 1`] = `
 "timber follow names no channel web/prod: it followed web/beta"
+`;
+
+exports[`a publish of two components, one refused, names the other and fails carrying the refusal 1`] = `
+"timber publish exited 1: api: refused by build (moon): the verdict of api:image did not pass"
+`;
+
+exports[`a publish refused before any component names no version, and fails carrying timber's words 1`] = `
+"timber publish answered refused by landing (sluice): c1 has not landed on main"
+`;
+
+exports[`a publish that printed no JSON has no result, and fails naming its exit code and its standard error 1`] = `
+"timber publish printed no answer: it exited 101: thread 'main' panicked at src/main.rs"
 `;
 
 exports[`a timber that crashed fails, naming its exit code and its standard error 1`] = `

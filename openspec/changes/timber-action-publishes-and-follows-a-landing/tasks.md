@@ -15,7 +15,7 @@
 
 ## 2. The publish and its follows
 
-- [ ] 2.1 In `action/src/timber.ts`, write the publish's and the follow's command lines: `publish <head> --branch <branch> --drive <drive> --json`, and `follow <version> --component <component> --branch <branch> --drive <drive> --json` (`publish-run`). Read the publish's answer in the JSON shape that `crates/timber-core/src/publish.rs` prints at timber's `v0.18.0`, and write the following (design decisions 5 and 6):
+- [x] 2.1 In `action/src/timber.ts`, write the publish's and the follow's command lines: `publish <head> --branch <branch> --drive <drive> --json`, and `follow <version> --component <component> --branch <branch> --drive <drive> --json` (`publish-run`). Read the publish's answer in the JSON shape that `crates/timber-core/src/publish.rs` prints at timber's `v0.18.0`, and write the following (design decisions 5 and 6):
   - each component whose answer is `ok` with `published: "version"`, with its version and its tag, in the answer's order
   - `published`, as one JSON object
   - the step's failure in timber's words for each component and for the policy that did not answer `ok`, or naming the exit code and the standard error where timber printed no answer

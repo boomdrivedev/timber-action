@@ -2,7 +2,19 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Dispatch } from "./dispatch.ts";
 import { layout } from "./folder.ts";
-import { readApply, readFollow, timberArgs, timberEnv } from "./timber.ts";
+import {
+  exitKind,
+  followArgs,
+  publishArgs,
+  publishedJson,
+  readApply,
+  readFollow,
+  readPublish,
+  readVersionFollow,
+  timberArgs,
+  timberEnv,
+  worst,
+} from "./timber.ts";
 
 // timber's answers in the form timber 0.18.0 prints them.
 const printed = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
@@ -160,4 +172,148 @@ test("a follow answered absent before any channel fails, carrying timber's words
   const outcome = readFollow({ code: 4, stdout: printed(absent), stderr: "" }, "prod", "web");
   assert.equal(outcome.answer, "absent");
   t.assert.snapshot(outcome.failed);
+});
+
+// A publish's answers in the form timber 0.18.0 prints them.
+const policy = { answer: "ok", value: { revision: "c1", installations: [], channels: [] } };
+const version = (component: string, number: string, tag: string) => ({
+  answer: "ok",
+  value: {
+    published: "version",
+    component,
+    version: number,
+    tag,
+    revision: "c1",
+    branch: "main",
+    index: "sha256:9a",
+    artifacts: [],
+  },
+  component,
+});
+const unchanged = (component: string) => ({
+  answer: "ok",
+  value: { published: "unchanged", component, last: `${component}-v0.1.0` },
+  component,
+});
+const published = (components: unknown[]) =>
+  printed({ answer: "ok", value: { policy, components }, drive: "d1" });
+const web = { component: "web", version: "0.2.0", tag: "v0.2.0" };
+
+test("a publish of the head, and a follow of a version by its component", () => {
+  assert.deepEqual(publishArgs("c1", "trunk", "d1"), [
+    "publish",
+    "c1",
+    "--branch",
+    "trunk",
+    "--drive",
+    "d1",
+    "--json",
+  ]);
+  assert.deepEqual(followArgs(web, "trunk", "d1"), [
+    "follow",
+    "0.2.0",
+    "--component",
+    "web",
+    "--branch",
+    "trunk",
+    "--drive",
+    "d1",
+    "--json",
+  ]);
+});
+
+test("a publish of one component names its version and its tag", () => {
+  const stdout = published([version("web", "0.2.0", "v0.2.0")]);
+  const outcome = readPublish({ code: 0, stdout, stderr: "" });
+  assert.deepEqual(outcome, {
+    kind: "ok",
+    result: stdout.trim(),
+    releases: [web],
+    failed: undefined,
+  });
+  assert.equal(publishedJson(outcome.releases), '{"web":{"version":"0.2.0","tag":"v0.2.0"}}');
+});
+
+test("a publish of each component unchanged names no version", () => {
+  const stdout = published([unchanged("web"), unchanged("api")]);
+  const outcome = readPublish({ code: 0, stdout, stderr: "" });
+  assert.deepEqual(outcome, { kind: "ok", result: stdout.trim(), releases: [], failed: undefined });
+  assert.equal(publishedJson(outcome.releases), "{}");
+});
+
+test("a publish of two components, one refused, names the other and fails carrying the refusal", (t) => {
+  const api = {
+    answer: "refused",
+    refused: {
+      source: { seam: "build", profile: "moon" },
+      why: "the verdict of api:image did not pass",
+    },
+    component: "api",
+  };
+  const stdout = published([version("web", "0.2.0", "v0.2.0"), api]);
+  const outcome = readPublish({ code: 1, stdout, stderr: "" });
+  assert.equal(outcome.kind, "refused");
+  assert.deepEqual(outcome.releases, [web]);
+  assert.equal(outcome.result, stdout.trim());
+  t.assert.snapshot(outcome.failed);
+});
+
+test("a publish refused before any component names no version, and fails carrying timber's words", (t) => {
+  const stdout = printed({
+    answer: "refused",
+    refused: {
+      source: { seam: "landing", profile: "sluice" },
+      why: "c1 has not landed on main",
+    },
+    drive: "d1",
+  });
+  const outcome = readPublish({ code: 1, stdout, stderr: "" });
+  assert.equal(outcome.kind, "refused");
+  assert.deepEqual(outcome.releases, []);
+  assert.equal(outcome.result, stdout.trim());
+  t.assert.snapshot(outcome.failed);
+});
+
+test("a publish that printed no JSON has no result, and fails naming its exit code and its standard error", (t) => {
+  const outcome = readPublish({
+    code: 101,
+    stdout: "",
+    stderr: "thread 'main' panicked at src/main.rs\n",
+  });
+  assert.equal(outcome.kind, "unreadable");
+  assert.equal(outcome.result, undefined);
+  assert.deepEqual(outcome.releases, []);
+  t.assert.snapshot(outcome.failed);
+});
+
+test("a follow of a version that held a channel succeeds", () => {
+  const outcome = readVersionFollow(
+    { code: 0, stdout: followed([promoted("prod"), held("beta")]), stderr: "" },
+    web,
+  );
+  assert.deepEqual(outcome, { kind: "ok", failed: undefined });
+});
+
+test("a follow of a version that exits 1 fails, carrying each refused channel's words", (t) => {
+  const beta = {
+    answer: "refused",
+    refused: {
+      source: { seam: "policy", profile: ".config/timber/policy.toml" },
+      why: "signer",
+      said: "main may not promote web/beta; its promoters are release\n",
+    },
+    channel: { component: "web", name: "beta" },
+  };
+  const stdout = followed([promoted("prod"), beta]);
+  const outcome = readVersionFollow({ code: 1, stdout, stderr: "" }, web);
+  assert.equal(outcome.kind, "refused");
+  t.assert.snapshot(outcome.failed);
+});
+
+test("the worst of several exits: unreadable over refused over absent, and an exit of no kind unreadable", () => {
+  assert.equal(worst([]), "ok");
+  assert.equal(worst([exitKind(0), exitKind(4)]), "absent");
+  assert.equal(worst([exitKind(4), exitKind(1)]), "refused");
+  assert.equal(worst([exitKind(1), exitKind(3), exitKind(4)]), "unreadable");
+  assert.equal(exitKind(101), "unreadable");
 });
