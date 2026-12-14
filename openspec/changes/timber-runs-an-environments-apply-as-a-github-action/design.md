@@ -223,14 +223,24 @@ the first release.
 
 `.moon/workspace.yml` lists `action: 'action'` with `language:
 typescript`. `.prototools` pins `node`, and `.moon/toolchains.yml`
-declares Node from it. The project's tasks:
+declares Node from it and no JavaScript toolchain, as boomdrive-cloud
+and weir declare none. The project's `install` task installs its dev
+dependencies, and each task that reads them depends on it. The
+project's tasks:
 
 | Task | Runs | Tags |
 |---|---|---|
+| `install` | `npm ci`, never cached | none |
 | `lint` | Biome's linter | `check-fast`, `check-static` |
-| `typecheck` | `tsc --noEmit` | `check-fast`, `check-static` |
-| `test` | `node --test` over the unit tests | `check-fast` |
-| `test-seam` | `node --test` over the seam suite | `check-fast` |
+| `typecheck` | `tsc --noEmit`, after `install` | `check-fast`, `check-static` |
+| `test` | `node --test` over the unit tests, after `install` | `check-fast` |
+| `test-seam` | `node --test` over the seam suite, after `install` | `check-fast` |
+
+- Not taken: moon's JavaScript toolchain installing the packages. moon
+  runs that install with the user's `$SHELL`. On a nix-darwin host,
+  zsh's startup files reset PATH when sluice runs it, and proto's Node
+  is no longer on it. moon also skips that install in a run given
+  `--force`, as a gate that may not replay is.
 
 The root's treefmt adds Biome's formatter for TypeScript and JSON. Its
 lint adds actionlint over `.github/workflows/`. devenv pins Biome and
