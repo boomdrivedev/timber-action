@@ -1,0 +1,52 @@
+# The major tag's move: a maintainer's publish of a release's draft, from
+# its page with "Publish this Action to the GitHub Marketplace" chosen,
+# starts this workflow, which GitHub reads from the published tag's commit
+# (timbers-action-is-a-github-marketplace-action). It moves v<x> to the
+# published release where that release is the newest published release of
+# its major, and leaves it where it is otherwise (action-release).
+name: major-tag
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: major-tag
+  cancel-in-progress: false
+
+jobs:
+  major-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read the Node that .prototools pins
+        id: node
+        run: echo "version=$(sed -n 's/^node = "\(.*\)"$/\1/p' .prototools)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+
+      - name: Install the script's dependencies
+        run: npm ci --ignore-scripts
+        working-directory: action
+
+      - name: Decide the major tag's move
+        id: major
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: node action/scripts/major.ts "$TAG"
+
+      - name: Move the major tag
+        if: steps.major.outputs.move == 'true'
+        env:
+          MAJOR: ${{ steps.major.outputs.major }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          git tag --force "$MAJOR" "$TAG"
+          git push --force origin "refs/tags/$MAJOR"

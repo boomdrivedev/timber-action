@@ -27,7 +27,7 @@
   - Rewrite `release.yml`'s header comment: the release pushes its tag and makes a draft, a maintainer publishes the draft with the Marketplace chosen, and `major-tag.yml` moves the major tag on that publish.
 
   Check that `devenv shell -- moon run root:lint-actions` and `devenv shell -- moon run action:typecheck` pass.
-- [ ] 2.2 Write `.github/workflows/major-tag.yml` (design decision 2). It runs on `release` with `types: [published]`, with `permissions: contents: write` and `concurrency: {group: major-tag, cancel-in-progress: false}`. Its one job runs on `ubuntu-latest`, with these steps:
+- [x] 2.2 Write `.github/workflows/major-tag.yml` (design decision 2). It runs on `release` with `types: [published]`, with `permissions: contents: write` and `concurrency: {group: major-tag, cancel-in-progress: false}`. Its one job runs on `ubuntu-latest`, with these steps:
   1. `actions/checkout` at the commit that `release.yml` pins.
   2. The Node of `.prototools`, read and set up as `release.yml` does, with `actions/setup-node` at the commit that `release.yml` pins.
   3. `npm ci --ignore-scripts` in `action`.
