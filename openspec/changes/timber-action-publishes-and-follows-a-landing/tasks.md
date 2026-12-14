@@ -52,7 +52,7 @@
 
 ## 3. The listing and the README
 
-- [ ] 3.1 In `README.md`, make these changes (design decision 9, `marketplace-action`):
+- [x] 3.1 In `README.md`, make these changes (design decision 9, `marketplace-action`):
   - After the dispatch's job, add the whole `.github/workflows/publish.yml`.
   - Say why the publish job needs `contents: write` and the concurrency group.
   - Add `drive` to the inputs table and `published` to the outputs table, with an example that reads a release's tag with `fromJSON`.
