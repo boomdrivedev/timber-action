@@ -49,6 +49,11 @@ writes their whole job in a few lines around its one step.
   release and the digest of each of its Linux assets. It tags `vX.Y.Z`
   and moves the major tag `vX`. The major moves only when a caller's
   `with:` would break.
+- A release names timber `0.18.0` exactly, whose Linux binaries run with
+  no Nix (`a-timber-release-runs-on-a-runner-with-no-nix`). timber's
+  main after `1fe3b667` changed its store's schema v1 in place, and
+  production's cloud refuses it until the design rules on a timber v2,
+  so no release names a later timber until then.
 - The action is a moon project of its own, `action`, with its format,
   lint, typecheck and test tasks.
 
@@ -92,17 +97,16 @@ None. The repository has no specs yet.
 
 Each of these waits on work outside this change:
 
-- **Reaching the drive's timber store.** The trade of the job's identity
-  token for a sync token, and timber's sync with that token, follow
-  `a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity@2972bac5a375`
-  (proposed). They wait on the cloud's trade, on weir's sync with a given
-  token and on timber's use of it. A later change of this repository
-  then asks for the token and hands it to timber. Until then, the apply
-  on a runner finds an empty chain and answers absent.
-- **A timber binary that runs with no Nix.** This follows
-  `a-timber-release-runs-on-a-runner-with-no-nix@333abd580bb6`
-  (proposed) and waits on timber's release unit. The action's first
-  release names a timber release that carries such a binary.
+- **Reaching the drive's timber store.** timber trades the job's
+  identity token for a sync token at the cloud's `/ci/v1/sync-token`
+  itself, in a job, and syncs with it
+  (`a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity`).
+  That landed on timber's main at `6bd0536e` (#57), after the release
+  commit of `0.18.0`, which is cut from `62d80a15` (#51): timber `0.18.0`
+  does not carry it. It reaches the action with a timber release that
+  carries it and that production's cloud takes. It asks nothing more of
+  the action than the runner's environment and `id-token: write`. Until
+  then, the apply on a runner finds an empty chain and answers absent.
 - **The checkout at the version's revision.** An adapter with
   `at_revision = true`, such as `alchemy`, needs this. It waits on timber
   answering or checking out the revision of the version that an apply

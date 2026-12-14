@@ -189,6 +189,20 @@ channels that follow named.
 `.github/workflows/release.yml` runs on `workflow_dispatch` with the
 input `timber`, on main alone, with `contents: write`. It pins each
 action that it uses by commit, and installs the Node of `.prototools`.
+
+The input `timber` is a `choice` whose one option, and default, is
+`0.18.0`. timber's main after `1fe3b667` changed its store's schema v1
+in place, and production's cloud refuses it until the design rules on a
+timber v2, so a release names timber `0.18.0` exactly. GitHub refuses a
+dispatch that gives another value, and actionlint holds the default to
+the options. The apply's and follow's answers that `timber.ts` reads are
+the ones timber `0.18.0` prints.
+
+- Not taken: a free `timber` input. Any later timber would be one
+  dispatch away.
+- Not taken: `release.json` naming `0.18.0` on main. Main names `0.0.0`
+  (`main-names-version-0-0-0`).
+
 `action/scripts/release.ts` does the release's logic:
 
 1. It reads the previous release, the newest tag `v<x.y.z>`.
@@ -316,6 +330,6 @@ default login push to `ghcr.io` (decision 7).
 
 ## Migration Plan
 
-No caller runs the action yet. The first release, `1.0.0`, waits on a
-timber release that carries Linux binaries that run with no Nix. To roll
+No caller runs the action yet. The first release, `1.0.0`, names timber
+`0.18.0`, whose Linux binaries run with no Nix. To roll
 back a release, move `v<major>` back to the previous release's commit.
