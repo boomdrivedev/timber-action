@@ -17,6 +17,7 @@ tasks:
       - '!/**/devenv.local.nix'
       - '!/**/.moon/cache/**'
       - '!/**/.DS_Store'
+      - '!/**/node_modules/**'
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   # statix over the tree's Nix, devenv.nix and treefmt.nix, by the statix
@@ -25,5 +26,12 @@ tasks:
   lint:
     script: 'statix check devenv.nix && statix check treefmt.nix'
     inputs: ['/devenv.nix', '/treefmt.nix', '/devenv.lock']
+    tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true}
+  # actionlint over the workflows, their keys and expressions, which
+  # yamlfmt only lays out.
+  lint-actions:
+    command: 'actionlint'
+    inputs: ['/.github/workflows/**/*', '/devenv.nix', '/devenv.lock']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}

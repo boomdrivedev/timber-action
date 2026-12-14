@@ -1,0 +1,83 @@
+# A release of the action: a release commit off main's head that names one
+# timber release and the SHA-256 of each of its Linux assets, its tag
+# v<x.y.z>, the major tag v<x> moved to it, and its GitHub release
+# (a-release-tags-a-release-commit-off-main). main itself names 0.0.0 and
+# no digest (main-names-version-0-0-0), and no branch is pushed.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      # timber 0.18.0 alone: timber's main after 1fe3b667 changed its
+      # store's schema v1 in place, which production's cloud refuses, so no
+      # release names a later timber until the design rules on a timber v2.
+      timber:
+        description: The timber release the action installs.
+        required: true
+        type: choice
+        options:
+          - 0.18.0
+        default: 0.18.0
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Refuse a release off main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::a release is made from main alone, and this run is on $GITHUB_REF"
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Read the Node that .prototools pins
+        id: node
+        run: echo "version=$(sed -n 's/^node = "\(.*\)"$/\1/p' .prototools)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+
+      - name: Install the release script's dependencies
+        run: npm ci --ignore-scripts
+        working-directory: action
+
+      - name: Write the release
+        id: release
+        env:
+          TIMBER: ${{ inputs.timber }}
+        run: node action/scripts/release.ts "$TIMBER"
+
+      - name: Commit, tag and push the release
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          MAJOR: ${{ steps.release.outputs.major }}
+          TIMBER: ${{ inputs.timber }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "chore(release): v$VERSION" -m "Installs timber $TIMBER." -- action/release.json action/package.json
+          git tag "v$VERSION"
+          git tag --force "$MAJOR"
+          git push origin "refs/tags/v$VERSION"
+          git push --force origin "refs/tags/$MAJOR"
+
+      - name: Make the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+          TIMBER: ${{ inputs.timber }}
+        run: |
+          gh release create "v$VERSION" --verify-tag --title "v$VERSION" \
+            --notes "Installs timber $TIMBER (https://github.com/boomdrivedev/timber/releases/tag/v$TIMBER)."

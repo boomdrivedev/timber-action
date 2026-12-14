@@ -1,0 +1,23 @@
+exports[`a follow answered absent before any channel fails, carrying timber's words 1`] = `
+"timber follow answered absent by store (drive d1): the channel stable of web holds no version"
+`;
+
+exports[`a follow that exits 1 fails, carrying timber's words 1`] = `
+"timber follow exited 1: web/prod: refused by policy (.config/timber/policy.toml): signer\\nmain may not promote web/prod; its promoters are release"
+`;
+
+exports[`a follow that names no dispatched channel fails, naming it and each channel followed 1`] = `
+"timber follow names no channel web/prod: it followed web/beta"
+`;
+
+exports[`a timber that crashed fails, naming its exit code and its standard error 1`] = `
+"timber apply printed no answer: it exited 101: thread 'main' panicked at src/main.rs"
+`;
+
+exports[`an apply answered absent fails, carrying timber's words 1`] = `
+"timber apply answered absent by store (drive d1): the channel stable of web holds no version"
+`;
+
+exports[`an apply answered refused fails, carrying what the source said 1`] = `
+"timber apply answered refused by policy (.config/timber/policy.toml): signer\\nmain may not promote web/prod; its promoters are release"
+`;

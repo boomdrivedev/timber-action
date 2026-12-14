@@ -1,0 +1,83 @@
+// The action's own inputs, which the runner hands a step as INPUT_<NAME>
+// variables with their defaults filled in, and the identity token's
+// presence. timber signs the report and each move with the job's identity
+// (timber-signs-in-a-ci-job-by-its-workflow-identity), so no apply runs
+// that could not sign its report. A refusal names the input, and never a
+// password's or a token's value.
+
+import { accept, type Checked, refuse } from "./checked.ts";
+
+export interface Registry {
+  /** The registry's host, such as ghcr.io. */
+  readonly host: string;
+  /** The root's path under the host, such as acme/timber. */
+  readonly root: string;
+  /** `<host>/<root>`, as timber's `[store] registry` reads it. */
+  readonly address: string;
+}
+
+export interface Inputs {
+  readonly registry: Registry;
+  readonly signer: string;
+  readonly username: string;
+  readonly password: string;
+  readonly token: string;
+}
+
+/** The variable that names an input, as the runner sets it. */
+export function inputVariable(name: string): string {
+  return `INPUT_${name.replace(/ /g, "_").toUpperCase()}`;
+}
+
+/** An input's value as the runner gives it, trimmed; empty where it is not given. */
+export function input(env: Readonly<Record<string, string>>, name: string): string {
+  return (env[inputVariable(name)] ?? "").trim();
+}
+
+// One word: no whitespace and no control character.
+const word = /^[^\s\p{Cc}]+$/u;
+
+/** Reads the inputs, after the identity token's presence. */
+export function readInputs(env: Readonly<Record<string, string>>): Checked<Inputs> {
+  for (const name of ["ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN"]) {
+    if ((env[name] ?? "") === "") {
+      return refuse(
+        `the job grants no identity token: ${name} is not set, so grant the job the permission id-token: write`,
+      );
+    }
+  }
+  const registry = readRegistry(input(env, "registry"));
+  if (!registry.ok) return registry;
+  const signer = input(env, "signer");
+  if (!word.test(signer)) {
+    return refuse(
+      `the input signer is not one word: it is empty, or holds whitespace or a control character: ${JSON.stringify(signer)}`,
+    );
+  }
+  const username = input(env, "registry-username");
+  if (username === "") return refuse("the input registry-username is empty");
+  const password = input(env, "registry-password");
+  if (password === "") return refuse("the input registry-password is empty");
+  const token = input(env, "token");
+  if (token === "") return refuse("the input token is empty");
+  return accept({ registry: registry.value, signer, username, password, token });
+}
+
+/** A registry's host followed by a root's path, as timber's `[store] registry` reads it. */
+export function readRegistry(address: string): Checked<Registry> {
+  const refused = (why: string) =>
+    refuse<Registry>(
+      `the input registry is not a registry's host followed by a root's path, <host>/<root>: ${JSON.stringify(address)} ${why}`,
+    );
+  if (address === "")
+    return refuse("the input registry is empty, and names the registry timber's store is in");
+  const slash = address.indexOf("/");
+  if (slash < 0) return refused("holds no /");
+  const host = address.slice(0, slash);
+  const root = address.slice(slash + 1);
+  if (host === "" || root === "") return refused("has an empty host or root");
+  if (!/^[^\s\p{Cc}]+$/u.test(address)) return refused("holds whitespace or a control character");
+  if (host.endsWith(":") || address.includes("://")) return refused("names a scheme");
+  if (root.split("/").some((part) => part === "")) return refused("has an empty part in its root");
+  return accept({ host, root, address });
+}

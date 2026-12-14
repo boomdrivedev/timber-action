@@ -1,0 +1,6 @@
+exports[`a runner with no RUNNER_TEMP is refused, and nothing is made 1`] = `
+{
+  "ok": false,
+  "words": "the runner gives no RUNNER_TEMP, the folder a run's files go in"
+}
+`;
