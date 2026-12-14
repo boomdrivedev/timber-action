@@ -48,7 +48,7 @@
   - a push of another branch, after which the fake records no download, file or process
 
   Check that `devenv shell -- moon run action:test` passes.
-- [ ] 2.3 Propose to Boom design decisions 1 to 7 as one decision that binds timber-action. On a push of the default branch, timber-action publishes the head to the drive that its `drive` input names. It follows each version that the publish named, by its component, and gives `published`. It leaves the landing to timber. Load the skill `boom:proposing-claims` first. Cite `mains-ci-job-runs-timber-follow-after-its-publish`, `a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity`, `publish-refuses-a-revision-that-has-not-landed` and `timber-runs-in-a-ci-job-by-its-own-action`. Check that `boom show <name>` lists the proposed version. No moon task runs a proposal.
+- [x] 2.3 Propose to Boom design decisions 1 to 7 as one decision that binds timber-action. On a push of the default branch, timber-action publishes the head to the drive that its `drive` input names. It follows each version that the publish named, by its component, and gives `published`. It leaves the landing to timber. Load the skill `boom:proposing-claims` first. Cite `mains-ci-job-runs-timber-follow-after-its-publish`, `a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity`, `publish-refuses-a-revision-that-has-not-landed` and `timber-runs-in-a-ci-job-by-its-own-action`. Check that `boom show <name>` lists the proposed version. No moon task runs a proposal.
 
 ## 3. The listing and the README
 
