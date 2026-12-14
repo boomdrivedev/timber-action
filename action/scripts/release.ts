@@ -3,8 +3,8 @@
 // release, downloads both Linux assets of the timber release, computes the
 // next version from the inputs of action.yml at the previous release and
 // now, and writes action/release.json and action/package.json's version
-// for the release commit. It prints the version, and writes `version` and
-// `major` to $GITHUB_OUTPUT where the runner gives one.
+// for the release commit. It prints the version, and writes `version` to
+// $GITHUB_OUTPUT where the runner gives one.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -72,7 +72,4 @@ await writeFile(manifest, withVersion(await readFile(manifest, "utf8"), version)
 
 console.log(`v${version} names timber ${timber}${tag === undefined ? "" : `, after ${tag}`}`);
 const output = env.GITHUB_OUTPUT ?? "";
-if (output !== "") {
-  await system.appendFile(output, fileCommand("version", version));
-  await system.appendFile(output, fileCommand("major", `v${version.split(".")[0]}`));
-}
+if (output !== "") await system.appendFile(output, fileCommand("version", version));

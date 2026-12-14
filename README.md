@@ -257,10 +257,37 @@ The version follows the inputs of `action.yml` at the previous release:
 - Otherwise, a release that names another timber release moves the minor.
 - Any other release moves the patch.
 
-The workflow tags the release commit `v<x.y.z>`, moves the major tag
-`v<x>` to it, and makes the GitHub release, whose notes name the timber
-release. Every other tag stays where it is. To roll a release back, move
-`v<x>` back to the previous release's commit.
+The workflow pushes the tag `v<x.y.z>`, naming the release commit, and
+makes a draft GitHub release, whose notes name the timber release. Its
+log gives the draft's address. No workflow publishes a release, since
+GitHub's Marketplace lists no release that a workflow publishes.
+
+A maintainer with two-factor authentication opens the draft and
+publishes it from its page, with "Publish this Action to the GitHub
+Marketplace" chosen. That publish lists the release in the Marketplace.
+A release published without the Marketplace is listed by editing it and
+choosing the Marketplace.
+
+The publish starts the `major-tag` workflow. It moves the major tag
+`v<x>` to the release's commit where the release is the newest published
+release of major `x`, and leaves `v<x>` where it is otherwise. A draft
+does not count, and a release of another major does not count. Every
+other tag stays where it is.
+
+A draft that is not wanted is deleted with its tag, since the next
+release counts from the newest tag:
+
+```console
+gh release delete v<x.y.z> --cleanup-tag
+```
+
+The first listing waits on the owner of `boomdrivedev`. The owner
+accepts GitHub's Marketplace Developer Agreement, then publishes the
+first draft with the Marketplace chosen and Deployment as the primary
+category.
+
+To roll a release back, move `v<x>` back to the previous release's
+commit by hand.
 
 ## License
 
