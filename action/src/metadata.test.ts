@@ -17,11 +17,18 @@ test("the action is listed as Timber Apply", () => {
   assert.equal(metadata.name, "Timber Apply");
 });
 
-test("the description is one line that names the apply of a timber environment", () => {
+test("the description is one line that names the apply of a timber environment and the publish of a landing", () => {
   const description = metadata.description;
   assert.equal(typeof description, "string");
   assert.doesNotMatch(description as string, /[\r\n]/);
   assert.match(description as string, /timber environment/);
+  assert.match(description as string, /landing/);
+});
+
+test("the input drive is not required, and defaults to empty", () => {
+  const inputs = metadata.inputs as Record<string, Record<string, unknown>>;
+  assert.equal(inputs.drive?.required, false);
+  assert.equal(inputs.drive?.default, "");
 });
 
 test("the branding is layers in orange", () => {

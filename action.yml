@@ -1,13 +1,14 @@
 name: Timber Apply
-description: Apply a timber environment in a GitHub job, signed with the job's own identity.
+description: Apply a timber environment, or publish and follow a landing, in a GitHub job, signed with the job's own identity.
 author: boomdrivedev
 branding:
   icon: layers
   color: orange
 
-# The dispatch names the drive, the component, and the environment or the
+# A dispatch names the drive, the component, and the environment or the
 # after channel: the action reads them from the event, not from these
-# inputs.
+# inputs. A push of the default branch publishes to the drive that the
+# input drive names.
 inputs:
   registry:
     description: The registry timber's store is in, as <host>/<root>, such as ghcr.io/acme/timber.
@@ -16,6 +17,10 @@ inputs:
     description: The signer of the policy that signs this job's reports and moves, by the job's own identity.
     required: false
     default: main
+  drive:
+    description: The drive a push publishes to, by its id. A dispatch names its drive itself, and this input, where it is given, names the same.
+    required: false
+    default: ''
   credentials:
     description: One credential on each line, as <name>=<value>. Each becomes a file of its own for the one run, named in timber's [credentials].
     required: false
