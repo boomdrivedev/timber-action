@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { assetUrl, sha256 } from "./install.ts";
 import { releaseFile } from "./release.ts";
 import { run } from "./run.ts";
+import { shellPinsFile } from "./shell-pins.ts";
 import type { Ran } from "./system.ts";
 import { FakeSystem } from "./system.fake.ts";
 
@@ -12,6 +13,17 @@ const root = "/runner/temp/timber-action-1";
 const timber = `${root}/bin/timber`;
 const sha = "c1".repeat(20);
 const printed = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+const pins = {
+  nix: {
+    version: "2.36.1",
+    tarballs: { "x86_64-linux": "a".repeat(64), "aarch64-linux": "b".repeat(64) },
+  },
+  devenv: {
+    version: "2.4.0",
+    revision: "d".repeat(40),
+    narHash: "sha256-MCSbrGsgWXod/Qzk4v5tYO/fev1d5OcEGZ2vzVAvMfQ=",
+  },
+};
 
 /** A runner whose step is the action, dispatched with these inputs, and whose timber answers so. */
 function runner(
@@ -44,6 +56,7 @@ function runner(
   fake.placeFolder("/runner/temp");
   fake.place("/runner/event.json", JSON.stringify({ inputs }));
   fake.place(releaseFile, JSON.stringify({ timber: "0.18.0", assets: { [asset]: sha256(bytes) } }));
+  fake.place(shellPinsFile, JSON.stringify(pins));
   fake.served.set(assetUrl("0.18.0", asset), bytes);
   fake.programs.set("tar", (args, _options, system) => {
     system.place(`${args[3]}/timber`, "#!timber", 0o755);
@@ -90,6 +103,23 @@ test("a refusal comes before any download, file or process", async () => {
   assert.deepEqual(fake.acts, []);
   assert.equal(fake.printed.length, 1);
   assert.match(fake.printed[0] ?? "", /^::error::.*pull_request/);
+});
+
+test("shell's pins that name no aarch64-linux tarball are refused before any download, file or process", async () => {
+  const fake = runner({ drive: "d1", component: "web", after: "prod" }, () =>
+    assert.fail("timber ran"),
+  );
+  fake.place(
+    shellPinsFile,
+    JSON.stringify({
+      ...pins,
+      nix: { ...pins.nix, tarballs: { "x86_64-linux": pins.nix.tarballs["x86_64-linux"] } },
+    }),
+  );
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(fake.acts, []);
+  assert.equal(fake.printed.length, 1);
+  assert.match(fake.printed[0] ?? "", /^::error::action\/shell\.json.*aarch64-linux/);
 });
 
 test("an apply answered ok sets the outputs, and the step succeeds", async () => {

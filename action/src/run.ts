@@ -17,6 +17,7 @@ import { inputVariable, readInputs } from "./inputs.ts";
 import { digestOf, install } from "./install.ts";
 import { assetFor } from "./machine.ts";
 import { readRelease, releaseFile } from "./release.ts";
+import { readShellPins, shellPinsFile } from "./shell-pins.ts";
 import type { Ran, System } from "./system.ts";
 import {
   followArgs,
@@ -56,6 +57,8 @@ export async function run(system: System): Promise<number> {
   if (!credentials.ok) return fail(credentials.words);
   const release = readRelease(await system.readText(releaseFile));
   if (!release.ok) return fail(release.words);
+  const pins = readShellPins(await system.readText(shellPinsFile));
+  if (!pins.ok) return fail(pins.words);
   const asset = assetFor(env.RUNNER_OS, env.RUNNER_ARCH);
   if (!asset.ok) return fail(asset.words);
   const digest = digestOf(release.value, asset.value);
