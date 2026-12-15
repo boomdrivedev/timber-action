@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sha256 } from "./install.ts";
-import { devenvFlake, findDevenv, nixTarballUrl } from "./shell.ts";
+import { devenvFlake, enterShell, findDevenv, nixTarballUrl } from "./shell.ts";
 import type { ShellPins } from "./shell-pins.ts";
 import type { Ran } from "./system.ts";
 import { FakeSystem } from "./system.fake.ts";
@@ -185,5 +185,97 @@ test("no program sees a variable of the action's inputs or its saved state", asy
     );
     assert.ok(!Object.values(ran.env).some((value) => value.includes("ops_ab")));
     assert.equal(ran.env.PATH, "/usr/bin:/bin");
+  }
+});
+
+const checkout = `${root}/checkout`;
+const script =
+  "export PATH='/nix/store/a-alchemy/bin:/usr/bin:/bin'\nexport SECRET_LOOKING_LINE=1\n";
+const variables = "PATH=/nix/store/a-alchemy/bin:/usr/bin:/bin\0URL=https://x?a=b\0NOTE=one\ntwo\0";
+
+/** A runner whose devenv prints the script and whose bash prints the variables, unless told otherwise. */
+function shell(programs: Record<string, Ran> = {}): FakeSystem {
+  const fake = machine("github-hosted");
+  fake.placeFolder(checkout);
+  fake.programs.set(
+    "devenv",
+    () => programs.devenv ?? { code: 0, stdout: script, stderr: "• Building shell\n" },
+  );
+  fake.programs.set(
+    "bash",
+    () => programs.bash ?? { code: 0, stdout: variables, stderr: "devenv 2.4.0\n" },
+  );
+  return fake;
+}
+
+test("the shell's variables are read, each at its first =, a value holding a newline whole", async () => {
+  const fake = shell();
+  assert.deepEqual(await enterShell(fake, "devenv", checkout, root), {
+    ok: true,
+    value: {
+      PATH: "/nix/store/a-alchemy/bin:/usr/bin:/bin",
+      URL: "https://x?a=b",
+      NOTE: "one\ntwo",
+    },
+  });
+  assert.deepEqual(
+    fake.actsOf("run").map((ran) => [ran.program, ...ran.args, ran.cwd]),
+    [
+      ["devenv", "print-dev-env", checkout],
+      ["bash", "-c", 'source "$0" >&2; exec env -0', `${root}/shell.sh`, checkout],
+    ],
+  );
+});
+
+test("the script is written into the run's folder with mode 0600", async () => {
+  const fake = shell();
+  await enterShell(fake, "devenv", checkout, root);
+  assert.equal(fake.text(`${root}/shell.sh`), script);
+  assert.equal(fake.modeOf(`${root}/shell.sh`), 0o600);
+});
+
+test("the log shows the command lines and their standard error, and no line of the script", async () => {
+  const fake = shell();
+  await enterShell(fake, "devenv", checkout, root);
+  assert.deepEqual(fake.printed, [
+    "devenv print-dev-env",
+    "• Building shell",
+    `bash -c source "$0" >&2; exec env -0 ${root}/shell.sh`,
+    "devenv 2.4.0",
+  ]);
+  for (const line of script.split("\n").filter((each) => each !== "")) {
+    assert.ok(!fake.printed.some((printed) => printed.includes(line)), line);
+  }
+});
+
+test("a print-dev-env that exits 1 is refused, naming it, its exit code and its words", async (t) => {
+  const fake = shell({
+    devenv: { code: 1, stdout: "", stderr: "error: attribute 'alchemy' missing\n" },
+  });
+  const entered = await enterShell(fake, "devenv", checkout, root);
+  assert.equal(entered.ok, false);
+  t.assert.snapshot(entered);
+  assert.deepEqual(
+    fake.actsOf("run").map((ran) => ran.program),
+    ["devenv"],
+  );
+});
+
+test("a bash that exits 1 is refused, naming it, its exit code and its words", async (t) => {
+  const fake = shell({ bash: { code: 1, stdout: "", stderr: "shell.sh: line 3: syntax error\n" } });
+  const entered = await enterShell(fake, "devenv", checkout, root);
+  assert.equal(entered.ok, false);
+  t.assert.snapshot(entered);
+});
+
+test("no program of the entry sees a variable of the action's inputs", async () => {
+  const fake = shell();
+  await enterShell(fake, "devenv", checkout, root);
+  for (const ran of fake.actsOf("run")) {
+    assert.deepEqual(
+      Object.keys(ran.env).filter((name) => name.startsWith("INPUT_") || name.startsWith("STATE_")),
+      [],
+    );
+    assert.ok(!Object.values(ran.env).some((value) => value.includes("ops_ab")));
   }
 });

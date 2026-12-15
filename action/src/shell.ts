@@ -134,3 +134,46 @@ async function installNix(
   if (installer.code !== 0) return refuse(exited(`Nix ${version}'s installer`, installer));
   return accept(join(home, ".nix-profile", "bin", "nix"));
 }
+
+/** The shell code that sources devenv's script and prints the variables it leaves, as sluice enters a toolchain. */
+const sourcing = 'source "$0" >&2; exec env -0';
+
+/** The variables that `env -0` printed: each part split on NUL bytes, its name and value at its first `=`. */
+export function readVariables(printed: string): Record<string, string> {
+  const variables: Record<string, string> = {};
+  for (const part of printed.split("\0")) {
+    const at = part.indexOf("=");
+    if (at > 0) variables[part.slice(0, at)] = part.slice(at + 1);
+  }
+  return variables;
+}
+
+/**
+ * Enters the repository's devenv shell in the checkout: `devenv
+ * print-dev-env` prints its script into the run's folder, and `bash`
+ * sources it and prints the variables it leaves, which this answers. The
+ * log shows both command lines and their standard error, and never the
+ * script.
+ */
+export async function enterShell(
+  system: System,
+  devenv: string,
+  checkout: string,
+  folder: string,
+): Promise<Checked<Record<string, string>>> {
+  const run = runner(system);
+  const said = (ran: Ran) => {
+    if (ran.stderr !== "") system.print(ran.stderr.replace(/\n$/, ""));
+  };
+  const printed = await run(devenv, ["print-dev-env"], checkout);
+  said(printed);
+  if (printed.code !== 0) return refuse(exited("devenv print-dev-env", printed));
+  const script = join(folder, "shell.sh");
+  await system.writeFile(script, printed.stdout, 0o600);
+  const sourced = await run("bash", ["-c", sourcing, script], checkout);
+  said(sourced);
+  if (sourced.code !== 0) {
+    return refuse(exited(`bash's sourcing of devenv print-dev-env's script ${script}`, sourced));
+  }
+  return accept(readVariables(sourced.stdout));
+}
