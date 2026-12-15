@@ -65,6 +65,15 @@ export function followArgs(release: Release, branch: string, drive: string): str
   ];
 }
 
+/** The runner's variables less the action's inputs and saved state, each `INPUT_*` and `STATE_*`. */
+export function withoutInputs(runner: Readonly<Record<string, string>>): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [name, value] of Object.entries(runner)) {
+    if (!name.startsWith("INPUT_") && !name.startsWith("STATE_")) env[name] = value;
+  }
+  return env;
+}
+
 /**
  * The environment timber runs in: the runner's, without the action's own
  * inputs, which hold the credentials, the password and the token, and
@@ -74,12 +83,8 @@ export function timberEnv(
   runner: Readonly<Record<string, string>>,
   folder: RunFolder,
 ): Record<string, string> {
-  const env: Record<string, string> = {};
-  for (const [name, value] of Object.entries(runner)) {
-    if (!name.startsWith("INPUT_") && !name.startsWith("STATE_")) env[name] = value;
-  }
   return {
-    ...env,
+    ...withoutInputs(runner),
     XDG_CONFIG_HOME: folder.config,
     XDG_STATE_HOME: folder.state,
     XDG_DATA_HOME: folder.data,
