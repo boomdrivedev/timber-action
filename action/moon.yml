@@ -54,6 +54,7 @@ tasks:
       - 'scripts/**/*.snapshot'
       - '/action.yml'
       - 'release.json'
+      - 'shell.json'
       - '@group(manifest)'
       - '@group(pins)'
     tags: [check-fast]
