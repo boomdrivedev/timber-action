@@ -31,7 +31,11 @@ export function nixTarballUrl(version: string, system: NixSystem): string {
   return `https://releases.nixos.org/nix/nix-${version}/nix-${version}-${system}.tar.xz`;
 }
 
-/** The flake reference of devenv's CLI at the pinned revision, which Nix refuses for any other source. */
+/**
+ * The flake reference of devenv's CLI at the pinned revision, which Nix
+ * refuses for any other source. The NAR hash is percent-encoded, as its
+ * base64 can hold `+`, `/` and `=`, and Nix decodes the query.
+ */
 export function devenvFlake(pins: ShellPins): string {
   return `github:cachix/devenv/${pins.devenv.revision}?narHash=${encodeURIComponent(pins.devenv.narHash)}#devenv`;
 }
