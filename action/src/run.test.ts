@@ -134,8 +134,9 @@ test("an apply answered ok sets the outputs, and the step succeeds", async () =>
     stderr: "",
   }));
   assert.equal(await run(fake), 0);
-  const [ran, ...others] = timberRuns(fake);
+  const [status, ran, ...others] = timberRuns(fake);
   assert.deepEqual(others, []);
+  assert.deepEqual(status?.args, ["status", "--component", "web", "--drive", "d1", "--json"]);
   assert.deepEqual(ran?.args, [
     "apply",
     "production",
@@ -194,7 +195,7 @@ test("an apply answered absent fails the step, and the run's folder is removed",
   assert.deepEqual(fake.actsOf("remove"), [{ kind: "remove", path: root }]);
 });
 
-test("an after dispatch runs a follow of its component, and no apply", async () => {
+test("an after dispatch runs a follow of its component, and no status, verify or apply", async () => {
   const answer = printed({
     answer: "ok",
     value: {
@@ -243,6 +244,202 @@ test("a dispatched channel that follow does not name fails the step, naming each
   assert.equal(await run(fake), 1);
   const failure = fake.printed.at(-1) ?? "";
   assert.match(failure, /^::error::.*web\/prod.*web\/beta/);
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+// status's and verify's answers in the form timber 0.18.0 prints them.
+const r2 = "2f".repeat(20);
+const ok = (stdout: string): Ran => ({ code: 0, stdout, stderr: "" });
+const applied = printed({
+  answer: "ok",
+  value: { report: { answer: "ok", value: "sha256:3b1f" } },
+  drive: "d1",
+});
+const shouldRun = (version: string) => ({
+  answer: "ok",
+  value: { state: "at", version, index: "sha256:9a" },
+});
+const statusSays = (should: unknown) =>
+  printed({
+    answer: "ok",
+    value: {
+      branch: "main",
+      asked_at: 1,
+      installations: {
+        answer: "ok",
+        value: {
+          converged: 0,
+          behind: 1,
+          waiting: 0,
+          unreadable: 0,
+          installations: [
+            {
+              installation: "staging",
+              component: "control-plane",
+              channel: "stable",
+              waits: false,
+              approvers: [],
+              should,
+            },
+          ],
+        },
+      },
+    },
+    drive: "d1",
+    store: "timber_d1",
+  });
+const verifiedAt = (revision: string) =>
+  printed({
+    answer: "ok",
+    value: {
+      component: "control-plane",
+      version: "1.2.0",
+      tag: "control-plane-v1.2.0",
+      revision,
+      index: "sha256:9a",
+    },
+  });
+
+/** timber's answers to a dispatch of staging: status's, verify's and the apply's, ok. */
+function staging(status: Ran, verify: Ran = ok(verifiedAt(r2))) {
+  return (args: readonly string[]): Ran =>
+    args[0] === "status" ? status : args[0] === "verify" ? verify : ok(applied);
+}
+
+/** Each revision git checked out in the checkout, in order. */
+const checkedOut = (fake: FakeSystem) =>
+  fake
+    .actsOf("run")
+    .filter((ran) => ran.program === "git" && ran.args[2] === "checkout")
+    .map((ran) => ran.args.at(-1));
+
+test("an environment's apply runs at the revision of the version that status and verify name", async () => {
+  const status = statusSays(shouldRun("1.2.0"));
+  const fake = runner(
+    { drive: "d1", component: "control-plane", environment: "staging" },
+    staging(ok(status)),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [
+      ["status", "--component", "control-plane", "--drive", "d1", "--json"],
+      ["verify", "1.2.0", "--component", "control-plane", "--json"],
+      ["apply", "staging", "--component", "control-plane", "--drive", "d1", "--json"],
+    ],
+  );
+  assert.deepEqual(checkedOut(fake), [sha, r2]);
+  const runs = fake.actsOf("run");
+  const verifyAt = runs.findIndex((ran) => ran.program === timber && ran.args[0] === "verify");
+  const r2At = runs.findIndex((ran) => ran.program === "git" && ran.args.at(-1) === r2);
+  const applyAt = runs.findIndex((ran) => ran.program === timber && ran.args[0] === "apply");
+  assert.ok(verifyAt < r2At && r2At < applyAt);
+  assert.deepEqual(runs[r2At]?.args, [
+    "-C",
+    `${root}/checkout`,
+    "checkout",
+    "--quiet",
+    "--detach",
+    r2,
+  ]);
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+  // The reads print their command lines, and not their answers.
+  assert.ok(fake.printed.includes("timber status --component control-plane --drive d1 --json"));
+  assert.ok(!fake.printed.some((line) => line.includes('"installations"')));
+  assert.ok(!fake.printed.some((line) => line.includes('"tag"')));
+  assert.ok(fake.printed.some((line) => line.includes("1.2.0") && line.includes(r2)));
+});
+
+test("a dispatch that names no component verifies the component status names, and applies with none", async () => {
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging(ok(statusSays(shouldRun("1.2.0")))),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [
+      ["status", "--drive", "d1", "--json"],
+      ["verify", "1.2.0", "--component", "control-plane", "--json"],
+      ["apply", "staging", "--drive", "d1", "--json"],
+    ],
+  );
+  assert.deepEqual(checkedOut(fake), [sha, r2]);
+});
+
+test("an installation that should run nothing applies at the run's commit, saying why", async () => {
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging(ok(statusSays({ answer: "ok", value: { state: "empty" } }))),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "apply"],
+  );
+  assert.deepEqual(checkedOut(fake), [sha]);
+  assert.ok(
+    fake.printed.some(
+      (line) => line.includes(sha) && line.includes("staging should run no version"),
+    ),
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("a status that printed no answer applies at the run's commit, naming its exit and its words", async () => {
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging({ code: 3, stdout: "", stderr: "store unreadable\n" }),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "apply"],
+  );
+  assert.ok(
+    fake.printed.some((line) => line.includes("exited 3") && line.includes("store unreadable")),
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("a verify answered refused applies at the run's commit, carrying its words", async () => {
+  const refusal = printed({
+    answer: "refused",
+    refused: { source: { seam: "store", profile: "drive d1" }, why: "no claim of 1.2.0 counts" },
+  });
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging(ok(statusSays(shouldRun("1.2.0"))), { code: 1, stdout: refusal, stderr: "" }),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "verify", "apply"],
+  );
+  assert.deepEqual(checkedOut(fake), [sha]);
+  assert.ok(fake.printed.some((line) => line.includes("no claim of 1.2.0 counts")));
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("a revision git cannot check out fails the step, with no apply and no output", async () => {
+  const r9 = "9f".repeat(20);
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging(ok(statusSays(shouldRun("1.2.0"))), ok(verifiedAt(r9))),
+  );
+  const git = fake.programs.get("git");
+  fake.programs.set("git", (args, options, system) =>
+    args.at(-1) === r9
+      ? { code: 128, stdout: "", stderr: `fatal: reference is not a tree: ${r9}\n` }
+      : (git?.(args, options, system) ?? ok("")),
+  );
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "verify"],
+  );
+  assert.deepEqual(outputs(fake), {});
+  assert.match(fake.printed.at(-1) ?? "", new RegExp(`^::error::.*${r9}.*exited 128`));
   assert.equal(fake.modeOf(root), undefined);
 });
 
