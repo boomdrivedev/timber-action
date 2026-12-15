@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { assetUrl, sha256 } from "./install.ts";
 import { releaseFile } from "./release.ts";
 import { run } from "./run.ts";
+import { nixTarballUrl } from "./shell.ts";
 import { shellPinsFile } from "./shell-pins.ts";
 import type { Ran } from "./system.ts";
 import { FakeSystem } from "./system.fake.ts";
@@ -13,10 +14,11 @@ const root = "/runner/temp/timber-action-1";
 const timber = `${root}/bin/timber`;
 const sha = "c1".repeat(20);
 const printed = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+const nixTarball = new TextEncoder().encode("nix 2.36.1 for x86_64-linux");
 const pins = {
   nix: {
     version: "2.36.1",
-    tarballs: { "x86_64-linux": "a".repeat(64), "aarch64-linux": "b".repeat(64) },
+    tarballs: { "x86_64-linux": sha256(nixTarball), "aarch64-linux": "b".repeat(64) },
   },
   devenv: {
     version: "2.4.0",
@@ -441,6 +443,144 @@ test("a revision git cannot check out fails the step, with no apply and no outpu
   assert.deepEqual(outputs(fake), {});
   assert.match(fake.printed.at(-1) ?? "", new RegExp(`^::error::.*${r9}.*exited 128`));
   assert.equal(fake.modeOf(root), undefined);
+});
+
+// The repository's devenv shell, as devenv prints it and bash leaves it.
+const shellScript = "export PATH='/nix/store/a-alchemy/bin:/usr/bin:/bin'\n";
+const shellVariables =
+  "PATH=/nix/store/a-alchemy/bin:/usr/bin:/bin\0XDG_CONFIG_HOME=/checkout/.devenv/config\0";
+
+/**
+ * A runner dispatched as the inputs say, whose checkout holds devenv.nix
+ * where `devenvNix` is true, whose devenv prints the script as given (the
+ * runner has none on its PATH where `has` is false), and whose bash
+ * leaves the shell's variables.
+ */
+function inShell(
+  devenvNix: boolean,
+  has = true,
+  printDevEnv: Ran = ok(shellScript),
+  inputs: Record<string, string> = { drive: "d1", environment: "staging" },
+): FakeSystem {
+  const fake = runner(inputs, staging(ok(statusSays(shouldRun("1.2.0")))));
+  fake.setEnv("GITHUB_PATH", "/runner/path");
+  const git = fake.programs.get("git");
+  fake.programs.set("git", (args, options, system) => {
+    const ran = git?.(args, options, system) ?? ok("");
+    if (devenvNix && args[0] === "clone") system.place(`${args.at(-1)}/devenv.nix`, "{ }\n");
+    return ran;
+  });
+  const devenv = (args: readonly string[]) =>
+    args[0] === "version" ? ok("devenv 2.4.0\n") : printDevEnv;
+  if (has) fake.programs.set("devenv", devenv);
+  fake.programs.set(`${root}/devenv/bin/devenv`, devenv);
+  fake.programs.set("bash", () => ok(shellVariables));
+  return fake;
+}
+
+const programsRun = (fake: FakeSystem) => fake.actsOf("run").map((ran) => ran.program);
+
+test("a checkout with devenv.nix applies in the repository's shell, with the run's own folders", async () => {
+  const fake = inShell(true);
+  assert.equal(await run(fake), 0);
+  const apply = timberRuns(fake).find((ran) => ran.args[0] === "apply");
+  assert.equal(apply?.env.PATH, "/nix/store/a-alchemy/bin:/usr/bin:/bin");
+  assert.equal(apply?.env.XDG_CONFIG_HOME, `${root}/config`);
+  assert.equal(apply?.env.DOCKER_CONFIG, `${root}/docker`);
+  assert.equal(apply?.env.INPUT_CREDENTIALS, undefined);
+  // The reads run with the runner's variables, before the shell.
+  const status = timberRuns(fake).find((ran) => ran.args[0] === "status");
+  assert.equal(status?.env.PATH, "/usr/bin:/bin");
+  assert.deepEqual(
+    programsRun(fake).filter((program) => program === "devenv" || program === "bash"),
+    ["devenv", "devenv", "bash"],
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("a checkout with no devenv.nix applies with the runner's variables, and runs no devenv", async () => {
+  const fake = inShell(false);
+  assert.equal(await run(fake), 0);
+  assert.ok(!programsRun(fake).some((program) => program === "devenv" || program === "bash"));
+  const apply = timberRuns(fake).find((ran) => ran.args[0] === "apply");
+  assert.equal(apply?.env.PATH, "/usr/bin:/bin");
+});
+
+test("a self-hosted runner with no devenv fails the step, with no download, apply or output", async () => {
+  const fake = inShell(true, false);
+  fake.setEnv("RUNNER_ENVIRONMENT", "self-hosted");
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(
+    fake.actsOf("download").map((each) => each.url),
+    [assetUrl("0.18.0", asset)],
+  );
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "verify"],
+  );
+  assert.deepEqual(outputs(fake), {});
+  assert.match(fake.printed.at(-1) ?? "", /^::error::.*devenv\.nix.*no devenv on its PATH/);
+});
+
+test("a print-dev-env that exits 1 fails the step, with no apply and no output", async () => {
+  const fake = inShell(true, true, { code: 1, stdout: "", stderr: "error: evaluation\n" });
+  assert.equal(await run(fake), 1);
+  assert.ok(!timberRuns(fake).some((ran) => ran.args[0] === "apply"));
+  assert.deepEqual(outputs(fake), {});
+  assert.match(
+    fake.printed.at(-1) ?? "",
+    /^::error::devenv print-dev-env exited 1: error: evaluation/,
+  );
+});
+
+test("an after dispatch whose commit holds devenv.nix follows with the runner's variables, and runs no devenv", async () => {
+  const fake = inShell(true, true, ok(shellScript), {
+    drive: "d1",
+    component: "web",
+    after: "prod",
+  });
+  fake.programs.set(timber, () =>
+    ok(
+      printed({
+        answer: "ok",
+        value: {
+          channels: [
+            {
+              answer: "ok",
+              value: { after: "held", reports: [] },
+              channel: { component: "web", name: "prod" },
+            },
+          ],
+        },
+        drive: "d1",
+      }),
+    ),
+  );
+  assert.equal(await run(fake), 0);
+  assert.ok(!programsRun(fake).some((program) => program === "devenv" || program === "bash"));
+  assert.equal(timberRuns(fake)[0]?.env.PATH, "/usr/bin:/bin");
+});
+
+test("a GitHub-hosted run that installed Nix and built devenv removes its folder, and puts nothing on PATH", async () => {
+  const fake = inShell(true, false);
+  fake.setEnv("RUNNER_ENVIRONMENT", "github-hosted");
+  fake.setEnv("HOME", "/home/runner");
+  fake.served.set(nixTarballUrl("2.36.1", "x86_64-linux"), nixTarball);
+  fake.programs.set("sh", () => ok(""));
+  fake.programs.set("/home/runner/.nix-profile/bin/nix", () => ok(""));
+  assert.equal(await run(fake), 0);
+  assert.ok(programsRun(fake).includes("/home/runner/.nix-profile/bin/nix"));
+  assert.ok(programsRun(fake).includes(`${root}/devenv/bin/devenv`));
+  assert.equal(fake.modeOf(root), undefined);
+  assert.deepEqual(
+    [...fake.files.keys()].filter((path) => path.startsWith(root)),
+    [],
+  );
+  assert.deepEqual(
+    fake.actsOf("append").filter((each) => each.path === "/runner/path"),
+    [],
+  );
+  assert.equal(fake.environment().PATH, "/usr/bin:/bin");
 });
 
 /** A runner whose step is the action on a push of the ref, and whose timber answers so. */

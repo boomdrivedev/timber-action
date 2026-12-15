@@ -54,7 +54,7 @@
   - no `INPUT_` variable seen
 
   Check that `devenv shell -- moon run action:test` passes.
-- [ ] 3.3 In `action/src/run.ts`, once the checkout is at the revision that the apply runs at, read `devenv.nix` at the checkout's root (design decisions 5 and 11). Where it is there, find devenv, enter the shell, and run timber's apply with `timberEnv` over the shell's variables. Where it is not, run the apply with the runner's variables. A refusal of either fails the step, with no apply run and no output set. In `action/src/run.test.ts`, write a test over the fake `System` for each of these:
+- [x] 3.3 In `action/src/run.ts`, once the checkout is at the revision that the apply runs at, read `devenv.nix` at the checkout's root (design decisions 5 and 11). Where it is there, find devenv, enter the shell, and run timber's apply with `timberEnv` over the shell's variables. Where it is not, run the apply with the runner's variables. A refusal of either fails the step, with no apply run and no output set. In `action/src/run.test.ts`, write a test over the fake `System` for each of these:
   - a checkout with `devenv.nix`, on a runner with devenv, whose shell sets `PATH` and `XDG_CONFIG_HOME`. The apply sees the shell's `PATH` and the run's own `XDG_CONFIG_HOME` (`apply-run`, "timber reads and writes the run's folders alone").
   - a checkout with no `devenv.nix`, with no devenv run.
   - a self-hosted runner with no devenv. The step fails, nothing is downloaded, no apply runs, and no output is set.
