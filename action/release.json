@@ -1,1 +1,7 @@
-{ "timber": "0.0.0", "assets": {} }
+{
+  "timber": "0.18.0",
+  "assets": {
+    "timber-x86_64-linux.tar.gz": "f3f599c21a74b4c6b24d431e765aea2be7a85671bc7823d8e2426bbfe6cc3c21",
+    "timber-aarch64-linux.tar.gz": "546c6e5495ded628e7daea9ec61bc6232fe4f9e340d80a5172605318b953a462"
+  }
+}
