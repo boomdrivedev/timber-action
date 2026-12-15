@@ -66,7 +66,7 @@
 
 ## 4. The README and the claims
 
-- [ ] 4.1 In `README.md`, make these changes:
+- [x] 4.1 In `README.md`, make these changes:
   - Say that for an environment, the action asks timber which version the installation should run, checks its revision out, and applies there, and that it applies at the run's commit where timber names no version.
   - Say that where the version's revision holds `devenv.nix`, the apply runs in the repository's devenv shell, so an adapter finds the repository's tools. Say that a follow and a publish do not enter it.
   - In "Runners", say that a GitHub-hosted runner, for a repository with `devenv.nix`, gets Nix and devenv from the pins of `action/shell.json` when it has no `devenv`, and that this takes minutes. Say that a self-hosted runner needs `devenv` on its `PATH`. Say that the job's `PATH` stays as it was.
