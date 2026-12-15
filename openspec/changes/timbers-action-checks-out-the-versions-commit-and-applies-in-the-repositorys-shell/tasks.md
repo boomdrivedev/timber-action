@@ -8,7 +8,7 @@
 
 ## 2. The version's revision
 
-- [ ] 2.1 In `action/src/timber.ts`, write the command lines of the two reads (design decision 1): `status [--component <c>] --drive <d> --json`, with `--component` where the dispatch names one, and `verify <version> --component <c> --json`. Write their readers, from the JSON shapes in design.md's Context, which `crates/timber-core/src/status.rs` and `crates/timber-core/src/verify.rs` print at timber's tag `v0.18.0`:
+- [x] 2.1 In `action/src/timber.ts`, write the command lines of the two reads (design decision 1): `status [--component <c>] --drive <d> --json`, with `--component` where the dispatch names one, and `verify <version> --component <c> --json`. Write their readers, from the JSON shapes in design.md's Context, which `crates/timber-core/src/status.rs` and `crates/timber-core/src/verify.rs` print at timber's tag `v0.18.0`:
   - status's reader answers the version and the component of the one installation of the environment's name, of the dispatched component where one is named. Otherwise it answers why not: the run printed no answer, with its exit code and standard error; status or its installations' part did not answer `ok`, in timber's words; no installation of that name, or more than one; its `should` empty, or not `ok` in timber's words.
   - verify's reader answers `value.revision` where it is 40 or 64 lowercase hex digits. Otherwise it answers why not: no answer, an answer that is not `ok` in timber's words, or no such revision.
 

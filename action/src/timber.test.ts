@@ -10,9 +10,13 @@ import {
   readApply,
   readFollow,
   readPublish,
+  readRevision,
+  readShould,
   readVersionFollow,
+  statusArgs,
   timberArgs,
   timberEnv,
+  verifyArgs,
   worst,
 } from "./timber.ts";
 
@@ -316,4 +320,152 @@ test("the worst of several exits: unreadable over refused over absent, and an ex
   assert.equal(worst([exitKind(4), exitKind(1)]), "refused");
   assert.equal(worst([exitKind(1), exitKind(3), exitKind(4)]), "unreadable");
   assert.equal(exitKind(101), "unreadable");
+});
+
+// status's and verify's answers in the form timber 0.18.0 prints them.
+const installation = (name: string, component: string, should: unknown) => ({
+  installation: name,
+  component,
+  channel: "stable",
+  waits: false,
+  approvers: [],
+  should,
+  runs: { answer: "absent", absent: { what: "no report" } },
+  state: { answer: "absent", absent: { what: "no report" } },
+});
+const at = (version: string) => ({
+  answer: "ok",
+  value: { state: "at", version, index: "sha256:9a" },
+});
+const statusWith = (installations: unknown) =>
+  printed({
+    answer: "ok",
+    value: { branch: "main", asked_at: 1, installations },
+    drive: "d1",
+    store: "timber_d1",
+  });
+const statusOf = (installations: unknown[]) =>
+  statusWith({
+    answer: "ok",
+    value: { converged: 0, behind: 0, waiting: 0, unreadable: 0, installations },
+  });
+const r2 = "2f".repeat(20);
+const verified = (revision: unknown) =>
+  printed({
+    answer: "ok",
+    value: { component: "control-plane", version: "1.2.0", tag: "control-plane-v1.2.0", revision },
+  });
+
+test("status's read names the dispatched component where the dispatch names one", () => {
+  assert.deepEqual(
+    statusArgs(dispatch({ kind: "environment", environment: "staging" }, "control-plane")),
+    ["status", "--component", "control-plane", "--drive", "d1", "--json"],
+  );
+  assert.deepEqual(statusArgs(dispatch({ kind: "environment", environment: "staging" })), [
+    "status",
+    "--drive",
+    "d1",
+    "--json",
+  ]);
+});
+
+test("verify's read names the version and its component", () => {
+  assert.deepEqual(verifyArgs("1.2.0", "control-plane"), [
+    "verify",
+    "1.2.0",
+    "--component",
+    "control-plane",
+    "--json",
+  ]);
+});
+
+test("status names the version the installation of the dispatched component should run", () => {
+  const stdout = statusOf([
+    installation("staging", "web", at("0.9.0")),
+    installation("staging", "control-plane", at("1.2.0")),
+  ]);
+  assert.deepEqual(readShould({ code: 0, stdout, stderr: "" }, "staging", "control-plane"), {
+    ok: true,
+    value: { component: "control-plane", version: "1.2.0" },
+  });
+});
+
+test("status names the component of the one installation where the dispatch names none", () => {
+  const stdout = statusOf([
+    installation("production", "control-plane", at("1.1.0")),
+    installation("staging", "control-plane", at("1.2.0")),
+  ]);
+  assert.deepEqual(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined), {
+    ok: true,
+    value: { component: "control-plane", version: "1.2.0" },
+  });
+});
+
+test("a status that printed no answer names none, naming its exit code and its standard error", (t) => {
+  t.assert.snapshot(
+    readShould({ code: 3, stdout: "", stderr: "store unreadable\n" }, "staging", undefined),
+  );
+});
+
+test("a status answered refused names none, in timber's words", (t) => {
+  t.assert.snapshot(
+    readShould({ code: 1, stdout: printed(refused), stderr: "" }, "staging", undefined),
+  );
+});
+
+test("a status whose installations are unreadable names none, in timber's words", (t) => {
+  const stdout = statusWith({
+    answer: "unreadable",
+    unreadable: { source: { seam: "policy", profile: "policy.toml" }, what: "policy.toml" },
+  });
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined));
+});
+
+test("a status with no installation of the environment's name names none", (t) => {
+  const stdout = statusOf([installation("production", "control-plane", at("1.1.0"))]);
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", "control-plane"));
+});
+
+test("a status with two installations of the environment's name names none, naming their components", (t) => {
+  const stdout = statusOf([
+    installation("staging", "web", at("0.9.0")),
+    installation("staging", "control-plane", at("1.2.0")),
+  ]);
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined));
+});
+
+test("a status whose installation should run nothing, its channel empty, names none", (t) => {
+  const stdout = statusOf([
+    installation("staging", "control-plane", { answer: "ok", value: { state: "empty" } }),
+  ]);
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined));
+});
+
+test("a status that cannot say what the installation should run names none, in timber's words", (t) => {
+  const stdout = statusOf([installation("staging", "control-plane", absent)]);
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined));
+});
+
+test("verify names the revision of the version's tag, of 40 or 64 digits", () => {
+  assert.deepEqual(readRevision({ code: 0, stdout: verified(r2), stderr: "" }), {
+    ok: true,
+    value: r2,
+  });
+  const sha256 = "2f".repeat(32);
+  assert.deepEqual(readRevision({ code: 0, stdout: verified(sha256), stderr: "" }), {
+    ok: true,
+    value: sha256,
+  });
+});
+
+test("a verify that printed no answer names none, naming its exit code and its standard error", (t) => {
+  t.assert.snapshot(readRevision({ code: 101, stdout: "", stderr: "panicked\n" }));
+});
+
+test("a verify answered refused names none, in timber's words", (t) => {
+  t.assert.snapshot(readRevision({ code: 1, stdout: printed(refused), stderr: "" }));
+});
+
+test("a verify whose revision is no commit names none", (t) => {
+  t.assert.snapshot(readRevision({ code: 0, stdout: verified("main"), stderr: "" }));
 });
