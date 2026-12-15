@@ -1,0 +1,14 @@
+{
+  "nix": {
+    "version": "2.36.1",
+    "tarballs": {
+      "x86_64-linux": "f2e2db957cdd61d1553e1080e984044413cf46c714ce06ba2e2cc9b84297e678",
+      "aarch64-linux": "ca50328973f037ebb2be99c06929b460c225360d400a41c7d31ea005138333ec"
+    }
+  },
+  "devenv": {
+    "version": "2.4.0",
+    "revision": "b904dcb51fe48c30db250038241507f60752f222",
+    "narHash": "sha256-MCSbrGsgWXod/Qzk4v5tYO/fev1d5OcEGZ2vzVAvMfQ="
+  }
+}

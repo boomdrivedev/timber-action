@@ -1,0 +1,78 @@
+exports[`a shell's pins that are wrong are refused, naming the file and the key 1`] = `
+{
+  "read": {
+    "ok": false,
+    "words": "the action's tree holds no shell's pins, action/shell.json"
+  }
+}
+`;
+
+exports[`a shell's pins that are wrong are refused, naming the file and the key 2`] = `
+{
+  "text": "{",
+  "read": {
+    "ok": false,
+    "words": "action/shell.json is not JSON: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  }
+}
+`;
+
+exports[`a shell's pins that are wrong are refused, naming the file and the key 3`] = `
+{
+  "text": "[]",
+  "read": {
+    "ok": false,
+    "words": "action/shell.json is not a JSON object"
+  }
+}
+`;
+
+exports[`a shell's pins that are wrong are refused, naming the file and the key 4`] = `
+{
+  "text": "{\\"nix\\":{\\"version\\":\\"2.36.1\\",\\"tarballs\\":{\\"x86_64-linux\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\",\\"aarch64-linux\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}},\\"devenv\\":{\\"version\\":\\"v2.4.0\\",\\"revision\\":\\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\",\\"narHash\\":\\"sha256-MCSbrGsgWXod/Qzk4v5tYO/fev1d5OcEGZ2vzVAvMfQ=\\"}}",
+  "read": {
+    "ok": false,
+    "words": "action/shell.json's devenv.version is not a version <major>.<minor>.<patch>: \\"v2.4.0\\""
+  }
+}
+`;
+
+exports[`a shell's pins that are wrong are refused, naming the file and the key 5`] = `
+{
+  "text": "{\\"nix\\":{\\"version\\":\\"2.36.1\\",\\"tarballs\\":{\\"x86_64-linux\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}},\\"devenv\\":{\\"version\\":\\"2.4.0\\",\\"revision\\":\\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\",\\"narHash\\":\\"sha256-MCSbrGsgWXod/Qzk4v5tYO/fev1d5OcEGZ2vzVAvMfQ=\\"}}",
+  "read": {
+    "ok": false,
+    "words": "action/shell.json's nix.tarballs names no SHA-256 of Nix's aarch64-linux tarball"
+  }
+}
+`;
+
+exports[`a shell's pins that are wrong are refused, naming the file and the key 6`] = `
+{
+  "text": "{\\"nix\\":{\\"version\\":\\"2.36.1\\",\\"tarballs\\":{\\"x86_64-linux\\":\\"ABC\\",\\"aarch64-linux\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}},\\"devenv\\":{\\"version\\":\\"2.4.0\\",\\"revision\\":\\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\",\\"narHash\\":\\"sha256-MCSbrGsgWXod/Qzk4v5tYO/fev1d5OcEGZ2vzVAvMfQ=\\"}}",
+  "read": {
+    "ok": false,
+    "words": "action/shell.json's nix.tarballs.x86_64-linux is not a SHA-256 of 64 lowercase hexadecimal digits: \\"ABC\\""
+  }
+}
+`;
+
+exports[`a shell's pins that are wrong are refused, naming the file and the key 7`] = `
+{
+  "text": "{\\"nix\\":{\\"version\\":\\"2.36.1\\",\\"tarballs\\":{\\"x86_64-linux\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\",\\"aarch64-linux\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}},\\"devenv\\":{\\"version\\":\\"2.4.0\\",\\"revision\\":\\"v2.4.0\\",\\"narHash\\":\\"sha256-MCSbrGsgWXod/Qzk4v5tYO/fev1d5OcEGZ2vzVAvMfQ=\\"}}",
+  "read": {
+    "ok": false,
+    "words": "action/shell.json's devenv.revision is not a commit of 40 lowercase hexadecimal digits: \\"v2.4.0\\""
+  }
+}
+`;
+
+exports[`a shell's pins that are wrong are refused, naming the file and the key 8`] = `
+{
+  "text": "{\\"nix\\":{\\"version\\":\\"2.36.1\\",\\"tarballs\\":{\\"x86_64-linux\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\",\\"aarch64-linux\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}},\\"devenv\\":{\\"version\\":\\"2.4.0\\",\\"revision\\":\\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\",\\"narHash\\":\\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}}",
+  "read": {
+    "ok": false,
+    "words": "action/shell.json's devenv.narHash is not a NAR hash, sha256- and 44 base64 characters: \\"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\""
+  }
+}
+`;

@@ -10,8 +10,14 @@
 // naming its component; a component's ok value is {"published":
 // "version", "version", "tag", ...}, its version bare and its tag
 // carrying the component's prefix, or {"published": "unchanged", ...}
-// (timber-core's Publish).
+// (timber-core's Publish). Before an environment's apply, two reads that
+// move no channel and sign nothing find the revision it applies at:
+// status's installations, each naming the version it should run as
+// {"answer", "value": {"state": "at", "version", "index"} | {"state":
+// "empty"}} (timber-core's InstallationStatus and HeadAt), and verify's
+// version, naming the revision its tag names (timber-core's Verified).
 
+import { accept, type Checked, refuse } from "./checked.ts";
 import type { Dispatch } from "./dispatch.ts";
 import type { RunFolder } from "./folder.ts";
 import type { Ran } from "./system.ts";
@@ -26,6 +32,17 @@ export function timberArgs(dispatch: Dispatch): string[] {
   return dispatch.target.kind === "environment"
     ? ["apply", dispatch.target.environment, ...component, ...drive]
     : ["follow", ...component, ...drive];
+}
+
+/** The arguments of status's read, of the dispatched component where the dispatch names one. */
+export function statusArgs(dispatch: Dispatch): string[] {
+  const component = dispatch.component === undefined ? [] : ["--component", dispatch.component];
+  return ["status", ...component, "--drive", dispatch.drive, "--json"];
+}
+
+/** The arguments of verify's read of a version of a component. */
+export function verifyArgs(version: string, component: string): string[] {
+  return ["verify", version, "--component", component, "--json"];
 }
 
 /** The arguments of the publish of the push's head, on the default branch. */
@@ -48,6 +65,15 @@ export function followArgs(release: Release, branch: string, drive: string): str
   ];
 }
 
+/** The runner's variables less the action's inputs and saved state, each `INPUT_*` and `STATE_*`. */
+export function withoutInputs(runner: Readonly<Record<string, string>>): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [name, value] of Object.entries(runner)) {
+    if (!name.startsWith("INPUT_") && !name.startsWith("STATE_")) env[name] = value;
+  }
+  return env;
+}
+
 /**
  * The environment timber runs in: the runner's, without the action's own
  * inputs, which hold the credentials, the password and the token, and
@@ -57,12 +83,8 @@ export function timberEnv(
   runner: Readonly<Record<string, string>>,
   folder: RunFolder,
 ): Record<string, string> {
-  const env: Record<string, string> = {};
-  for (const [name, value] of Object.entries(runner)) {
-    if (!name.startsWith("INPUT_") && !name.startsWith("STATE_")) env[name] = value;
-  }
   return {
-    ...env,
+    ...withoutInputs(runner),
     XDG_CONFIG_HOME: folder.config,
     XDG_STATE_HOME: folder.state,
     XDG_DATA_HOME: folder.data,
@@ -178,6 +200,83 @@ export function readApply(ran: Ran): Outcome {
     };
   }
   return { answer: kind, result, failed: undefined };
+}
+
+/** The version that an installation should run, and its component. */
+export interface Should {
+  readonly component: string;
+  readonly version: string;
+}
+
+/**
+ * The version that the one installation of the environment's name, of the
+ * component where one is named, should run, read from status's answer; or
+ * why status names none.
+ */
+export function readShould(
+  ran: Ran,
+  environment: string,
+  component: string | undefined,
+): Checked<Should> {
+  const answer = answered(ran);
+  if (answer === undefined) return refuse(noAnswer("status", ran));
+  if (kindOf(answer) !== "ok") return refuse(`timber status answered ${reasonWords(answer)}`);
+  const part = isObject(answer.value) ? answer.value.installations : undefined;
+  if (kindOf(part) !== "ok") {
+    return refuse(
+      `timber status's installations answered ${reasonWords(isObject(part) ? part : {})}`,
+    );
+  }
+  const value = isObject(part) && isObject(part.value) ? part.value : {};
+  const listed = Array.isArray(value.installations) ? value.installations.filter(isObject) : [];
+  const named = listed.filter(
+    (each) =>
+      each.installation === environment &&
+      (component === undefined || each.component === component),
+  );
+  const wanted = component === undefined ? environment : `${environment} of ${component}`;
+  if (named.length === 0) return refuse(`timber status names no installation ${wanted}`);
+  if (named.length > 1) {
+    const of = named.map((each) => String(each.component)).join(", ");
+    return refuse(
+      `timber status names ${named.length} installations ${wanted}, of the components ${of}`,
+    );
+  }
+  const [installation] = named as [Json];
+  const should = installation.should;
+  if (kindOf(should) !== "ok") {
+    return refuse(
+      `timber status cannot say what ${wanted} should run: ${reasonWords(isObject(should) ? should : {})}`,
+    );
+  }
+  const head = isObject(should) && isObject(should.value) ? should.value : {};
+  if (head.state === "empty") {
+    return refuse(
+      `timber status says ${wanted} should run no version: its channel ${String(installation.channel)} is empty`,
+    );
+  }
+  if (
+    head.state !== "at" ||
+    typeof head.version !== "string" ||
+    typeof installation.component !== "string"
+  ) {
+    return refuse(`timber status names no version that ${wanted} should run`);
+  }
+  return accept({ component: installation.component, version: head.version });
+}
+
+const commit = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
+
+/** The revision that verify's answer names for the version's tag; or why it names none. */
+export function readRevision(ran: Ran): Checked<string> {
+  const answer = answered(ran);
+  if (answer === undefined) return refuse(noAnswer("verify", ran));
+  if (kindOf(answer) !== "ok") return refuse(`timber verify answered ${reasonWords(answer)}`);
+  const revision = isObject(answer.value) ? answer.value.revision : undefined;
+  if (typeof revision !== "string" || !commit.test(revision)) {
+    return refuse(`timber verify names no revision: ${JSON.stringify(revision) ?? "none"}`);
+  }
+  return accept(revision);
 }
 
 /** A followed channel as a person names it: `<component>/<name>`, or its name where it has no component. */

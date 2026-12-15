@@ -101,6 +101,40 @@ A dispatch names exactly one of `environment` and `after`. An empty input
 counts as not named. Where the action's input `drive` is given, it names
 the dispatch's drive, or the action refuses the run.
 
+### The version's revision
+
+For an environment, the action first asks timber which version the
+environment's installation should run, then that version's revision:
+
+```console
+timber status [--component <component>] --drive <drive> --json
+timber verify <version> --component <component> --json
+```
+
+Neither moves a channel or signs anything, and the log shows neither's
+answer. The action checks the version's revision out, detached, and runs
+timber's apply there, so an adapter that runs only at the version's
+revision finds it. Where timber names no version, because the channel is
+empty, no one installation has the environment's name, or a read does not
+answer, the log says why, and the action applies at the run's commit.
+timber's apply then answers for itself. Where git cannot check the
+revision out, the step fails naming it, and applies nothing.
+
+### The repository's shell
+
+Where the checkout at that revision holds `devenv.nix` at its root, the
+apply runs in the repository's devenv shell, so an adapter finds the
+repository's tools, such as `alchemy`, on its `PATH`. The action runs
+`devenv print-dev-env` in the checkout, sources what it prints with
+`bash`, and runs timber's apply with the variables that it leaves. The
+log shows both command lines and never the shell's script. No program of
+the shell sees the action's inputs, and timber's configuration, state,
+data and Docker folders stay the run's over any that the shell sets. A
+repository with no `devenv.nix` applies with the runner's variables.
+
+A follow, a push's publish and its follows, and the reads before an
+apply never enter the shell.
+
 ## The push
 
 On a push of the repository's default branch, the action publishes the
@@ -207,8 +241,8 @@ jobs:
 timber reads each channel from the drive's timber store, and records each
 publish and each move there. A job reaches the store by its own identity.
 The timber release that this action installs does not reach the drive's
-store from a job. So an apply finds the channel empty and answers
-`absent`. A publish job pushes the version's artifacts and its tag to the
+store from a job. So status names no version, and an apply runs at the
+run's commit, finds the channel empty and answers `absent`. A publish job pushes the version's artifacts and its tag to the
 registry, and keeps its publish's and its follows' records in the run's
 own store, which ends with the run: the drive's channels do not move.
 
@@ -218,6 +252,25 @@ The action runs on a Linux runner on X64 or ARM64, with the runner's own
 Node 24, `git` and `tar`. It installs the timber release that its own
 release names, checked against the SHA-256 that the release recorded,
 into a folder of the run, and puts nothing on the job's `PATH`.
+
+An apply in a repository whose version's revision holds `devenv.nix`
+needs devenv:
+
+- A runner whose `PATH` holds `devenv` enters the shell with it, and
+  the action installs nothing.
+- A GitHub-hosted runner with no `devenv` gets Nix and devenv from the
+  pins of `action/shell.json`. The action downloads Nix `2.36.1`'s
+  release tarball, runs its installer only once its SHA-256 matches the
+  pin's, and installs it for the runner's user, where the runner has no
+  `nix`. Nix then builds devenv `2.4.0` from the pinned revision of
+  devenv's repository and its NAR hash. This takes minutes, and longer
+  where the shell builds a package that no cache holds.
+- A self-hosted runner needs `devenv` on its `PATH`. The action refuses
+  one with none, and installs nothing on it.
+
+The job's `PATH` stays as it was: devenv's build is kept in the run's
+folder, which the run removes, and Nix's installer changes no shell
+profile.
 
 ## Releases
 

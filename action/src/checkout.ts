@@ -6,7 +6,9 @@
 // configuration keeps the token as http.<server>/.extraheader, as
 // actions/checkout does. The token reaches git through GIT_CONFIG_COUNT
 // and the configuration file, never through an argument; the checkout
-// goes with the run's folder.
+// goes with the run's folder. An environment's apply runs at the revision
+// of the version it applies, checked out in the same checkout, detached,
+// with no token (apply-run).
 
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
@@ -47,6 +49,16 @@ export function authorization(token: string): string {
   return `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`, "utf8").toString("base64")}`;
 }
 
+/** The environment git runs in: the runner's PATH, no prompt, and no configuration but the checkout's. */
+function gitEnv(system: System): Record<string, string> {
+  return {
+    PATH: system.environment().PATH ?? "/usr/bin:/bin",
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: "/dev/null",
+  };
+}
+
 /** Clones the run's repository into the folder and checks out the run's commit. */
 export async function checkOut(
   system: System,
@@ -56,12 +68,7 @@ export async function checkOut(
 ): Promise<Checked<string>> {
   const key = `http.${repository.server}/.extraheader`;
   const header = authorization(token);
-  const env = {
-    PATH: system.environment().PATH ?? "/usr/bin:/bin",
-    GIT_TERMINAL_PROMPT: "0",
-    GIT_CONFIG_NOSYSTEM: "1",
-    GIT_CONFIG_GLOBAL: "/dev/null",
-  };
+  const env = gitEnv(system);
   const withToken = {
     ...env,
     GIT_CONFIG_COUNT: "1",
@@ -108,4 +115,21 @@ export async function checkOut(
   );
   if (!checkedOut.ok) return checkedOut;
   return accept(folder);
+}
+
+/** Checks out a revision in the run's checkout, detached, refusing naming it where git cannot. */
+export async function checkOutRevision(
+  system: System,
+  folder: string,
+  revision: string,
+): Promise<Checked<string>> {
+  const ran = await system.run("git", ["-C", folder, "checkout", "--quiet", "--detach", revision], {
+    env: gitEnv(system),
+  });
+  if (ran.code !== 0) {
+    return refuse(
+      `git could not check out the revision ${revision}: it exited ${ran.code}: ${ran.stderr.trim()}`,
+    );
+  }
+  return accept(revision);
 }

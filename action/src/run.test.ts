@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { assetUrl, sha256 } from "./install.ts";
 import { releaseFile } from "./release.ts";
 import { run } from "./run.ts";
+import { nixTarballUrl } from "./shell.ts";
+import { shellPinsFile } from "./shell-pins.ts";
 import type { Ran } from "./system.ts";
 import { FakeSystem } from "./system.fake.ts";
 
@@ -12,6 +14,18 @@ const root = "/runner/temp/timber-action-1";
 const timber = `${root}/bin/timber`;
 const sha = "c1".repeat(20);
 const printed = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+const nixTarball = new TextEncoder().encode("nix 2.36.1 for x86_64-linux");
+const pins = {
+  nix: {
+    version: "2.36.1",
+    tarballs: { "x86_64-linux": sha256(nixTarball), "aarch64-linux": "b".repeat(64) },
+  },
+  devenv: {
+    version: "2.4.0",
+    revision: "d".repeat(40),
+    narHash: "sha256-MCSbrGsgWXod/Qzk4v5tYO/fev1d5OcEGZ2vzVAvMfQ=",
+  },
+};
 
 /** A runner whose step is the action, dispatched with these inputs, and whose timber answers so. */
 function runner(
@@ -44,6 +58,7 @@ function runner(
   fake.placeFolder("/runner/temp");
   fake.place("/runner/event.json", JSON.stringify({ inputs }));
   fake.place(releaseFile, JSON.stringify({ timber: "0.18.0", assets: { [asset]: sha256(bytes) } }));
+  fake.place(shellPinsFile, JSON.stringify(pins));
   fake.served.set(assetUrl("0.18.0", asset), bytes);
   fake.programs.set("tar", (args, _options, system) => {
     system.place(`${args[3]}/timber`, "#!timber", 0o755);
@@ -92,6 +107,23 @@ test("a refusal comes before any download, file or process", async () => {
   assert.match(fake.printed[0] ?? "", /^::error::.*pull_request/);
 });
 
+test("shell's pins that name no aarch64-linux tarball are refused before any download, file or process", async () => {
+  const fake = runner({ drive: "d1", component: "web", after: "prod" }, () =>
+    assert.fail("timber ran"),
+  );
+  fake.place(
+    shellPinsFile,
+    JSON.stringify({
+      ...pins,
+      nix: { ...pins.nix, tarballs: { "x86_64-linux": pins.nix.tarballs["x86_64-linux"] } },
+    }),
+  );
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(fake.acts, []);
+  assert.equal(fake.printed.length, 1);
+  assert.match(fake.printed[0] ?? "", /^::error::action\/shell\.json.*aarch64-linux/);
+});
+
 test("an apply answered ok sets the outputs, and the step succeeds", async () => {
   const answer = printed({
     answer: "ok",
@@ -104,8 +136,9 @@ test("an apply answered ok sets the outputs, and the step succeeds", async () =>
     stderr: "",
   }));
   assert.equal(await run(fake), 0);
-  const [ran, ...others] = timberRuns(fake);
+  const [status, ran, ...others] = timberRuns(fake);
   assert.deepEqual(others, []);
+  assert.deepEqual(status?.args, ["status", "--component", "web", "--drive", "d1", "--json"]);
   assert.deepEqual(ran?.args, [
     "apply",
     "production",
@@ -164,7 +197,7 @@ test("an apply answered absent fails the step, and the run's folder is removed",
   assert.deepEqual(fake.actsOf("remove"), [{ kind: "remove", path: root }]);
 });
 
-test("an after dispatch runs a follow of its component, and no apply", async () => {
+test("an after dispatch runs a follow of its component, and no status, verify or apply", async () => {
   const answer = printed({
     answer: "ok",
     value: {
@@ -214,6 +247,340 @@ test("a dispatched channel that follow does not name fails the step, naming each
   const failure = fake.printed.at(-1) ?? "";
   assert.match(failure, /^::error::.*web\/prod.*web\/beta/);
   assert.equal(fake.modeOf(root), undefined);
+});
+
+// status's and verify's answers in the form timber 0.18.0 prints them.
+const r2 = "2f".repeat(20);
+const ok = (stdout: string): Ran => ({ code: 0, stdout, stderr: "" });
+const applied = printed({
+  answer: "ok",
+  value: { report: { answer: "ok", value: "sha256:3b1f" } },
+  drive: "d1",
+});
+const shouldRun = (version: string) => ({
+  answer: "ok",
+  value: { state: "at", version, index: "sha256:9a" },
+});
+const statusSays = (should: unknown) =>
+  printed({
+    answer: "ok",
+    value: {
+      branch: "main",
+      asked_at: 1,
+      installations: {
+        answer: "ok",
+        value: {
+          converged: 0,
+          behind: 1,
+          waiting: 0,
+          unreadable: 0,
+          installations: [
+            {
+              installation: "staging",
+              component: "control-plane",
+              channel: "stable",
+              waits: false,
+              approvers: [],
+              should,
+            },
+          ],
+        },
+      },
+    },
+    drive: "d1",
+    store: "timber_d1",
+  });
+const verifiedAt = (revision: string) =>
+  printed({
+    answer: "ok",
+    value: {
+      component: "control-plane",
+      version: "1.2.0",
+      tag: "control-plane-v1.2.0",
+      revision,
+      index: "sha256:9a",
+    },
+  });
+
+/** timber's answers to a dispatch of staging: status's, verify's and the apply's, ok. */
+function staging(status: Ran, verify: Ran = ok(verifiedAt(r2))) {
+  return (args: readonly string[]): Ran =>
+    args[0] === "status" ? status : args[0] === "verify" ? verify : ok(applied);
+}
+
+/** Each revision git checked out in the checkout, in order. */
+const checkedOut = (fake: FakeSystem) =>
+  fake
+    .actsOf("run")
+    .filter((ran) => ran.program === "git" && ran.args[2] === "checkout")
+    .map((ran) => ran.args.at(-1));
+
+test("an environment's apply runs at the revision of the version that status and verify name", async () => {
+  const status = statusSays(shouldRun("1.2.0"));
+  const fake = runner(
+    { drive: "d1", component: "control-plane", environment: "staging" },
+    staging(ok(status)),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [
+      ["status", "--component", "control-plane", "--drive", "d1", "--json"],
+      ["verify", "1.2.0", "--component", "control-plane", "--json"],
+      ["apply", "staging", "--component", "control-plane", "--drive", "d1", "--json"],
+    ],
+  );
+  assert.deepEqual(checkedOut(fake), [sha, r2]);
+  const runs = fake.actsOf("run");
+  const verifyAt = runs.findIndex((ran) => ran.program === timber && ran.args[0] === "verify");
+  const r2At = runs.findIndex((ran) => ran.program === "git" && ran.args.at(-1) === r2);
+  const applyAt = runs.findIndex((ran) => ran.program === timber && ran.args[0] === "apply");
+  assert.ok(verifyAt < r2At && r2At < applyAt);
+  assert.deepEqual(runs[r2At]?.args, [
+    "-C",
+    `${root}/checkout`,
+    "checkout",
+    "--quiet",
+    "--detach",
+    r2,
+  ]);
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+  // The reads print their command lines, and not their answers.
+  assert.ok(fake.printed.includes("timber status --component control-plane --drive d1 --json"));
+  assert.ok(!fake.printed.some((line) => line.includes('"installations"')));
+  assert.ok(!fake.printed.some((line) => line.includes('"tag"')));
+  assert.ok(fake.printed.some((line) => line.includes("1.2.0") && line.includes(r2)));
+});
+
+test("a dispatch that names no component verifies the component status names, and applies with none", async () => {
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging(ok(statusSays(shouldRun("1.2.0")))),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [
+      ["status", "--drive", "d1", "--json"],
+      ["verify", "1.2.0", "--component", "control-plane", "--json"],
+      ["apply", "staging", "--drive", "d1", "--json"],
+    ],
+  );
+  assert.deepEqual(checkedOut(fake), [sha, r2]);
+});
+
+test("an installation that should run nothing applies at the run's commit, saying why", async () => {
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging(ok(statusSays({ answer: "ok", value: { state: "empty" } }))),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "apply"],
+  );
+  assert.deepEqual(checkedOut(fake), [sha]);
+  assert.ok(
+    fake.printed.some(
+      (line) => line.includes(sha) && line.includes("staging should run no version"),
+    ),
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("a status that printed no answer applies at the run's commit, naming its exit and its words", async () => {
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging({ code: 3, stdout: "", stderr: "store unreadable\n" }),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "apply"],
+  );
+  assert.ok(
+    fake.printed.some((line) => line.includes("exited 3") && line.includes("store unreadable")),
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("a verify answered refused applies at the run's commit, carrying its words", async () => {
+  const refusal = printed({
+    answer: "refused",
+    refused: { source: { seam: "store", profile: "drive d1" }, why: "no claim of 1.2.0 counts" },
+  });
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging(ok(statusSays(shouldRun("1.2.0"))), { code: 1, stdout: refusal, stderr: "" }),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "verify", "apply"],
+  );
+  assert.deepEqual(checkedOut(fake), [sha]);
+  assert.ok(fake.printed.some((line) => line.includes("no claim of 1.2.0 counts")));
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("a revision git cannot check out fails the step, with no apply and no output", async () => {
+  const r9 = "9f".repeat(20);
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging(ok(statusSays(shouldRun("1.2.0"))), ok(verifiedAt(r9))),
+  );
+  const git = fake.programs.get("git");
+  fake.programs.set("git", (args, options, system) =>
+    args.at(-1) === r9
+      ? { code: 128, stdout: "", stderr: `fatal: reference is not a tree: ${r9}\n` }
+      : (git?.(args, options, system) ?? ok("")),
+  );
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "verify"],
+  );
+  assert.deepEqual(outputs(fake), {});
+  assert.match(fake.printed.at(-1) ?? "", new RegExp(`^::error::.*${r9}.*exited 128`));
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+// The repository's devenv shell, as devenv prints it and bash leaves it.
+const shellScript = "export PATH='/nix/store/a-alchemy/bin:/usr/bin:/bin'\n";
+const shellVariables =
+  "PATH=/nix/store/a-alchemy/bin:/usr/bin:/bin\0XDG_CONFIG_HOME=/checkout/.devenv/config\0";
+
+/**
+ * A runner dispatched as the inputs say, whose checkout holds devenv.nix
+ * where `devenvNix` is true, whose devenv prints the script as given (the
+ * runner has none on its PATH where `has` is false), and whose bash
+ * leaves the shell's variables.
+ */
+function inShell(
+  devenvNix: boolean,
+  has = true,
+  printDevEnv: Ran = ok(shellScript),
+  inputs: Record<string, string> = { drive: "d1", environment: "staging" },
+): FakeSystem {
+  const fake = runner(inputs, staging(ok(statusSays(shouldRun("1.2.0")))));
+  fake.setEnv("GITHUB_PATH", "/runner/path");
+  const git = fake.programs.get("git");
+  fake.programs.set("git", (args, options, system) => {
+    const ran = git?.(args, options, system) ?? ok("");
+    if (devenvNix && args[0] === "clone") system.place(`${args.at(-1)}/devenv.nix`, "{ }\n");
+    return ran;
+  });
+  const devenv = (args: readonly string[]) =>
+    args[0] === "version" ? ok("devenv 2.4.0\n") : printDevEnv;
+  if (has) fake.programs.set("devenv", devenv);
+  fake.programs.set(`${root}/devenv/bin/devenv`, devenv);
+  fake.programs.set("bash", () => ok(shellVariables));
+  return fake;
+}
+
+const programsRun = (fake: FakeSystem) => fake.actsOf("run").map((ran) => ran.program);
+
+test("a checkout with devenv.nix applies in the repository's shell, with the run's own folders", async () => {
+  const fake = inShell(true);
+  assert.equal(await run(fake), 0);
+  const apply = timberRuns(fake).find((ran) => ran.args[0] === "apply");
+  assert.equal(apply?.env.PATH, "/nix/store/a-alchemy/bin:/usr/bin:/bin");
+  assert.equal(apply?.env.XDG_CONFIG_HOME, `${root}/config`);
+  assert.equal(apply?.env.DOCKER_CONFIG, `${root}/docker`);
+  assert.equal(apply?.env.INPUT_CREDENTIALS, undefined);
+  // The reads run with the runner's variables, before the shell.
+  const status = timberRuns(fake).find((ran) => ran.args[0] === "status");
+  assert.equal(status?.env.PATH, "/usr/bin:/bin");
+  assert.deepEqual(
+    programsRun(fake).filter((program) => program === "devenv" || program === "bash"),
+    ["devenv", "devenv", "bash"],
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("a checkout with no devenv.nix applies with the runner's variables, and runs no devenv", async () => {
+  const fake = inShell(false);
+  assert.equal(await run(fake), 0);
+  assert.ok(!programsRun(fake).some((program) => program === "devenv" || program === "bash"));
+  const apply = timberRuns(fake).find((ran) => ran.args[0] === "apply");
+  assert.equal(apply?.env.PATH, "/usr/bin:/bin");
+});
+
+test("a self-hosted runner with no devenv fails the step, with no download, apply or output", async () => {
+  const fake = inShell(true, false);
+  fake.setEnv("RUNNER_ENVIRONMENT", "self-hosted");
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(
+    fake.actsOf("download").map((each) => each.url),
+    [assetUrl("0.18.0", asset)],
+  );
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "verify"],
+  );
+  assert.deepEqual(outputs(fake), {});
+  assert.match(fake.printed.at(-1) ?? "", /^::error::.*devenv\.nix.*no devenv on its PATH/);
+});
+
+test("a print-dev-env that exits 1 fails the step, with no apply and no output", async () => {
+  const fake = inShell(true, true, { code: 1, stdout: "", stderr: "error: evaluation\n" });
+  assert.equal(await run(fake), 1);
+  assert.ok(!timberRuns(fake).some((ran) => ran.args[0] === "apply"));
+  assert.deepEqual(outputs(fake), {});
+  assert.match(
+    fake.printed.at(-1) ?? "",
+    /^::error::devenv print-dev-env exited 1: error: evaluation/,
+  );
+});
+
+test("an after dispatch whose commit holds devenv.nix follows with the runner's variables, and runs no devenv", async () => {
+  const fake = inShell(true, true, ok(shellScript), {
+    drive: "d1",
+    component: "web",
+    after: "prod",
+  });
+  fake.programs.set(timber, () =>
+    ok(
+      printed({
+        answer: "ok",
+        value: {
+          channels: [
+            {
+              answer: "ok",
+              value: { after: "held", reports: [] },
+              channel: { component: "web", name: "prod" },
+            },
+          ],
+        },
+        drive: "d1",
+      }),
+    ),
+  );
+  assert.equal(await run(fake), 0);
+  assert.ok(!programsRun(fake).some((program) => program === "devenv" || program === "bash"));
+  assert.equal(timberRuns(fake)[0]?.env.PATH, "/usr/bin:/bin");
+});
+
+test("a GitHub-hosted run that installed Nix and built devenv removes its folder, and puts nothing on PATH", async () => {
+  const fake = inShell(true, false);
+  fake.setEnv("RUNNER_ENVIRONMENT", "github-hosted");
+  fake.setEnv("HOME", "/home/runner");
+  fake.served.set(nixTarballUrl("2.36.1", "x86_64-linux"), nixTarball);
+  fake.programs.set("sh", () => ok(""));
+  fake.programs.set("/home/runner/.nix-profile/bin/nix", () => ok(""));
+  assert.equal(await run(fake), 0);
+  assert.ok(programsRun(fake).includes("/home/runner/.nix-profile/bin/nix"));
+  assert.ok(programsRun(fake).includes(`${root}/devenv/bin/devenv`));
+  assert.equal(fake.modeOf(root), undefined);
+  assert.deepEqual(
+    [...fake.files.keys()].filter((path) => path.startsWith(root)),
+    [],
+  );
+  assert.deepEqual(
+    fake.actsOf("append").filter((each) => each.path === "/runner/path"),
+    [],
+  );
+  assert.equal(fake.environment().PATH, "/usr/bin:/bin");
 });
 
 /** A runner whose step is the action on a push of the ref, and whose timber answers so. */

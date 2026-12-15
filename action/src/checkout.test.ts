@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { authorization, checkOut, readRepository } from "./checkout.ts";
+import { authorization, checkOut, checkOutRevision, readRepository } from "./checkout.ts";
 import { FakeSystem } from "./system.fake.ts";
 
 const sha = "c1".repeat(20);
@@ -99,4 +99,33 @@ test("the runner names the run's repository and commit", (t) => {
   t.assert.snapshot(
     readRepository({ GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "acme" }),
   );
+});
+
+test("a revision is checked out detached in the checkout, with no token", async () => {
+  const fake = runner();
+  const r2 = "2f".repeat(20);
+  assert.deepEqual(await checkOutRevision(fake, "/run/checkout", r2), { ok: true, value: r2 });
+  assert.deepEqual(
+    fake.actsOf("run").map((ran) => [ran.program, ...ran.args]),
+    [["git", "-C", "/run/checkout", "checkout", "--quiet", "--detach", r2]],
+  );
+  const [ran] = fake.actsOf("run");
+  assert.deepEqual(ran?.env, {
+    PATH: "/usr/bin:/bin",
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: "/dev/null",
+  });
+});
+
+test("a revision git cannot check out is refused, naming it, git's exit code and its words", async (t) => {
+  const fake = runner();
+  fake.programs.set("git", () => ({
+    code: 128,
+    stdout: "",
+    stderr: "fatal: reference is not a tree: 9f9f\n",
+  }));
+  const checkedOut = await checkOutRevision(fake, "/run/checkout", "9f".repeat(20));
+  assert.equal(checkedOut.ok, false);
+  t.assert.snapshot(checkedOut);
 });
