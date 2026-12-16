@@ -1,0 +1,1 @@
+{ "INPUT_CHECKOUT": "work", "INPUT_REGISTRY": "ghcr.io/acme/timber", "INPUT_REGISTRY-USERNAME": "octocat", "INPUT_REGISTRY-PASSWORD": "ghs_password" }

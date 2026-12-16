@@ -1,0 +1,88 @@
+exports[`the push's inputs' table of cases 1`] = `
+{
+  "case": "a-checkout-with-a-line-break",
+  "answer": {
+    "ok": false,
+    "words": "the input checkout is not a folder's absolute path, on one line with no control character: \\"/w/.git/sluice/.places/p1\\\\n/w/.git/sluice/.places/p2\\""
+  }
+}
+`;
+
+exports[`the push's inputs' table of cases 2`] = `
+{
+  "case": "a-relative-checkout",
+  "answer": {
+    "ok": false,
+    "words": "the input checkout is not a folder's absolute path, on one line with no control character: \\"work\\""
+  }
+}
+`;
+
+exports[`the push's inputs' table of cases 3`] = `
+{
+  "case": "no-checkout",
+  "answer": {
+    "ok": false,
+    "words": "the input checkout is empty, and names the folder that sluice's action checked out and ran the checks in: \\"\\""
+  }
+}
+`;
+
+exports[`the push's inputs' table of cases 4`] = `
+{
+  "case": "no-registry-password",
+  "answer": {
+    "ok": false,
+    "words": "the input registry-password is empty"
+  }
+}
+`;
+
+exports[`the push's inputs' table of cases 5`] = `
+{
+  "case": "no-registry-username",
+  "answer": {
+    "ok": false,
+    "words": "the input registry-username is empty"
+  }
+}
+`;
+
+exports[`the push's inputs' table of cases 6`] = `
+{
+  "case": "no-registry",
+  "answer": {
+    "ok": false,
+    "words": "the input registry is empty, and names the registry timber's store is in"
+  }
+}
+`;
+
+exports[`the push's inputs' table of cases 7`] = `
+{
+  "case": "registry-host-alone",
+  "answer": {
+    "ok": false,
+    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"ghcr.io\\" holds no /"
+  }
+}
+`;
+
+exports[`the push's inputs' table of cases 8`] = `
+{
+  "case": "the-fewest-inputs",
+  "answer": {
+    "ok": true,
+    "value": {
+      "checkout": "/w/.git/sluice/.places/p1",
+      "registry": {
+        "host": "ghcr.io",
+        "root": "acme/timber",
+        "address": "ghcr.io/acme/timber"
+      },
+      "username": "octocat",
+      "password": "***"
+    }
+  }
+}
+`;

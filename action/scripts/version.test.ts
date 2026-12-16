@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  type Actions,
+  actionBreaks,
   digestsOf,
   type Inputs,
   inputsOf,
@@ -16,63 +18,118 @@ const bytes = (text: string) => ({ ok: true as const, bytes: new TextEncoder().e
 const optional = { required: false };
 const required = { required: true };
 const before: Inputs = { registry: required, signer: optional, token: optional };
+const push: Inputs = {
+  checkout: required,
+  registry: required,
+  "registry-username": optional,
+  "registry-password": optional,
+};
+// The root's action alone, as a release before the push action held it.
+const root = (inputs: Inputs): Actions => ({ "action.yml": inputs });
+// Both actions, the root's and the push action.
+const both = (inputs: Inputs, pushInputs: Inputs): Actions => ({
+  "action.yml": inputs,
+  "push/action.yml": pushInputs,
+});
 
 // The next-version rule, one case for each kind of release.
 const cases: {
   case: string;
-  previous: { version: string; timber: string; inputs: Inputs } | undefined;
+  previous: { version: string; timber: string; actions: Actions } | undefined;
   timber: string;
-  inputs: Inputs;
+  actions: Actions;
   next: string;
 }[] = [
   {
     case: "the first release",
     previous: undefined,
     timber: "0.18.0",
-    inputs: before,
+    actions: root(before),
     next: "1.0.0",
   },
   {
     case: "an input removed",
-    previous: { version: "1.3.0", timber: "0.18.0", inputs: before },
+    previous: { version: "1.3.0", timber: "0.18.0", actions: root(before) },
     timber: "0.18.0",
-    inputs: { registry: required, token: optional },
+    actions: root({ registry: required, token: optional }),
     next: "2.0.0",
   },
   {
     case: "an input made required",
-    previous: { version: "1.3.0", timber: "0.18.0", inputs: before },
+    previous: { version: "1.3.0", timber: "0.18.0", actions: root(before) },
     timber: "0.18.0",
-    inputs: { ...before, signer: required },
+    actions: root({ ...before, signer: required }),
     next: "2.0.0",
   },
   {
     case: "a required input added",
-    previous: { version: "1.3.0", timber: "0.18.0", inputs: before },
+    previous: { version: "1.3.0", timber: "0.18.0", actions: root(before) },
     timber: "0.18.0",
-    inputs: { ...before, cloud: required },
+    actions: root({ ...before, cloud: required }),
     next: "2.0.0",
   },
   {
     case: "another timber release",
-    previous: { version: "1.2.3", timber: "0.13.0", inputs: before },
+    previous: { version: "1.2.3", timber: "0.13.0", actions: root(before) },
     timber: "0.14.0",
-    inputs: before,
+    actions: root(before),
     next: "1.3.0",
   },
   {
     case: "an optional input added",
-    previous: { version: "1.3.0", timber: "0.14.0", inputs: before },
+    previous: { version: "1.3.0", timber: "0.14.0", actions: root(before) },
     timber: "0.14.0",
-    inputs: { ...before, cloud: optional },
+    actions: root({ ...before, cloud: optional }),
     next: "1.3.1",
+  },
+  {
+    case: "the push action's first release",
+    previous: { version: "1.3.0", timber: "0.18.0", actions: root(before) },
+    timber: "0.18.0",
+    actions: both(before, { checkout: required, registry: required }),
+    next: "1.3.1",
+  },
+  {
+    case: "an input of the push action removed",
+    previous: { version: "1.4.0", timber: "0.18.0", actions: both(before, push) },
+    timber: "0.18.0",
+    actions: both(before, {
+      checkout: required,
+      registry: required,
+      "registry-password": optional,
+    }),
+    next: "2.0.0",
+  },
+  {
+    case: "a required input added to the push action",
+    previous: { version: "1.4.0", timber: "0.18.0", actions: both(before, push) },
+    timber: "0.18.0",
+    actions: both(before, { ...push, drive: required }),
+    next: "2.0.0",
   },
 ];
 
 test("the next version, case by case", () => {
   for (const each of cases) {
-    assert.equal(nextVersion(each.previous, each.timber, each.inputs), each.next, each.case);
+    assert.equal(nextVersion(each.previous, each.timber, each.actions), each.next, each.case);
   }
+});
+
+test("each break names its action's metadata file, and a new action breaks nothing", () => {
+  assert.deepEqual(actionBreaks(root(before), both(before, push)), []);
+  assert.deepEqual(
+    actionBreaks(
+      both(before, push),
+      both({ registry: required, token: optional }, { ...push, drive: required }),
+    ),
+    [
+      "action.yml: the input signer is removed",
+      "push/action.yml: the required input drive is added",
+    ],
+  );
+  assert.deepEqual(actionBreaks(both(before, push), root(before)), [
+    "push/action.yml: the action is removed",
+  ]);
 });
 
 test("the newest previous release is the newest tag v<x.y.z>", () => {

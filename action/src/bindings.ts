@@ -2,7 +2,9 @@
 // XDG_CONFIG_HOME: the store's registry, the job's workflow identity as
 // the signer, and each credential's file. It holds no [landing], so timber
 // takes the landing from the checkout: sluice where HEAD holds
-// .config/sluice.toml, else a plain branch, with the remote origin.
+// .config/sluice.toml, else a plain branch, with the remote origin. A
+// push's bindings hold the store's registry alone: `timber push --left`
+// binds no landing, signs nothing and reads no credential.
 
 export interface Bindings {
   /** `<host>/<root>`. */
@@ -47,5 +49,16 @@ export function renderBindings(bindings: Bindings): string {
     lines.push("", "[credentials]");
     for (const [name, path] of credentials) lines.push(`${tomlString(name)} = ${tomlString(path)}`);
   }
+  return `${lines.join("\n")}\n`;
+}
+
+/** The text of timber's config.toml for a push: the store's registry alone. */
+export function renderStoreBindings(registry: string): string {
+  const lines = [
+    "# timber's bindings for one push of timber-action, removed when the push ends.",
+    "",
+    "[store]",
+    `registry = ${tomlString(registry)}`,
+  ];
   return `${lines.join("\n")}\n`;
 }

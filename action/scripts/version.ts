@@ -3,7 +3,9 @@
 // the files a release commit writes, and whether a published release moves
 // its major tag (action-release). A release names one timber release and
 // the SHA-256 of each of its Linux assets, in a release commit off main
-// (a-release-tags-a-release-commit-off-main).
+// (a-release-tags-a-release-commit-off-main). One release commit releases
+// both actions, the root's and the push action, which install its one
+// release file's timber (timbers-action-pushes-a-checks-jobs-cache-entries).
 
 import { parse } from "yaml";
 import { accept, type Checked, refuse } from "../src/checked.ts";
@@ -107,11 +109,17 @@ export function inputsOf(actionYml: string): Inputs {
   return inputs;
 }
 
-/** The previous release: its version, the timber release it names, and its inputs. */
+/** Each action metadata file of the tree, by its path from the tree's root. */
+export const actionFiles: readonly string[] = ["action.yml", "push/action.yml"];
+
+/** The inputs of each action a tree holds, keyed by its metadata file. */
+export type Actions = Readonly<Record<string, Inputs>>;
+
+/** The previous release: its version, the timber release it names, and each action's inputs. */
 export interface Previous {
   readonly version: string;
   readonly timber: string;
-  readonly inputs: Inputs;
+  readonly actions: Actions;
 }
 
 /** What breaks a caller's `with:`: an input removed, made required, or added required. */
@@ -130,18 +138,33 @@ export function breaks(previous: Inputs, current: Inputs): string[] {
 }
 
 /**
- * The next version: 1.0.0 first; the major where a caller's `with:` would
- * break; else the minor where the release names another timber; else the
- * patch.
+ * What breaks a caller's `with:` of any action the previous release held,
+ * each named by its metadata file. An action that the previous release
+ * did not hold breaks no caller, whatever inputs it requires.
+ */
+export function actionBreaks(previous: Actions, current: Actions): string[] {
+  const broken: string[] = [];
+  for (const [file, before] of Object.entries(previous)) {
+    const now = current[file];
+    if (now === undefined) broken.push(`${file}: the action is removed`);
+    else broken.push(...breaks(before, now).map((words) => `${file}: ${words}`));
+  }
+  return broken;
+}
+
+/**
+ * The next version: 1.0.0 first; the major where a caller's `with:` of an
+ * action the previous release held would break; else the minor where the
+ * release names another timber; else the patch.
  */
 export function nextVersion(
   previous: Previous | undefined,
   timber: string,
-  inputs: Inputs,
+  actions: Actions,
 ): string {
   if (previous === undefined) return "1.0.0";
   const [major, minor, patch] = triple(previous.version);
-  if (breaks(previous.inputs, inputs).length > 0) return `${major + 1}.0.0`;
+  if (actionBreaks(previous.actions, actions).length > 0) return `${major + 1}.0.0`;
   if (previous.timber !== timber) return `${major}.${minor + 1}.0`;
   return `${major}.${minor}.${patch + 1}`;
 }
