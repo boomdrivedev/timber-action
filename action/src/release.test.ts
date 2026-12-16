@@ -5,13 +5,18 @@ import { readRelease, releaseFile } from "./release.ts";
 
 const digest = "a".repeat(64);
 
-test("main's release file names no timber release, and is refused", (t) => {
+test("main's release file pins timber 0.18.0, with a SHA-256 for both Linux assets", () => {
   const read = readRelease(readFileSync(releaseFile, "utf8"));
-  assert.equal(read.ok, false);
-  t.assert.snapshot(read);
+  assert.ok(read.ok);
+  assert.equal(read.value.timber, "0.18.0");
+  assert.deepEqual(Object.keys(read.value.assets).sort(), [
+    "timber-aarch64-linux.tar.gz",
+    "timber-x86_64-linux.tar.gz",
+  ]);
+  for (const each of Object.values(read.value.assets)) assert.match(each, /^[0-9a-f]{64}$/);
 });
 
-test("a release commit's file names its timber release and digests", () => {
+test("a release file names its timber release and digests", () => {
   const text = JSON.stringify({
     timber: "0.18.0",
     assets: { "timber-x86_64-linux.tar.gz": digest, "timber-aarch64-linux.tar.gz": digest },
@@ -31,6 +36,7 @@ test("a release file that is wrong is refused, naming what is wrong", (t) => {
     "{",
     "[]",
     JSON.stringify({ timber: "v0.18.0", assets: {} }),
+    JSON.stringify({ timber: "0.0.0", assets: {} }),
     JSON.stringify({ timber: "0.18.0", assets: [] }),
     JSON.stringify({ timber: "0.18.0", assets: { "timber-x86_64-linux.tar.gz": "ABC" } }),
   ]) {

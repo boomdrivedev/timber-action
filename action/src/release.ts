@@ -1,8 +1,8 @@
-// The release file, action/release.json, which names the timber release
-// that this release of the action installs and the SHA-256 of each of its
-// Linux assets. Main's names 0.0.0 and no digest
-// (main-names-version-0-0-0); only a release commit off main names a
-// timber release (a-release-tags-a-release-commit-off-main).
+// The release file, action/release.json: the actions' pin of timber on
+// main (pin). It names the one timber release that each action of the tree
+// installs, and the SHA-256 of each of its Linux assets, at each commit
+// that main lands (action-release). A file that names 0.0.0 and no digest
+// is a commit's from before the pin, and installs nothing (timber-install).
 
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
