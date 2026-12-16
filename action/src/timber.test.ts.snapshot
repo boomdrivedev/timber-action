@@ -26,8 +26,92 @@ exports[`a publish that printed no JSON has no result, and fails naming its exit
 "timber publish printed no answer: it exited 101: thread 'main' panicked at src/main.rs"
 `;
 
+exports[`a setup of [\"proto\", 1] is refused, naming the installation and the value 1`] = `
+{
+  "ok": false,
+  "words": "timber status's setup of staging is neither a name nor a list of names: [\\"proto\\",1]"
+}
+`;
+
+exports[`a setup of {\"proto\": true} is refused, naming the installation and the value 1`] = `
+{
+  "ok": false,
+  "words": "timber status's setup of staging is neither a name nor a list of names: {\\"proto\\":true}"
+}
+`;
+
+exports[`a status answered refused names none, in timber's words 1`] = `
+{
+  "ok": false,
+  "words": "timber status answered refused by policy (.config/timber/policy.toml): signer\\nmain may not promote web/prod; its promoters are release"
+}
+`;
+
+exports[`a status that cannot say what the installation should run names none, in timber's words 1`] = `
+{
+  "ok": false,
+  "words": "timber status cannot say what staging should run: absent by store (drive d1): the channel stable of web holds no version"
+}
+`;
+
+exports[`a status that printed no answer names none, naming its exit code and its standard error 1`] = `
+{
+  "ok": false,
+  "words": "timber status printed no answer: it exited 3: store unreadable"
+}
+`;
+
+exports[`a status whose installation should run nothing, its channel empty, names none 1`] = `
+{
+  "ok": false,
+  "words": "timber status says staging should run no version: its channel stable is empty"
+}
+`;
+
+exports[`a status whose installations are unreadable names none, in timber's words 1`] = `
+{
+  "ok": false,
+  "words": "timber status's installations answered unreadable by policy (policy.toml): policy.toml"
+}
+`;
+
+exports[`a status with no installation of the environment's name names none 1`] = `
+{
+  "ok": false,
+  "words": "timber status names no installation staging of control-plane"
+}
+`;
+
+exports[`a status with two installations of the environment's name names none, naming their components 1`] = `
+{
+  "ok": false,
+  "words": "timber status names 2 installations staging, of the components web, control-plane"
+}
+`;
+
 exports[`a timber that crashed fails, naming its exit code and its standard error 1`] = `
 "timber apply printed no answer: it exited 101: thread 'main' panicked at src/main.rs"
+`;
+
+exports[`a verify answered refused names none, in timber's words 1`] = `
+{
+  "ok": false,
+  "words": "timber verify answered refused by policy (.config/timber/policy.toml): signer\\nmain may not promote web/prod; its promoters are release"
+}
+`;
+
+exports[`a verify that printed no answer names none, naming its exit code and its standard error 1`] = `
+{
+  "ok": false,
+  "words": "timber verify printed no answer: it exited 101: panicked"
+}
+`;
+
+exports[`a verify whose revision is no commit names none 1`] = `
+{
+  "ok": false,
+  "words": "timber verify names no revision: \\"main\\""
+}
 `;
 
 exports[`an apply answered absent fails, carrying timber's words 1`] = `
