@@ -215,52 +215,70 @@ own store, which ends with the run: the drive's channels do not move.
 ## Runners
 
 The action runs on a Linux runner on X64 or ARM64, with the runner's own
-Node 24, `git` and `tar`. It installs the timber release that its own
-release names, checked against the SHA-256 that the release recorded,
-into a folder of the run, and puts nothing on the job's `PATH`.
+Node 24, `git` and `tar`. It installs the timber release that its pin,
+`action/release.json`, names, checked against the SHA-256 that the pin
+records, into a folder of the run, and puts nothing on the job's `PATH`.
 
 ## Releases
 
-A release names one timber release. A maintainer of
-`boomdrivedev/timber-action` starts the `release` workflow from main,
-with the timber version it installs:
+`action/release.json` is the pin of timber that both actions install:
+one timber release and the SHA-256 of its `timber-x86_64-linux.tar.gz`
+and `timber-aarch64-linux.tar.gz`, on main and at each commit that main
+lands. A job that uses `@main`, a version's tag or a landed commit
+installs the timber release that the file names there, checked by its
+digests.
+
+The pin names timber `0.18.0`. timber's main after `1fe3b667` changed
+its store's schema v1 in place, and production's cloud refuses it. The
+pin moves to a later timber only once a timber release writes the
+cloud's timber store v3 and boomdrive-planner says so. timber `0.18.0`
+does not carry timber's sync of the drive's store by the job's identity
+(`6bd0536e`). On it, an apply answers `absent`, and a publish job pushes
+the version's artifacts and its tag. Its publish and its follows reach
+the drive's store only with a timber release that carries the sync.
+
+A maintainer moves the pin on a branch:
 
 ```console
-gh workflow run release.yml --ref main -f timber=0.18.0
+devenv shell -- node action/scripts/pin.ts <timber version>
 ```
 
-The workflow offers timber `0.18.0` alone. timber's main after
-`1fe3b667` changed its store's schema v1 in place, and production's
-cloud refuses it. A release names a later timber only once a timber
-release writes the cloud's timber store v3 and boomdrive-planner says so.
-timber `0.18.0` does not carry timber's sync of the drive's store by the
-job's identity (`6bd0536e`). On it, an apply answers `absent`, and a
-publish job pushes the version's artifacts and its tag. Its publish and
-its follows reach the drive's store only with a timber release that
-carries the sync.
+The script downloads `timber-x86_64-linux.tar.gz` and
+`timber-aarch64-linux.tar.gz` of that timber release, and refuses a
+version that is not `<major>.<minor>.<patch>` or a release that lacks
+either asset. It writes the timber version and the SHA-256 of each asset
+into `action/release.json`, and writes no other file and makes no
+commit. The maintainer commits the file as a `feat`, such as
+`feat(action): install timber 0.19.0`, and lands it through sluice. The
+gate's task `action:release` fails where `action/release.json` does not
+name one timber release with the SHA-256 of both Linux assets, or names
+`0.0.0`, and where `action/package.json` names a version.
 
-The workflow refuses to run off main. `action/scripts/release.ts`
-downloads `timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz`
-of that timber release, and refuses a version that is not
-`<major>.<minor>.<patch>` or a release that lacks either asset. It writes
-the timber version and the SHA-256 of each asset into
-`action/release.json`, and the action's version into
-`action/package.json`, in a release commit off main,
-`chore(release): v<x.y.z>`. Main keeps naming `0.0.0` and no digest, so a
-job that uses `@main` installs nothing.
+Each landing on main that changes `action.yml`, `*/action.yml` or
+`action/**` is a version of the action. On each push of main,
+`.github/workflows/publish.yml` runs the released action, `@v1`, with
+the drive and the registry from the repository variables `TIMBER_DRIVE`
+and `TIMBER_REGISTRY`. timber's publish names the version under
+`cliff.toml`, from the Conventional Commits since the newest tag
+`v<x.y.z>` that the landed commit reaches, and pushes the tag `v<x.y.z>`
+on the commit that main landed. No file of the tree carries the version,
+and no workflow makes a release commit. Each commit's type decides how
+far the version moves:
 
-The version follows the inputs of `action.yml` at the previous release:
+- A breaking commit, `<type>(<scope>)!:`, moves the major: one that
+  removes an input of either action, makes one required or adds a
+  required input, since a caller's `with:` would break.
+- A `feat` moves the minor: one that moves the pin to another timber
+  release, or adds an input with a default.
+- A `fix` of the action's run moves the patch.
+- Any other commit makes a prerelease of the next patch.
 
-- The first release is `1.0.0`.
-- An input removed, an input made required, or a required input added
-  moves the major: a caller's `with:` would break.
-- Otherwise, a release that names another timber release moves the minor.
-- Any other release moves the patch.
-
-The workflow pushes the tag `v<x.y.z>`, naming the release commit, and
-makes a draft GitHub release, whose notes name the timber release. Its
-log gives the draft's address. No workflow publishes a release, since
-GitHub's Marketplace lists no release that a workflow publishes.
+The workflow's job `draft` makes a draft GitHub release for each release
+version that the publish named, whose notes name the timber release that
+the pin names at its tag. It makes none for a prerelease, and leaves a
+tag that has a release as it is. Its log gives the draft's address. No
+workflow publishes a release, since GitHub's Marketplace lists no release
+that a workflow publishes.
 
 A maintainer with two-factor authentication opens the draft and
 publishes it from its page, with "Publish this Action to the GitHub
@@ -272,13 +290,12 @@ The publish starts the `major-tag` workflow. It moves the major tag
 `v<x>` to the release's commit where the release is the newest published
 release of major `x`, and leaves `v<x>` where it is otherwise. A draft
 does not count, and a release of another major does not count. Every
-other tag stays where it is.
+other tag stays where timber's publish put it.
 
-A draft that is not wanted is deleted with its tag, since the next
-release counts from the newest tag:
+A draft that is not wanted is deleted, and its tag stays:
 
 ```console
-gh release delete v<x.y.z> --cleanup-tag
+gh release delete v<x.y.z>
 ```
 
 The first listing waits on the owner of `boomdrivedev`. The owner
