@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 13,
+  "branch": "bolt/a-checks-job-pushes-its-cache-by-timbers-action",
+  "head": "c8eff53c12c6bcce296c0ff431109d8986626db0",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T14:18:36Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "309c2a0cae3882f4d3c45ced996de3cae41894a5",
+    "on": "ebaef4887923abedc0d04cbd54fd7f5344d936fc",
+    "submissions": [
+      13
+    ]
+  },
+  "result": "passed",
+  "landed_as": "de86c3bb76e1b82bb5e8e6d0b3bc2577cf2202c1",
+  "under_test_ms": 24000,
+  "span": "00-172d112c6eea1b1608ccffe3f75af850-6e117bd917217fd6-01"
+}

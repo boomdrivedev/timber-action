@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 11,
+  "branch": "bolt/a-checks-job-pushes-its-cache-by-timbers-action",
+  "head": "6cbe3a925f72c66950c9c3a44f717f541c4fbc2f",
+  "from": {
+    "agent": "change/timbers-action-pushes-a-checks-jobs-cache-entries",
+    "worktree": "change/timbers-action-pushes-a-checks-jobs-cache-entries",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/change--timbers-action-pushes-a-checks-jobs-cache-entries",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T08:38:52Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "f6c5f1c20bdb38eb1d8c7e571fe618f59a76c45f",
+    "on": "c96c47e040ab2cd2159077307c3cc51f1d4364dd",
+    "submissions": [
+      11
+    ]
+  },
+  "result": "passed",
+  "landed_as": "ebaef4887923abedc0d04cbd54fd7f5344d936fc",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 20000,
+  "span": "00-4944b310fdf434317fbece0271176a15-5ab4b24a7348682c-01"
+}
