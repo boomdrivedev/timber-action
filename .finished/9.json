@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 9,
+  "branch": "bolt/timbers-action-applies-at-the-versions-revision",
+  "head": "83edbf9d823a8051a1ff3b85ff2959d51164f102",
+  "from": {
+    "agent": "change/timbers-action-checks-out-the-versions-commit-and-applies-in-the-repositorys-shell",
+    "worktree": "change/timbers-action-checks-out-the-versions-commit-and-applies-in-the-repositorys-shell",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/change--timbers-action-checks-out-the-versions-commit-and-applies-in-the-repositorys-shell",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-15T23:04:38Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "d0f8ecfd34f25f0e66eb1885faab61c4d0227ce8",
+    "on": "c96c47e040ab2cd2159077307c3cc51f1d4364dd",
+    "submissions": [
+      9
+    ]
+  },
+  "result": "passed",
+  "landed_as": "aaa6a0e6084629f916d985387416e4164c821479",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 24000,
+  "span": "00-db0d13fb9d6627149a578addfbaeb49a-5bfded62fc5e897e-01"
+}

@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/timbers-action-applies-at-the-versions-revision",
+  "log": "sluice/log@1",
+  "base": "c93726178f4c2cc457d6b63fcbf1f6fe5e4f9798",
+  "verified": true,
+  "covered_by": {
+    "at": "c93726178f4c2cc457d6b63fcbf1f6fe5e4f9798",
+    "result": "passed",
+    "ran": 1,
+    "replayed": 2
+  },
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "c93726178f4c2cc457d6b63fcbf1f6fe5e4f9798",
+  "made_from": "main",
+  "kept": "2026-12-16T04:52:06Z"
+}

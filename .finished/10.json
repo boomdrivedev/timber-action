@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 10,
+  "branch": "bolt/timbers-action-applies-at-the-versions-revision",
+  "head": "8916153082190bb67ca17342e19d02518c388cf4",
+  "from": {
+    "agent": "change/timbers-action-runs-the-setup-an-applied-installation-names",
+    "worktree": "change/timbers-action-runs-the-setup-an-applied-installation-names",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/change--timbers-action-runs-the-setup-an-applied-installation-names",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T04:51:19Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "5d7d23976232940120911369afa36d46606deea6",
+    "on": "aaa6a0e6084629f916d985387416e4164c821479",
+    "submissions": [
+      10
+    ]
+  },
+  "result": "passed",
+  "landed_as": "c93726178f4c2cc457d6b63fcbf1f6fe5e4f9798",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 23000,
+  "span": "00-27897d29f75d7057bb329a7c9f3147a7-7cc2889484fdbe81-01"
+}
