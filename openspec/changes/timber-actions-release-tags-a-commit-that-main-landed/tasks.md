@@ -23,7 +23,7 @@ never `feat`, `fix` or `!` (design decision 5).
 
 ## 3. The gate holds the pin
 
-- [ ] 3.1 Write the pin's rule (design decision 3, `action-release`, "The gate holds the pin"). In `action/scripts/version.ts`, add a pure function that takes the text of `action/release.json`, or none, and the text of `action/package.json`, and answers one finding per fault, each naming its file and what is wrong: what `readRelease` refuses, a digest missing for `timber-x86_64-linux.tar.gz` or `timber-aarch64-linux.tar.gz`, an asset that is neither, a manifest that is not a JSON object, and a manifest that names `version`. In `action/scripts/version.test.ts`, add one table of cases for it:
+- [x] 3.1 Write the pin's rule (design decision 3, `action-release`, "The gate holds the pin"). In `action/scripts/version.ts`, add a pure function that takes the text of `action/release.json`, or none, and the text of `action/package.json`, and answers one finding per fault, each naming its file and what is wrong: what `readRelease` refuses, a digest missing for `timber-x86_64-linux.tar.gz` or `timber-aarch64-linux.tar.gz`, an asset that is neither, a manifest that is not a JSON object, and a manifest that names `version`. In `action/scripts/version.test.ts`, add one table of cases for it:
   - main's two files, which answer no finding
   - a release file that is missing
   - a release file that is not JSON

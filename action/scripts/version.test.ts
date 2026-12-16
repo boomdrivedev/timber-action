@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
-import { digestsOf, majorMove, newestTag, renderRelease, timberVersion } from "./version.ts";
+import {
+  digestsOf,
+  majorMove,
+  newestTag,
+  pinFindings,
+  renderRelease,
+  timberVersion,
+} from "./version.ts";
 
 const bytes = (text: string) => ({ ok: true as const, bytes: new TextEncoder().encode(text) });
 
@@ -69,5 +78,57 @@ test("the pin's release file", (t) => {
       "timber-aarch64-linux.tar.gz": "b".repeat(64),
     }),
     { serializers: [(text: unknown) => String(text)] },
+  );
+});
+
+const action = join(import.meta.dirname, "..");
+const mainRelease = readFileSync(join(action, "release.json"), "utf8");
+const mainManifest = readFileSync(join(action, "package.json"), "utf8");
+const x64 = "timber-x86_64-linux.tar.gz";
+const arm64 = "timber-aarch64-linux.tar.gz";
+const pin = (assets: Record<string, string>, timber = "0.18.0") =>
+  JSON.stringify({ timber, assets });
+
+// The gate's rule over the pin and the manifest, one case for each fault.
+const pins: { case: string; release: string | undefined; manifest: string }[] = [
+  { case: "main's two files", release: mainRelease, manifest: mainManifest },
+  { case: "a release file that is missing", release: undefined, manifest: mainManifest },
+  { case: "a release file that is not JSON", release: "{", manifest: mainManifest },
+  {
+    case: "a timber v0.18.0",
+    release: pin({ [x64]: "a".repeat(64), [arm64]: "b".repeat(64) }, "v0.18.0"),
+    manifest: mainManifest,
+  },
+  { case: "a timber 0.0.0 with no digest", release: pin({}, "0.0.0"), manifest: mainManifest },
+  {
+    case: `no digest of ${arm64}`,
+    release: pin({ [x64]: "a".repeat(64) }),
+    manifest: mainManifest,
+  },
+  {
+    case: "a third asset",
+    release: pin({
+      [x64]: "a".repeat(64),
+      [arm64]: "b".repeat(64),
+      "timber-x86_64-darwin.tar.gz": "c".repeat(64),
+    }),
+    manifest: mainManifest,
+  },
+  {
+    case: "a digest that is not a SHA-256",
+    release: pin({ [x64]: "a".repeat(64), [arm64]: "ABC" }),
+    manifest: mainManifest,
+  },
+  {
+    case: 'a manifest that names "version": "1.1.0"',
+    release: mainRelease,
+    manifest: JSON.stringify({ ...JSON.parse(mainManifest), version: "1.1.0" }),
+  },
+];
+
+test("what the gate finds wrong with the pin, case by case", (t) => {
+  assert.deepEqual(pinFindings(mainRelease, mainManifest), [], "main's two files");
+  t.assert.snapshot(
+    Object.fromEntries(pins.map((each) => [each.case, pinFindings(each.release, each.manifest)])),
   );
 });
