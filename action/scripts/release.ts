@@ -1,9 +1,11 @@
 // The release: `node action/scripts/release.ts <timber version>`, run by
 // .github/workflows/release.yml from main's head. It reads the previous
 // release, downloads both Linux assets of the timber release, computes the
-// next version from the inputs of action.yml at the previous release and
-// now, and writes action/release.json and action/package.json's version
-// for the release commit. It prints the version, and writes `version` to
+// next version from the inputs of action.yml and push/action.yml at the
+// previous release and now, and writes action/release.json and
+// action/package.json's version for the release commit. An action
+// metadata file that the previous release did not hold is an action it
+// did not release. It prints the version, and writes `version` to
 // $GITHUB_OUTPUT where the runner gives one.
 
 import { readFile, writeFile } from "node:fs/promises";
@@ -16,7 +18,10 @@ import { readRelease } from "../src/release.ts";
 import type { Fetched } from "../src/system.ts";
 import { fileCommand } from "../src/workflow.ts";
 import {
+  type Actions,
+  actionFiles,
   digestsOf,
+  type Inputs,
   inputsOf,
   linuxAssets,
   newestTag,
@@ -46,6 +51,16 @@ async function git(...args: string[]): Promise<string> {
   return ran.stdout;
 }
 
+/** Each action the release at the tag held, keyed by its metadata file. */
+async function actionsAt(tag: string): Promise<Actions> {
+  const actions: Record<string, Inputs> = {};
+  for (const file of actionFiles) {
+    const held = (await git("ls-tree", "--name-only", tag, "--", file)).trim() === file;
+    if (held) actions[file] = inputsOf(await git("show", `${tag}:${file}`));
+  }
+  return actions;
+}
+
 const timber = must(timberVersion(process.argv[2] ?? ""));
 
 const tag = newestTag((await git("tag", "--list", "v*")).split("\n"));
@@ -55,7 +70,7 @@ if (tag !== undefined) {
   previous = {
     version: tag.slice(1),
     timber: release.timber,
-    inputs: inputsOf(await git("show", `${tag}:action.yml`)),
+    actions: await actionsAt(tag),
   };
 }
 
@@ -63,8 +78,11 @@ const downloads = {} as Record<Asset, Fetched>;
 for (const asset of linuxAssets) downloads[asset] = await system.download(assetUrl(timber, asset));
 const digests = must(digestsOf(timber, downloads));
 
-const inputs = inputsOf(await readFile(join(tree, "action.yml"), "utf8"));
-const version = nextVersion(previous, timber, inputs);
+const actions: Record<string, Inputs> = {};
+for (const file of actionFiles) {
+  actions[file] = inputsOf(await readFile(join(tree, file), "utf8"));
+}
+const version = nextVersion(previous, timber, actions);
 
 await writeFile(join(tree, "action", "release.json"), renderRelease(timber, digests));
 const manifest = join(tree, "action", "package.json");

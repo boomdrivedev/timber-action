@@ -53,6 +53,7 @@ tasks:
       - 'src/cases/**/*'
       - 'scripts/**/*.snapshot'
       - '/action.yml'
+      - '/push/action.yml'
       - 'release.json'
       - '@group(manifest)'
       - '@group(pins)'
