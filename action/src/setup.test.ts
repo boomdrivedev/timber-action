@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sha256 } from "./install.ts";
 import { assets } from "./machine.ts";
-import { checkSetups, installProto, protoUrl } from "./setup.ts";
+import { checkSetups, installPins, installProto, protoUrl, setupVariables } from "./setup.ts";
 import type { SetupPins } from "./setup-pins.ts";
 import type { Ran } from "./system.ts";
 import { FakeSystem } from "./system.fake.ts";
@@ -129,4 +129,63 @@ test("no program of the setup sees a variable of the action's inputs or its stat
     assert.ok(!Object.values(each.env).some((value) => value.includes("ops_ab")));
     assert.equal(each.env.PATH, "/usr/bin:/bin");
   }
+});
+
+const checkout = `${root}/checkout`;
+const proto = `${root}/proto/bin/proto`;
+
+test("the setup's variables name the run's proto home, its shims and bin first on PATH, and no input", () => {
+  const variables = setupVariables(machine().environment(), root);
+  assert.equal(variables.PROTO_HOME, `${root}/proto`);
+  assert.equal(variables.PATH, `${root}/proto/shims:${root}/proto/bin:/usr/bin:/bin`);
+  assert.equal(variables.HOME, "/home/runner");
+  assert.deepEqual(
+    Object.keys(variables).filter((name) => name.startsWith("INPUT_") || name.startsWith("STATE_")),
+    [],
+  );
+});
+
+test("a checkout with .prototools runs proto install in the checkout with the setup's variables", async () => {
+  const fake = machine({ [proto]: { code: 0, stdout: "", stderr: "Installed bun 1.3.0\n" } });
+  fake.place(`${checkout}/.prototools`, 'bun = "1.3.0"\n');
+  const variables = setupVariables(fake.environment(), root);
+  assert.deepEqual(await installPins(fake, proto, checkout, variables), {
+    ok: true,
+    value: undefined,
+  });
+  const ran = fake.actsOf("run");
+  assert.deepEqual(
+    ran.map((each) => [each.program, ...each.args]),
+    [[proto, "install"]],
+  );
+  assert.equal(ran[0]?.cwd, checkout);
+  assert.deepEqual(ran[0]?.env, variables);
+  assert.ok(fake.printed.includes(`${proto} install`));
+  assert.ok(fake.printed.includes("Installed bun 1.3.0"));
+});
+
+test("a checkout with no .prototools runs no proto, and says so", async () => {
+  const fake = machine();
+  const variables = setupVariables(fake.environment(), root);
+  assert.deepEqual(await installPins(fake, proto, checkout, variables), {
+    ok: true,
+    value: undefined,
+  });
+  assert.deepEqual(fake.actsOf("run"), []);
+  assert.ok(fake.printed.some((line) => line.includes("no .prototools")));
+});
+
+test("a proto install that exits 1 is refused, naming proto install, 1 and its standard error", async (t) => {
+  const fake = machine({
+    [proto]: { code: 1, stdout: "", stderr: "Failed to download bun 1.3.0: 503\n" },
+  });
+  fake.place(`${checkout}/.prototools`, 'bun = "1.3.0"\n');
+  const installed = await installPins(
+    fake,
+    proto,
+    checkout,
+    setupVariables(fake.environment(), root),
+  );
+  assert.equal(installed.ok, false);
+  t.assert.snapshot(installed);
 });

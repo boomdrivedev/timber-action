@@ -5,8 +5,11 @@
 // downloads one. proto is the release that action/setups.json pins, its
 // asset for the runner's machine run only once its SHA-256 equals the
 // pin's, extracted into the run's own folder with no `proto setup`, so no
-// shell profile changes and nothing goes on the job's PATH. Every program
-// runs with the runner's variables less the action's inputs.
+// shell profile changes and nothing goes on the job's PATH. Then, in the
+// checkout at the version's revision, `proto install` installs the
+// version's own .prototools pins into the run's proto home, and timber's
+// apply runs with that home's shims and bin first on its PATH. Every
+// program runs with the runner's variables less the action's inputs.
 
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
@@ -106,4 +109,52 @@ export async function installProto(
   const tar = await system.run("tar", args, { env: withoutInputs(system.environment()) });
   if (tar.code !== 0) return refuse(exited(`tar's extraction of ${archiveName}`, tar));
   return accept(join(bin, "proto"));
+}
+
+/** The file at a checkout's root that pins the version's tools for proto. */
+export const prototoolsFile = ".prototools";
+
+/**
+ * The setup's variables, which `proto install` and timber's apply run
+ * with: the runner's less the action's inputs, with `PROTO_HOME` the run's
+ * proto folder, and its `shims` and then its `bin` before the runner's
+ * `PATH`, the order proto's own activation writes.
+ */
+export function setupVariables(
+  runner: Readonly<Record<string, string>>,
+  folder: string,
+): Record<string, string> {
+  const home = protoHome(folder);
+  const path = runner.PATH ?? "";
+  return {
+    ...withoutInputs(runner),
+    PROTO_HOME: home,
+    PATH: [join(home, "shims"), join(home, "bin"), ...(path === "" ? [] : [path])].join(":"),
+  };
+}
+
+/**
+ * Installs the version's own pins: runs `proto install` in the checkout
+ * with the setup's variables, where the checkout holds .prototools at its
+ * root, printing its command line, its standard output and its standard
+ * error. Where it holds none, runs nothing and says so.
+ */
+export async function installPins(
+  system: System,
+  proto: string,
+  checkout: string,
+  variables: Readonly<Record<string, string>>,
+): Promise<Checked<undefined>> {
+  if ((await system.readText(join(checkout, prototoolsFile))) === undefined) {
+    system.print(
+      `timber-action installs no tool with proto: the checkout holds no ${prototoolsFile}`,
+    );
+    return accept(undefined);
+  }
+  system.print(`${proto} install`);
+  const ran = await system.run(proto, ["install"], { env: variables, cwd: checkout });
+  if (ran.stdout !== "") system.print(ran.stdout.replace(/\n$/, ""));
+  if (ran.stderr !== "") system.print(ran.stderr.replace(/\n$/, ""));
+  if (ran.code !== 0) return refuse(exited("proto install", ran));
+  return accept(undefined);
 }
