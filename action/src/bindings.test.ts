@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import { renderBindings } from "./bindings.ts";
+import { renderBindings, renderStoreBindings } from "./bindings.ts";
 
 // The text as timber reads it, not as a JSON string.
 const asText = { serializers: [(text: unknown) => String(text)] };
@@ -27,4 +27,12 @@ test("each value is a TOML string, escaped", (t) => {
     credentials: { dash0: '/tmp/a "quoted"\\path\u0007/dash0' },
   });
   t.assert.snapshot(text, asText);
+});
+
+test("a push's bindings name the store alone", (t) => {
+  t.assert.snapshot(renderStoreBindings("ghcr.io/acme/timber"), asText);
+});
+
+test("a push's registry is a TOML string, escaped", (t) => {
+  t.assert.snapshot(renderStoreBindings('registry.example.com:5000/acme/"timber"\\x'), asText);
 });
