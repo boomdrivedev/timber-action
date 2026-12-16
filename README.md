@@ -31,8 +31,8 @@ jobs:
 ```
 
 Name your own registry in `registry`. The job needs no other step: the
-action installs timber, checks out the repository, and runs timber's one
-command for the dispatch.
+action installs timber and the setup that the installation names, checks
+out the repository, and runs timber's one command for the dispatch.
 
 - `id-token: write` lets timber sign the environment's report, and each
   move, with the job's own identity.
@@ -167,6 +167,58 @@ A dispatch names exactly one of `environment` and `after`. An empty input
 counts as not named. Where the action's input `drive` is given, it names
 the dispatch's drive, or the action refuses the run.
 
+### The version's revision
+
+For an environment, the action first asks timber which version the
+environment's installation should run, then that version's revision:
+
+```console
+timber status [--component <component>] --drive <drive> --json
+timber verify <version> --component <component> --json
+```
+
+Neither moves a channel or signs anything, and the log shows neither's
+answer. The action checks the version's revision out, detached, and runs
+timber's apply there, so an adapter that runs only at the version's
+revision finds it. Where timber names no version, because the channel is
+empty, no one installation has the environment's name, or a read does not
+answer, the log says why, and the action applies at the run's commit.
+timber's apply then answers for itself. Where git cannot check the
+revision out, the step fails naming it, and applies nothing.
+
+### The installation's setup
+
+An installation applied in CI names its setup in its binding, one name or
+a list of names in their install order, so that its adapter finds the
+repository's own tools, such as the `bun` that Alchemy runs:
+
+```toml
+[installations.control-plane.staging]
+channel = "beta"
+runs = { ci = "github-actions" }
+setup = "proto"
+```
+
+The action reads the installation's `setup` from timber's status, the same
+answer that names the version it should run. For `proto`, it installs
+proto from the release that `action/setups.json` pins, and runs it only
+once its SHA-256 matches the pin's. Then, where the checkout at the
+version's revision holds `.prototools` at its root, it runs `proto
+install` there, so the adapter's programs are the version's own pins.
+timber's apply runs with proto's
+`shims` and `bin` folders first on its `PATH`, and `PROTO_HOME` naming the
+run's own proto folder. The log shows each command line, and no program of
+the setup sees the action's inputs. timber's configuration, state, data
+and Docker folders stay the run's whatever the runner sets.
+
+The action knows `proto` alone. It refuses any other setup, `nix` and
+`devenv` among them, naming it, before it downloads any setup, and applies
+nothing. An installation with no setup, or a status that names no one
+installation, applies with the runner's variables, and the log says why.
+
+A follow, a push's publish and its follows, and the reads before an
+apply install no setup and run with the runner's variables.
+
 ## The push
 
 On a push of the repository's default branch, the action publishes the
@@ -273,8 +325,8 @@ jobs:
 timber reads each channel from the drive's timber store, and records each
 publish and each move there. A job reaches the store by its own identity.
 The timber release that this action installs does not reach the drive's
-store from a job. So an apply finds the channel empty and answers
-`absent`. A publish job pushes the version's artifacts and its tag to the
+store from a job. So status names no version, and an apply runs at the
+run's commit, finds the channel empty and answers `absent`. A publish job pushes the version's artifacts and its tag to the
 registry, and keeps its publish's and its follows' records in the run's
 own store, which ends with the run: the drive's channels do not move.
 
@@ -284,6 +336,15 @@ Each action runs on a Linux runner on X64 or ARM64, with the runner's own
 Node 24, `git` and `tar`. It installs the timber release that its own
 release names, checked against the SHA-256 that the release recorded,
 into a folder of the run, and puts nothing on the job's `PATH`.
+
+Every such runner with glibc gets proto `0.63.1` from the pins of
+`action/setups.json`, for an installation that names it: the action
+downloads proto's release asset for the runner's machine, checks its
+SHA-256 against the pin's, and extracts it with the runner's `tar` and
+`xz` into the run's folder, where `proto install` puts the version's
+tools too. The action installs no Nix and no devenv, runs no `proto
+setup`, and leaves the job's `PATH` as it was: the run removes its folder,
+with proto and every tool it installed.
 
 ## Releases
 
