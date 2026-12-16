@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { assetUrl, sha256 } from "./install.ts";
 import { releaseFile } from "./release.ts";
 import { run } from "./run.ts";
+import { protoUrl } from "./setup.ts";
 import { setupPinsFile } from "./setup-pins.ts";
 import type { Ran } from "./system.ts";
 import { FakeSystem } from "./system.fake.ts";
@@ -58,8 +59,14 @@ function runner(
   fake.place(releaseFile, JSON.stringify({ timber: "0.18.0", assets: { [asset]: sha256(bytes) } }));
   fake.place(setupPinsFile, JSON.stringify(pins));
   fake.served.set(assetUrl("0.18.0", asset), bytes);
+  fake.served.set(protoUrl("0.63.1", protoAsset), protoBytes);
   fake.programs.set("tar", (args, _options, system) => {
-    system.place(`${args[3]}/timber`, "#!timber", 0o755);
+    if (args[0] === "-xJf") {
+      system.place(`${args[3]}/proto`, "#!proto", 0o755);
+      system.place(`${args[3]}/proto-shim`, "#!proto-shim", 0o755);
+    } else {
+      system.place(`${args[3]}/timber`, "#!timber", 0o755);
+    }
     return { code: 0, stdout: "", stderr: "" };
   });
   fake.programs.set("git", (args, _options, system) => {
@@ -261,7 +268,7 @@ const shouldRun = (version: string) => ({
   answer: "ok",
   value: { state: "at", version, index: "sha256:9a" },
 });
-const statusSays = (should: unknown) =>
+const statusSays = (should: unknown, setup?: unknown) =>
   printed({
     answer: "ok",
     value: {
@@ -282,6 +289,7 @@ const statusSays = (should: unknown) =>
               waits: false,
               approvers: [],
               should,
+              ...(setup === undefined ? {} : { setup }),
             },
           ],
         },
@@ -443,6 +451,253 @@ test("a revision git cannot check out fails the step, with no apply and no outpu
   assert.deepEqual(outputs(fake), {});
   assert.match(fake.printed.at(-1) ?? "", new RegExp(`^::error::.*${r9}.*exited 128`));
   assert.equal(fake.modeOf(root), undefined);
+});
+
+// The installation's setup: proto from the pins, and the version's own
+// .prototools pins at the revision verify names.
+const proto = `${root}/proto/bin/proto`;
+const protoPath = `${root}/proto/shims:${root}/proto/bin:`;
+
+/**
+ * A runner dispatched to apply staging, whose status names the setup as
+ * given, whose checkout at r2 holds the files given, and whose proto
+ * answers `proto install` so.
+ */
+function withSetup(
+  setup: unknown,
+  atR2: Record<string, string> = { ".prototools": 'bun = "1.3.0"\n' },
+  protoInstall: Ran = ok(""),
+): FakeSystem {
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging(ok(statusSays(shouldRun("1.2.0"), setup))),
+  );
+  fake.setEnv("GITHUB_PATH", "/runner/path");
+  const git = fake.programs.get("git");
+  fake.programs.set("git", (args, options, system) => {
+    const ran = git?.(args, options, system) ?? ok("");
+    if (args[2] === "checkout" && args.at(-1) === r2) {
+      for (const [file, text] of Object.entries(atR2)) system.place(`${args[1]}/${file}`, text);
+    }
+    return ran;
+  });
+  fake.programs.set(proto, () => protoInstall);
+  return fake;
+}
+
+/** Each run of the dispatch's order, by what it is: timber's commands, git's checkouts, proto's tar and proto. */
+const order = (fake: FakeSystem) =>
+  fake.actsOf("run").flatMap((ran) => {
+    if (ran.program === timber) return [`timber ${ran.args[0]}`];
+    if (ran.program === "git" && ran.args[2] === "checkout")
+      return [`git checkout ${ran.args.at(-1)}`];
+    if (ran.program === "tar" && ran.args[0] === "-xJf") return ["tar"];
+    if (ran.program === proto) return [`proto ${ran.args.join(" ")}`];
+    return [];
+  });
+const programsRun = (fake: FakeSystem) => fake.actsOf("run").map((ran) => ran.program);
+const applyOf = (fake: FakeSystem) => timberRuns(fake).find((ran) => ran.args[0] === "apply");
+const setupDownloads = (fake: FakeSystem) =>
+  fake.actsOf("download").filter((each) => each.url !== assetUrl("0.18.0", asset));
+
+test("an installation that names proto installs it and the version's pins, and applies with proto's folders first on PATH", async () => {
+  const fake = withSetup("proto");
+  fake.setEnv("XDG_CONFIG_HOME", "/home/runner/.config");
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(order(fake), [
+    `git checkout ${sha}`,
+    "timber status",
+    "timber verify",
+    `git checkout ${r2}`,
+    "tar",
+    "proto install",
+    "timber apply",
+  ]);
+  const install = fake.actsOf("run").find((ran) => ran.program === proto);
+  assert.equal(install?.cwd, `${root}/checkout`);
+  assert.equal(install?.env.PROTO_HOME, `${root}/proto`);
+  const apply = applyOf(fake);
+  assert.equal(apply?.env.PROTO_HOME, `${root}/proto`);
+  assert.equal(apply?.env.PATH, `${protoPath}/usr/bin:/bin`);
+  assert.equal(apply?.env.XDG_CONFIG_HOME, `${root}/config`);
+  assert.deepEqual(
+    setupDownloads(fake).map((each) => each.url),
+    [protoUrl("0.63.1", protoAsset)],
+  );
+  assert.ok(fake.printed.includes("timber-action installs the setup proto for staging"));
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test('a setup of ["proto"] installs proto as "proto" does', async () => {
+  const fake = withSetup(["proto"]);
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(order(fake), [
+    `git checkout ${sha}`,
+    "timber status",
+    "timber verify",
+    `git checkout ${r2}`,
+    "tar",
+    "proto install",
+    "timber apply",
+  ]);
+  assert.ok(applyOf(fake)?.env.PATH?.startsWith(protoPath));
+});
+
+test("an installation that names no setup installs none, says so, and applies with the runner's PATH", async () => {
+  const fake = withSetup(undefined);
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(setupDownloads(fake), []);
+  assert.ok(!programsRun(fake).includes(proto));
+  assert.ok(
+    fake.printed.some((line) => line.includes("staging") && line.includes("names no setup")),
+  );
+  assert.equal(applyOf(fake)?.env.PATH, "/usr/bin:/bin");
+  assert.equal(applyOf(fake)?.env.PROTO_HOME, undefined);
+});
+
+test("a status that printed no answer installs no setup, and applies with the runner's PATH", async () => {
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging({ code: 3, stdout: "", stderr: "store unreadable\n" }),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(setupDownloads(fake), []);
+  assert.ok(!programsRun(fake).includes(proto));
+  assert.equal(applyOf(fake)?.env.PATH, "/usr/bin:/bin");
+  assert.ok(fake.printed.some((line) => line.startsWith("timber-action installs no setup")));
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test('a setup of ["proto", "devenv"] fails the step naming devenv and proto, with no verify, download, apply or output', async () => {
+  const fake = withSetup(["proto", "devenv"]);
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status"],
+  );
+  assert.deepEqual(setupDownloads(fake), []);
+  assert.deepEqual(outputs(fake), {});
+  assert.match(fake.printed.at(-1) ?? "", /^::error::.*"devenv".*it knows proto$/);
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+test('a setup of {"proto": true} fails the step naming the setup of staging, with no apply', async () => {
+  const fake = withSetup({ proto: true });
+  assert.equal(await run(fake), 1);
+  assert.ok(!timberRuns(fake).some((ran) => ran.args[0] === "apply"));
+  assert.deepEqual(outputs(fake), {});
+  assert.match(fake.printed.at(-1) ?? "", /^::error::timber status's setup of staging /);
+});
+
+test("a proto asset whose digest differs fails the step naming it and both digests, with no tar, apply or output", async () => {
+  const fake = withSetup("proto");
+  const other = new TextEncoder().encode("another asset");
+  fake.served.set(protoUrl("0.63.1", protoAsset), other);
+  assert.equal(await run(fake), 1);
+  assert.ok(!order(fake).includes("tar"));
+  assert.ok(!timberRuns(fake).some((ran) => ran.args[0] === "apply"));
+  assert.deepEqual(outputs(fake), {});
+  const said = fake.printed.at(-1) ?? "";
+  assert.ok(said.startsWith(`::error::${protoAsset}`));
+  assert.ok(said.includes(sha256(other)) && said.includes(sha256(protoBytes)));
+});
+
+test("a proto install that exits 1 fails the step naming it, 1 and its standard error, with no apply or output", async () => {
+  const fake = withSetup("proto", undefined, {
+    code: 1,
+    stdout: "",
+    stderr: "Failed to download bun 1.3.0\n",
+  });
+  assert.equal(await run(fake), 1);
+  assert.ok(!timberRuns(fake).some((ran) => ran.args[0] === "apply"));
+  assert.deepEqual(outputs(fake), {});
+  assert.equal(
+    fake.printed.at(-1),
+    "::error::proto install exited 1: Failed to download bun 1.3.0",
+  );
+});
+
+test("a checkout with no .prototools runs no proto install, and applies with proto's folders first on PATH", async () => {
+  const fake = withSetup("proto", {});
+  assert.equal(await run(fake), 0);
+  assert.ok(!programsRun(fake).includes(proto));
+  assert.ok(applyOf(fake)?.env.PATH?.startsWith(protoPath));
+});
+
+test("a checkout that holds devenv.nix and .prototools runs no nix or devenv, and applies with proto's folders", async () => {
+  const fake = withSetup("proto", { "devenv.nix": "{ }\n", ".prototools": 'bun = "1.3.0"\n' });
+  assert.equal(await run(fake), 0);
+  assert.ok(!programsRun(fake).some((program) => /(^|\/)(nix|devenv)$/.test(program)));
+  assert.deepEqual(
+    setupDownloads(fake).map((each) => each.url),
+    [protoUrl("0.63.1", protoAsset)],
+  );
+  assert.ok(applyOf(fake)?.env.PATH?.startsWith(protoPath));
+});
+
+test("a runner whose PATH holds a proto still downloads the pinned proto, and runs only its own", async () => {
+  const fake = withSetup("proto");
+  fake.setEnv("PATH", "/opt/proto/bin:/usr/bin:/bin");
+  fake.programs.set("proto", () => assert.fail("the runner's proto ran"));
+  fake.programs.set("/opt/proto/bin/proto", () => assert.fail("the runner's proto ran"));
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    setupDownloads(fake).map((each) => each.url),
+    [protoUrl("0.63.1", protoAsset)],
+  );
+  assert.deepEqual(
+    programsRun(fake).filter((program) => program.endsWith("proto")),
+    [proto],
+  );
+});
+
+test("an after dispatch installs no setup, and follows with the runner's PATH", async () => {
+  const fake = runner({ drive: "d1", component: "web", after: "prod" }, () =>
+    ok(
+      printed({
+        answer: "ok",
+        value: {
+          channels: [
+            {
+              answer: "ok",
+              value: { after: "held", reports: [] },
+              channel: { component: "web", name: "prod" },
+            },
+          ],
+        },
+        drive: "d1",
+      }),
+    ),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(setupDownloads(fake), []);
+  assert.ok(!programsRun(fake).some((program) => program.endsWith("proto")));
+  assert.equal(timberRuns(fake)[0]?.env.PATH, "/usr/bin:/bin");
+});
+
+test("a run that installed proto removes its folder, puts nothing on PATH, and gives no setup program an input", async () => {
+  const fake = withSetup("proto");
+  assert.equal(await run(fake), 0);
+  assert.equal(fake.modeOf(root), undefined);
+  assert.deepEqual(
+    [...fake.files.keys()].filter((path) => path.startsWith(root)),
+    [],
+  );
+  assert.deepEqual(
+    fake.actsOf("append").filter((each) => each.path === "/runner/path"),
+    [],
+  );
+  assert.equal(fake.environment().PATH, "/usr/bin:/bin");
+  const setupRuns = fake
+    .actsOf("run")
+    .filter((ran) => (ran.program === "tar" && ran.args[0] === "-xJf") || ran.program === proto);
+  assert.equal(setupRuns.length, 2);
+  for (const each of setupRuns) {
+    assert.deepEqual(
+      Object.keys(each.env).filter((name) => name.startsWith("INPUT_")),
+      [],
+    );
+  }
 });
 
 /** A runner whose step is the action on a push of the ref, and whose timber answers so. */
