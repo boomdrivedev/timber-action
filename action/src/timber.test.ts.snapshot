@@ -26,6 +26,20 @@ exports[`a publish that printed no JSON has no result, and fails naming its exit
 "timber publish printed no answer: it exited 101: thread 'main' panicked at src/main.rs"
 `;
 
+exports[`a setup of [\"proto\", 1] is refused, naming the installation and the value 1`] = `
+{
+  "ok": false,
+  "words": "timber status's setup of staging is neither a name nor a list of names: [\\"proto\\",1]"
+}
+`;
+
+exports[`a setup of {\"proto\": true} is refused, naming the installation and the value 1`] = `
+{
+  "ok": false,
+  "words": "timber status's setup of staging is neither a name nor a list of names: {\\"proto\\":true}"
+}
+`;
+
 exports[`a status answered refused names none, in timber's words 1`] = `
 {
   "ok": false,

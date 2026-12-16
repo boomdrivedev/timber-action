@@ -16,6 +16,11 @@
 // {"answer", "value": {"state": "at", "version", "index"} | {"state":
 // "empty"}} (timber-core's InstallationStatus and HeadAt), and verify's
 // version, naming the revision its tag names (timber-core's Verified).
+// The same installation of status's answer names its setup, `setup`
+// beside `applied_by`, one name or a list of names in their install
+// order, where a timber that reads the installation's binding hands it
+// (an-installation-applied-in-ci-names-its-setup); timber 0.18.0 and
+// 0.19.0 name none.
 
 import { accept, type Checked, refuse } from "./checked.ts";
 import type { Dispatch } from "./dispatch.ts";
@@ -208,16 +213,26 @@ export interface Should {
   readonly version: string;
 }
 
+/** The one installation of the environment's name in status's answer, as read once. */
+export interface Installation {
+  /** The installation as a person names it: its environment, and its component where the dispatch names one. */
+  readonly wanted: string;
+  /** The version it should run, or why status names none. */
+  readonly should: Checked<Should>;
+  /** Its setup's names in their install order, none where it names no setup; or the refusal of a setup of another form. */
+  readonly setup: Checked<readonly string[]>;
+}
+
 /**
- * The version that the one installation of the environment's name, of the
- * component where one is named, should run, read from status's answer; or
- * why status names none.
+ * The one installation of the environment's name, of the component where
+ * one is named, in status's answer, with the version it should run and
+ * its setup each read from it; or why status names no one installation.
  */
-export function readShould(
+export function readInstallation(
   ran: Ran,
   environment: string,
   component: string | undefined,
-): Checked<Should> {
+): Checked<Installation> {
   const answer = answered(ran);
   if (answer === undefined) return refuse(noAnswer("status", ran));
   if (kindOf(answer) !== "ok") return refuse(`timber status answered ${reasonWords(answer)}`);
@@ -243,6 +258,29 @@ export function readShould(
     );
   }
   const [installation] = named as [Json];
+  return accept({
+    wanted,
+    should: shouldOf(installation, wanted),
+    setup: setupOf(installation, wanted),
+  });
+}
+
+/**
+ * The version that the one installation of the environment's name, of the
+ * component where one is named, should run, read from status's answer; or
+ * why status names none.
+ */
+export function readShould(
+  ran: Ran,
+  environment: string,
+  component: string | undefined,
+): Checked<Should> {
+  const found = readInstallation(ran, environment, component);
+  return found.ok ? found.value.should : found;
+}
+
+/** The version that status's installation should run; or why it names none. */
+function shouldOf(installation: Json, wanted: string): Checked<Should> {
   const should = installation.should;
   if (kindOf(should) !== "ok") {
     return refuse(
@@ -263,6 +301,24 @@ export function readShould(
     return refuse(`timber status names no version that ${wanted} should run`);
   }
   return accept({ component: installation.component, version: head.version });
+}
+
+/**
+ * The names of status's installation's setup, in their install order:
+ * a string as one name, an array of strings as its names, each name once
+ * at its first place, and a setup left out, null or [] as none. Any other
+ * value is refused, naming the installation and the value.
+ */
+function setupOf(installation: Json, wanted: string): Checked<readonly string[]> {
+  const setup = installation.setup;
+  if (setup === undefined || setup === null) return accept([]);
+  if (typeof setup === "string") return accept([setup]);
+  if (Array.isArray(setup) && setup.every((each) => typeof each === "string")) {
+    return accept([...new Set(setup)]);
+  }
+  return refuse(
+    `timber status's setup of ${wanted} is neither a name nor a list of names: ${JSON.stringify(setup)}`,
+  );
 }
 
 const commit = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
