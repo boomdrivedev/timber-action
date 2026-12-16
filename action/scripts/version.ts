@@ -1,14 +1,15 @@
-// The release's logic, each part a value in and a value out: the newest
-// previous release, the timber release a release names, the next version,
-// the files a release commit writes, and whether a published release moves
-// its major tag (action-release). A release names one timber release and
-// the SHA-256 of each of its Linux assets, in a release commit off main
-// (a-release-tags-a-release-commit-off-main).
+// The rules of the action's release scripts, each a value in and a value
+// out: the newest release tag, whether a published release moves its major
+// tag, and the pin and what the gate finds wrong with it (action-release). action/release.json is the actions'
+// pin of timber: one timber release and the SHA-256 of each of its Linux
+// assets, on main and at each commit that main lands. It is never the
+// action's version: timber's publish names each version and tags it on the
+// commit that main landed (a-versions-tag-names-the-commit-that-main-landed).
 
-import { parse } from "yaml";
 import { accept, type Checked, refuse } from "../src/checked.ts";
 import { sha256 } from "../src/install.ts";
 import { type Asset, assets } from "../src/machine.ts";
+import { readRelease } from "../src/release.ts";
 import type { Fetched } from "../src/system.ts";
 
 const semver = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
@@ -61,7 +62,7 @@ export function majorMove(tag: string, published: readonly string[]): Checked<Ma
   return accept({ major: majorTag, move: false, newest });
 }
 
-/** The timber version a release names, refused where it is not `<major>.<minor>.<patch>`. */
+/** The timber version the pin names, refused where it is not `<major>.<minor>.<patch>`. */
 export function timberVersion(version: string): Checked<string> {
   if (!semver.test(version)) {
     return refuse(`the timber version is not <major>.<minor>.<patch>: ${JSON.stringify(version)}`);
@@ -69,7 +70,7 @@ export function timberVersion(version: string): Checked<string> {
   return accept(version);
 }
 
-/** The Linux assets of a timber release, in the order a release file names them. */
+/** The Linux assets of a timber release, in the order the release file names them. */
 export const linuxAssets: readonly Asset[] = [assets.X64, assets.ARM64];
 
 /** Each Linux asset's SHA-256, refused naming each asset the timber release lacks. */
@@ -95,58 +96,7 @@ export function digestsOf(
   return accept(digests);
 }
 
-/** Each input of an action.yml, and whether a caller must give it. */
-export type Inputs = Readonly<Record<string, { readonly required: boolean }>>;
-
-export function inputsOf(actionYml: string): Inputs {
-  const metadata = parse(actionYml) as { inputs?: Record<string, { required?: unknown } | null> };
-  const inputs: Record<string, { required: boolean }> = {};
-  for (const [name, input] of Object.entries(metadata.inputs ?? {})) {
-    inputs[name] = { required: input?.required === true || input?.required === "true" };
-  }
-  return inputs;
-}
-
-/** The previous release: its version, the timber release it names, and its inputs. */
-export interface Previous {
-  readonly version: string;
-  readonly timber: string;
-  readonly inputs: Inputs;
-}
-
-/** What breaks a caller's `with:`: an input removed, made required, or added required. */
-export function breaks(previous: Inputs, current: Inputs): string[] {
-  const broken: string[] = [];
-  for (const [name, before] of Object.entries(previous)) {
-    const now = current[name];
-    if (now === undefined) broken.push(`the input ${name} is removed`);
-    else if (now.required && !before.required) broken.push(`the input ${name} is made required`);
-  }
-  for (const [name, input] of Object.entries(current)) {
-    if (previous[name] === undefined && input.required)
-      broken.push(`the required input ${name} is added`);
-  }
-  return broken;
-}
-
-/**
- * The next version: 1.0.0 first; the major where a caller's `with:` would
- * break; else the minor where the release names another timber; else the
- * patch.
- */
-export function nextVersion(
-  previous: Previous | undefined,
-  timber: string,
-  inputs: Inputs,
-): string {
-  if (previous === undefined) return "1.0.0";
-  const [major, minor, patch] = triple(previous.version);
-  if (breaks(previous.inputs, inputs).length > 0) return `${major + 1}.0.0`;
-  if (previous.timber !== timber) return `${major}.${minor + 1}.0`;
-  return `${major}.${minor}.${patch + 1}`;
-}
-
-/** The release file a release commit writes. */
+/** The release file that the pin's move writes. */
 export function renderRelease(timber: string, digests: Readonly<Record<Asset, string>>): string {
   const lines = linuxAssets.map(
     (asset) => `    ${JSON.stringify(asset)}: ${JSON.stringify(digests[asset])}`,
@@ -154,9 +104,43 @@ export function renderRelease(timber: string, digests: Readonly<Record<Asset, st
   return `{\n  "timber": ${JSON.stringify(timber)},\n  "assets": {\n${lines.join(",\n")}\n  }\n}\n`;
 }
 
-/** package.json with the action's version written in. */
-export function withVersion(packageJson: string, version: string): string {
-  const manifest = JSON.parse(packageJson) as Record<string, unknown>;
-  manifest.version = version;
-  return `${JSON.stringify(manifest, null, 2)}\n`;
+/**
+ * What the gate finds wrong with the pin (action-release): one finding per
+ * fault, each naming its file. `release` is the text of
+ * action/release.json, undefined where the tree holds none, and `manifest`
+ * the text of action/package.json. The release file must be one that
+ * `readRelease` accepts, with a SHA-256 for each Linux asset and no other
+ * asset; the manifest must be a JSON object that names no `version`
+ * (no-file-of-a-tree-carries-a-version).
+ */
+export function pinFindings(release: string | undefined, manifest: string): string[] {
+  const findings: string[] = [];
+  const read = readRelease(release);
+  if (!read.ok) findings.push(`action/release.json: ${read.words}`);
+  else {
+    for (const asset of linuxAssets) {
+      if (read.value.assets[asset] === undefined) {
+        findings.push(`action/release.json: names no digest of ${asset}`);
+      }
+    }
+    for (const name of Object.keys(read.value.assets)) {
+      if (!(linuxAssets as readonly string[]).includes(name)) {
+        findings.push(`action/release.json: names ${name}, which is no Linux asset of timber`);
+      }
+    }
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(manifest);
+  } catch {
+    parsed = undefined;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    findings.push("action/package.json: is not a JSON object");
+  } else if ("version" in parsed) {
+    findings.push(
+      `action/package.json: names the version ${JSON.stringify((parsed as Record<string, unknown>).version)}, and no file of the tree carries the action's version`,
+    );
+  }
+  return findings;
 }

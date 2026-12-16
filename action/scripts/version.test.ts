@@ -1,81 +1,19 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import {
   digestsOf,
-  type Inputs,
-  inputsOf,
   majorMove,
   newestTag,
-  nextVersion,
+  pinFindings,
   renderRelease,
   timberVersion,
-  withVersion,
 } from "./version.ts";
 
 const bytes = (text: string) => ({ ok: true as const, bytes: new TextEncoder().encode(text) });
-const optional = { required: false };
-const required = { required: true };
-const before: Inputs = { registry: required, signer: optional, token: optional };
 
-// The next-version rule, one case for each kind of release.
-const cases: {
-  case: string;
-  previous: { version: string; timber: string; inputs: Inputs } | undefined;
-  timber: string;
-  inputs: Inputs;
-  next: string;
-}[] = [
-  {
-    case: "the first release",
-    previous: undefined,
-    timber: "0.18.0",
-    inputs: before,
-    next: "1.0.0",
-  },
-  {
-    case: "an input removed",
-    previous: { version: "1.3.0", timber: "0.18.0", inputs: before },
-    timber: "0.18.0",
-    inputs: { registry: required, token: optional },
-    next: "2.0.0",
-  },
-  {
-    case: "an input made required",
-    previous: { version: "1.3.0", timber: "0.18.0", inputs: before },
-    timber: "0.18.0",
-    inputs: { ...before, signer: required },
-    next: "2.0.0",
-  },
-  {
-    case: "a required input added",
-    previous: { version: "1.3.0", timber: "0.18.0", inputs: before },
-    timber: "0.18.0",
-    inputs: { ...before, cloud: required },
-    next: "2.0.0",
-  },
-  {
-    case: "another timber release",
-    previous: { version: "1.2.3", timber: "0.13.0", inputs: before },
-    timber: "0.14.0",
-    inputs: before,
-    next: "1.3.0",
-  },
-  {
-    case: "an optional input added",
-    previous: { version: "1.3.0", timber: "0.14.0", inputs: before },
-    timber: "0.14.0",
-    inputs: { ...before, cloud: optional },
-    next: "1.3.1",
-  },
-];
-
-test("the next version, case by case", () => {
-  for (const each of cases) {
-    assert.equal(nextVersion(each.previous, each.timber, each.inputs), each.next, each.case);
-  }
-});
-
-test("the newest previous release is the newest tag v<x.y.z>", () => {
+test("the newest release is the newest tag v<x.y.z>", () => {
   assert.equal(
     newestTag(["v1.2.3", "v1.10.0", "v1.9.9", "v2", "v3.0.0-rc.1", "other", ""]),
     "v1.10.0",
@@ -133,21 +71,7 @@ test("a timber release with both Linux assets gives each digest", () => {
   );
 });
 
-test("an action.yml's inputs, and which a caller must give", () => {
-  const yml = [
-    "name: Timber Apply",
-    "inputs:",
-    "  registry:",
-    "    required: true",
-    "  signer:",
-    "    default: main",
-    "  token:",
-    "    required: false",
-  ].join("\n");
-  assert.deepEqual(inputsOf(yml), { registry: required, signer: optional, token: optional });
-});
-
-test("the release commit's release file and package.json", (t) => {
+test("the pin's release file", (t) => {
   t.assert.snapshot(
     renderRelease("0.18.0", {
       "timber-x86_64-linux.tar.gz": "a".repeat(64),
@@ -155,8 +79,56 @@ test("the release commit's release file and package.json", (t) => {
     }),
     { serializers: [(text: unknown) => String(text)] },
   );
-  assert.equal(
-    withVersion('{\n  "name": "timber-action",\n  "version": "0.0.0"\n}\n', "1.3.0"),
-    '{\n  "name": "timber-action",\n  "version": "1.3.0"\n}\n',
+});
+
+const action = join(import.meta.dirname, "..");
+const mainRelease = readFileSync(join(action, "release.json"), "utf8");
+const mainManifest = readFileSync(join(action, "package.json"), "utf8");
+const x64 = "timber-x86_64-linux.tar.gz";
+const arm64 = "timber-aarch64-linux.tar.gz";
+const pin = (assets: Record<string, string>, timber = "0.18.0") =>
+  JSON.stringify({ timber, assets });
+
+// The gate's rule over the pin and the manifest, one case for each fault.
+const pins: { case: string; release: string | undefined; manifest: string }[] = [
+  { case: "main's two files", release: mainRelease, manifest: mainManifest },
+  { case: "a release file that is missing", release: undefined, manifest: mainManifest },
+  { case: "a release file that is not JSON", release: "{", manifest: mainManifest },
+  {
+    case: "a timber v0.18.0",
+    release: pin({ [x64]: "a".repeat(64), [arm64]: "b".repeat(64) }, "v0.18.0"),
+    manifest: mainManifest,
+  },
+  { case: "a timber 0.0.0 with no digest", release: pin({}, "0.0.0"), manifest: mainManifest },
+  {
+    case: `no digest of ${arm64}`,
+    release: pin({ [x64]: "a".repeat(64) }),
+    manifest: mainManifest,
+  },
+  {
+    case: "a third asset",
+    release: pin({
+      [x64]: "a".repeat(64),
+      [arm64]: "b".repeat(64),
+      "timber-x86_64-darwin.tar.gz": "c".repeat(64),
+    }),
+    manifest: mainManifest,
+  },
+  {
+    case: "a digest that is not a SHA-256",
+    release: pin({ [x64]: "a".repeat(64), [arm64]: "ABC" }),
+    manifest: mainManifest,
+  },
+  {
+    case: 'a manifest that names "version": "1.1.0"',
+    release: mainRelease,
+    manifest: JSON.stringify({ ...JSON.parse(mainManifest), version: "1.1.0" }),
+  },
+];
+
+test("what the gate finds wrong with the pin, case by case", (t) => {
+  assert.deepEqual(pinFindings(mainRelease, mainManifest), [], "main's two files");
+  t.assert.snapshot(
+    Object.fromEntries(pins.map((each) => [each.case, pinFindings(each.release, each.manifest)])),
   );
 });

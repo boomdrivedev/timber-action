@@ -1,11 +1,13 @@
 $schema: 'https://moonrepo.dev/schemas/project.json'
 
 # The action: the TypeScript that `runs.using: node24` runs as it is
-# tagged, with no build and no runtime dependency, and the release script.
-# Its dev dependencies, TypeScript, Node's types and the release script's
-# YAML reader, are package.json's, locked by package-lock.json and
-# installed by the install task, which each task that reads them depends
-# on. One task per check, each with the inputs it reads and nothing else.
+# tagged, with no build and no runtime dependency, and the scripts that
+# move the pin, check it and move the major tag. Its dev dependencies,
+# TypeScript, Node's types and the YAML reader of the metadata test, are
+# package.json's, locked by package-lock.json and installed by the install
+# task, which each task that reads them depends on. The release task, the
+# gate's check of the pin, reads none of them. One task per check, each
+# with the inputs it reads and nothing else.
 language: 'typescript'
 layer: 'application'
 
@@ -40,6 +42,18 @@ tasks:
       - '@group(sources)'
       - '@group(manifest)'
       - 'tsconfig.json'
+      - '@group(pins)'
+    tags: [check-fast, check-static]
+  # The pin: action/release.json names one timber release with the SHA-256
+  # of both Linux assets and not 0.0.0, and package.json names no version
+  # (action-release). It imports nothing from node_modules, so it depends
+  # on no install.
+  release:
+    command: 'node scripts/check-release.ts'
+    inputs:
+      - 'release.json'
+      - 'package.json'
+      - '@group(sources)'
       - '@group(pins)'
     tags: [check-fast, check-static]
   # The unit tests, which start no process: every `*.test.ts` but the seam

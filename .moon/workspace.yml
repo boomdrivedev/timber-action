@@ -13,8 +13,9 @@
 #   root          format (treefmt), lint (statix), lint-actions
 #                 (actionlint), lint-shellcheck (shellcheck), licenses
 #                 (check-licenses.sh) and licenses-cases, its cases
-#   action        lint (Biome), typecheck (tsc), test (the unit tests)
-#                 and test-seam (the seam suite), and install (npm ci),
+#   action        lint (Biome), typecheck (tsc), release (the pin of
+#                 timber, check-release.ts), test (the unit tests) and
+#                 test-seam (the seam suite), and install (npm ci),
 #                 untagged, which typecheck and the tests depend on
 # A task whose inputs are identical to a run that passed on this host, in
 # any worktree, replays from .moon/cache/outputs (a link into the git

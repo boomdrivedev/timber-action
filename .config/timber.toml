@@ -1,0 +1,27 @@
+# timber's policy for timber-action, read by timber at a landed revision:
+# the action as one component with no outputs, and the workflow that
+# publishes each landing (action-release). No file of the tree carries the
+# action's version: timber's publish names each, under cliff.toml, and
+# tags the commit that main landed (`no-file-of-a-tree-carries-a-version`,
+# `a-versions-tag-names-the-commit-that-main-landed`).
+
+# timber-action: its paths are what a caller's run reads, each action's
+# metadata and action/**, which holds the code, the pin of timber and the
+# manifest whose `type: module` Node reads. `*/action.yml` holds each
+# action beside the root's. So each landing that changes what a caller
+# runs makes a version, and a landing of the README, the specs or the
+# workflows makes none. The action is its tree at a tag, with no build, so
+# the component has no outputs and the policy names no acceptance. The
+# prefix `v` carries on from v1.0.0.
+[[component]]
+name = "timber-action"
+outputs = []
+paths = ["action.yml", "*/action.yml", "action/**"]
+prefix = "v"
+
+# main's publish job, the workflow identity of
+# .github/workflows/publish.yml on main, which publishes each landing: the
+# provenance of each version and its promotions.
+[signers.main]
+workflow = "https://github.com/boomdrivedev/timber-action/.github/workflows/publish.yml@refs/heads/main"
+kinds = ["provenance", "promotion"]

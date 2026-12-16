@@ -39,6 +39,16 @@ exports[`a release file that is wrong is refused, naming what is wrong 4`] = `
 
 exports[`a release file that is wrong is refused, naming what is wrong 5`] = `
 {
+  "text": "{\\"timber\\":\\"0.0.0\\",\\"assets\\":{}}",
+  "read": {
+    "ok": false,
+    "words": "this tree of the action names no timber release (0.0.0): use a release tag of the action, such as boomdrivedev/timber-action@v1"
+  }
+}
+`;
+
+exports[`a release file that is wrong is refused, naming what is wrong 6`] = `
+{
   "text": "{\\"timber\\":\\"0.18.0\\",\\"assets\\":[]}",
   "read": {
     "ok": false,
@@ -47,19 +57,12 @@ exports[`a release file that is wrong is refused, naming what is wrong 5`] = `
 }
 `;
 
-exports[`a release file that is wrong is refused, naming what is wrong 6`] = `
+exports[`a release file that is wrong is refused, naming what is wrong 7`] = `
 {
   "text": "{\\"timber\\":\\"0.18.0\\",\\"assets\\":{\\"timber-x86_64-linux.tar.gz\\":\\"ABC\\"}}",
   "read": {
     "ok": false,
     "words": "the release file's digest of timber-x86_64-linux.tar.gz is not a SHA-256: \\"ABC\\""
   }
-}
-`;
-
-exports[`main's release file names no timber release, and is refused 1`] = `
-{
-  "ok": false,
-  "words": "this tree of the action names no timber release (0.0.0): use a release tag of the action, such as boomdrivedev/timber-action@v1"
 }
 `;
