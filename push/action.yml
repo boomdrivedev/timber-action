@@ -1,0 +1,32 @@
+name: Timber Push
+description: Push the cache entries that a checks job's run left in its checkout, with the job's own token.
+
+# The repository's own step after sluice's action, in sluice's checks
+# job: it pushes what the run in sluice's checkout left, by `timber push
+# --left`, and asks for no identity token, no drive and no event.
+inputs:
+  checkout:
+    description: The folder that sluice's action checked out and ran the checks in, as an absolute path, such as the output checkout of sluice's action.
+    required: true
+  registry:
+    description: The registry timber's store is in, as <host>/<root>, such as ghcr.io/acme/timber.
+    required: true
+  registry-username:
+    description: The username the push logs in to the registry with.
+    required: false
+    default: ${{ github.actor }}
+  registry-password:
+    description: The password the push logs in to the registry with, which may write the repository's cache entries.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  answer:
+    description: The kind of timber's answer, ok, refused, unreadable or absent, the worse of its answer and its exit.
+  result:
+    description: timber's JSON answer, as timber printed it.
+
+runs:
+  using: node24
+  main: ../action/src/cache-main.ts
+  post: ../action/src/post.ts
