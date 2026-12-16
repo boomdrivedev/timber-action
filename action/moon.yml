@@ -55,7 +55,6 @@ tasks:
       - '/action.yml'
       - 'release.json'
       - 'setups.json'
-      - 'shell.json'
       - '@group(manifest)'
       - '@group(pins)'
     tags: [check-fast]
