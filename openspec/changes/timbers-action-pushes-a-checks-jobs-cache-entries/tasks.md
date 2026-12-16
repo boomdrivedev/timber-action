@@ -41,7 +41,7 @@
 
 ## 4. The listing and the README
 
-- [ ] 4.1 In `README.md`, after main's publish job, add the section of design decision 10 (`marketplace-action`, "The README shows a checks job's push"):
+- [x] 4.1 In `README.md`, after main's publish job, add the section of design decision 10 (`marketplace-action`, "The README shows a checks job's push"):
   - the checks job that `sluice init actions` writes, with the push between its two `# sluice:` lines, as design decision 10 shows it;
   - why the job grants `packages: write`, and that the push needs no `id-token: write`;
   - that the push runs `moon` from the job's `PATH`, which the pool's setup gives it, and pushes only what the checkout's run left;
