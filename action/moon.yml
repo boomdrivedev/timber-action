@@ -1,11 +1,12 @@
 $schema: 'https://moonrepo.dev/schemas/project.json'
 
 # The action: the TypeScript that `runs.using: node24` runs as it is
-# tagged, with no build and no runtime dependency, and the release script.
-# Its dev dependencies, TypeScript, Node's types and the release script's
-# YAML reader, are package.json's, locked by package-lock.json and
-# installed by the install task, which each task that reads them depends
-# on. One task per check, each with the inputs it reads and nothing else.
+# tagged, with no build and no runtime dependency, and the scripts that
+# move the pin and the major tag. Its dev dependencies, TypeScript, Node's
+# types and the YAML reader of the metadata test, are package.json's,
+# locked by package-lock.json and installed by the install task, which
+# each task that reads them depends on. One task per check, each with the
+# inputs it reads and nothing else.
 language: 'typescript'
 layer: 'application'
 

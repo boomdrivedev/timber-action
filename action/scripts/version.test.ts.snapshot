@@ -50,7 +50,7 @@ exports[`the major tag's move on a publish, case by case 1`] = `
 }
 `;
 
-exports[`the release commit's release file and package.json 1`] = `
+exports[`the pin's release file 1`] = `
 {
   "timber": "0.18.0",
   "assets": {
