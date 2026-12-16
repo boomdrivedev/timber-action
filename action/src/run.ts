@@ -3,15 +3,20 @@
 // credentials, timber's bindings and the registry's login, then timber's
 // one command for a dispatch, or a push's publish and the follow of each
 // version it named, their answers as the step's outputs, and the folder
-// removed whatever the answer. An environment's apply runs at the
-// revision of the version its installation should run, which status and
-// verify name, and at the run's commit where they name none (apply-run),
-// in the repository's devenv shell where that checkout holds devenv.nix
-// (repository-shell).
+// removed whatever the answer. An environment's dispatch runs in this
+// order: timber status, where the installation is found and its setup's
+// names checked, each name the action does not know refused; timber
+// verify, where status names the version the installation should run;
+// the checkout of the revision verify names (apply-run); each setup the
+// installation names installed, proto from its pinned release and then
+// the checkout's .prototools pins (installation-setup); and timber's
+// apply, with the setup's variables, or the runner's where the
+// installation names no setup or status names no one installation. The
+// apply runs at the run's commit where the reads name no revision.
 
 import { join } from "node:path";
 import { renderBindings } from "./bindings.ts";
-import { accept, type Checked } from "./checked.ts";
+import { accept, type Checked, refuse } from "./checked.ts";
 import { checkOut, checkOutRevision, readRepository } from "./checkout.ts";
 import { askMasks, readCredentials, writeCredentials } from "./credentials.ts";
 import type { Dispatch } from "./dispatch.ts";
@@ -20,21 +25,22 @@ import { type Event, readEvent } from "./event.ts";
 import { makeRunFolder, type RunFolder } from "./folder.ts";
 import { inputVariable, readInputs } from "./inputs.ts";
 import { digestOf, install } from "./install.ts";
-import { assetFor } from "./machine.ts";
+import { type Asset, assetFor } from "./machine.ts";
 import { readRelease, releaseFile } from "./release.ts";
-import { devenvFile, enterShell, findDevenv, nixSystemOf } from "./shell.ts";
-import { type NixSystem, readShellPins, type ShellPins, shellPinsFile } from "./shell-pins.ts";
+import { checkSetups, installPins, installProto, type Setup, setupVariables } from "./setup.ts";
+import { readSetupPins, type SetupPins, setupPinsFile } from "./setup-pins.ts";
 import type { Ran, System } from "./system.ts";
 import {
   followArgs,
+  type Installation,
   type Kind,
   publishArgs,
   publishedJson,
   readApply,
   readFollow,
+  readInstallation,
   readPublish,
   readRevision,
-  readShould,
   readVersionFollow,
   statusArgs,
   timberArgs,
@@ -67,7 +73,7 @@ export async function run(system: System): Promise<number> {
   if (!credentials.ok) return fail(credentials.words);
   const release = readRelease(await system.readText(releaseFile));
   if (!release.ok) return fail(release.words);
-  const pins = readShellPins(await system.readText(shellPinsFile));
+  const pins = readSetupPins(await system.readText(setupPinsFile));
   if (!pins.ok) return fail(pins.words);
   const asset = assetFor(env.RUNNER_OS, env.RUNNER_ARCH);
   if (!asset.ok) return fail(asset.words);
@@ -112,7 +118,7 @@ export async function run(system: System): Promise<number> {
     const timberRun: TimberRun = async (args, how = {}) => {
       system.print(`timber ${args.join(" ")}`);
       const ran = await system.run(timber.value, args, {
-        env: timberEnv(how.shell ?? env, run),
+        env: timberEnv(how.env ?? env, run),
         cwd: run.checkout,
       });
       if (ran.stdout !== "" && how.read !== true) system.print(ran.stdout.replace(/\n$/, ""));
@@ -129,7 +135,7 @@ export async function run(system: System): Promise<number> {
               folder: run,
               sha: repository.value.sha,
               pins: pins.value,
-              nixSystem: nixSystemOf(asset.value),
+              asset: asset.value,
             },
             timberRun,
           )
@@ -148,27 +154,27 @@ export async function run(system: System): Promise<number> {
 /**
  * Runs timber once with the arguments, printing its command line, its
  * standard error and, for any command but a read, its answer. timber runs
- * with the repository's shell's variables where they are given, else the
- * runner's, its folders the run's over either.
+ * with the setup's variables where they are given, else the runner's, its
+ * folders the run's over either.
  */
 type TimberRun = (
   args: string[],
-  how?: { readonly read?: boolean; readonly shell?: Readonly<Record<string, string>> },
+  how?: { readonly read?: boolean; readonly env?: Readonly<Record<string, string>> },
 ) => Promise<Ran>;
 
-/** Where an environment's apply runs: the run's folder and commit, and the shell's pins for the runner's machine. */
+/** Where an environment's apply runs: the run's folder and commit, the setups' pins and the runner's machine. */
 interface ApplyAt {
   readonly folder: RunFolder;
   readonly sha: string;
-  readonly pins: ShellPins;
-  readonly nixSystem: NixSystem;
+  readonly pins: SetupPins;
+  readonly asset: Asset;
 }
 
 /**
  * Runs a dispatch's one command and sets its outputs; answers the step's
  * failures. An environment's apply runs in the checkout at the revision
- * that the reads name, or at the run's commit where they name none, and
- * in the repository's shell where that checkout holds devenv.nix.
+ * that the reads name, or at the run's commit where they name none, with
+ * the variables of the setup its installation names.
  */
 async function runDispatch(
   system: System,
@@ -177,10 +183,23 @@ async function runDispatch(
   at: ApplyAt,
   timberRun: TimberRun,
 ): Promise<string[]> {
-  let shell: Readonly<Record<string, string>> | undefined;
+  let variables: Readonly<Record<string, string>> | undefined;
   if (dispatch.target.kind === "environment") {
     const environment = dispatch.target.environment;
-    const revision = await readVersionRevision(dispatch, environment, timberRun);
+    const found = readInstallation(
+      await timberRun(statusArgs(dispatch), { read: true }),
+      environment,
+      dispatch.component,
+    );
+    let setups: readonly Setup[] = [];
+    if (found.ok) {
+      const { setup, wanted } = found.value;
+      if (!setup.ok) return [setup.words];
+      const checked = checkSetups(wanted, setup.value);
+      if (!checked.ok) return [checked.words];
+      setups = checked.value;
+    }
+    const revision = await readVersionRevision(found, timberRun);
     if (revision.ok) {
       const checkedOut = await checkOutRevision(
         system,
@@ -196,11 +215,22 @@ async function runDispatch(
         `timber-action applies ${environment} at the run's commit ${at.sha}: ${revision.words}`,
       );
     }
-    const entered = await repositoryShell(system, at);
-    if (!entered.ok) return [entered.words];
-    shell = entered.value;
+    if (!found.ok) {
+      system.print(`timber-action installs no setup for ${environment}: ${found.words}`);
+    } else if (setups.length === 0) {
+      system.print(
+        `timber-action installs no setup: timber status says ${found.value.wanted} names no setup`,
+      );
+    } else {
+      system.print(
+        `timber-action installs the setup ${setups.join(", ")} for ${found.value.wanted}`,
+      );
+      const installed = await installSetups(system, setups, at);
+      if (!installed.ok) return [installed.words];
+      variables = installed.value;
+    }
   }
-  const ran = await timberRun(timberArgs(dispatch), { shell });
+  const ran = await timberRun(timberArgs(dispatch), { env: variables });
   const target = dispatch.target;
   const outcome =
     target.kind === "environment"
@@ -211,6 +241,30 @@ async function runDispatch(
   }
   await system.appendFile(output, fileCommand("result", outcome.result));
   return outcome.failed === undefined ? [] : [outcome.failed];
+}
+
+/**
+ * Installs each setup in its order into the run's folder, proto and then
+ * the checkout's pins, and answers the variables timber's apply runs with.
+ */
+async function installSetups(
+  system: System,
+  setups: readonly Setup[],
+  at: ApplyAt,
+): Promise<Checked<Readonly<Record<string, string>>>> {
+  const variables = setupVariables(system.environment(), at.folder.root);
+  for (const setup of setups) {
+    switch (setup) {
+      case "proto": {
+        const proto = await installProto(system, at.pins, at.asset, at.folder.root);
+        if (!proto.ok) return proto;
+        const pinned = await installPins(system, proto.value, at.folder.checkout, variables);
+        if (!pinned.ok) return refuse(pinned.words);
+        break;
+      }
+    }
+  }
+  return accept(variables);
 }
 
 /**
@@ -253,47 +307,19 @@ interface VersionRevision {
 }
 
 /**
- * Reads, by status and then verify, the revision of the version that the
- * environment's installation should run; or why the reads name none.
- * Neither read moves a channel or signs, and neither fails the step.
+ * Reads, by verify, the revision of the version that status's
+ * installation should run; or why the reads name none. Neither read moves
+ * a channel or signs, and neither fails the step.
  */
 async function readVersionRevision(
-  dispatch: Dispatch,
-  environment: string,
+  found: Checked<Installation>,
   timberRun: TimberRun,
 ): Promise<Checked<VersionRevision>> {
-  const should = readShould(
-    await timberRun(statusArgs(dispatch), { read: true }),
-    environment,
-    dispatch.component,
-  );
-  if (!should.ok) return should;
+  if (!found.ok) return refuse(found.words);
+  const should = found.value.should;
+  if (!should.ok) return refuse(should.words);
   const { component, version } = should.value;
   const revision = readRevision(await timberRun(verifyArgs(version, component), { read: true }));
   if (!revision.ok) return revision;
   return accept({ component, version, revision: revision.value });
-}
-
-/**
- * The variables of the repository's devenv shell, entered in the checkout
- * where it holds devenv.nix at its root; none where it holds none, and
- * timber then runs with the runner's.
- */
-async function repositoryShell(
-  system: System,
-  at: ApplyAt,
-): Promise<Checked<Readonly<Record<string, string>> | undefined>> {
-  const checkout = at.folder.checkout;
-  if ((await system.readText(join(checkout, devenvFile))) === undefined) {
-    system.print(
-      `timber-action applies with the runner's variables: the checkout holds no ${devenvFile}`,
-    );
-    return accept(undefined);
-  }
-  system.print(
-    `timber-action applies in the repository's devenv shell: the checkout holds ${devenvFile}`,
-  );
-  const devenv = await findDevenv(system, at.pins, at.nixSystem, at.folder.root);
-  if (!devenv.ok) return devenv;
-  return enterShell(system, devenv.value, checkout, at.folder.root);
 }

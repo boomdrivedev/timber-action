@@ -9,6 +9,7 @@ import {
   publishedJson,
   readApply,
   readFollow,
+  readInstallation,
   readPublish,
   readRevision,
   readShould,
@@ -444,6 +445,70 @@ test("a status whose installation should run nothing, its channel empty, names n
 test("a status that cannot say what the installation should run names none, in timber's words", (t) => {
   const stdout = statusOf([installation("staging", "control-plane", absent)]);
   t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined));
+});
+
+// The installation's setup, `setup` beside `applied_by`, in the forms a
+// timber that reads the installation's binding hands it.
+const withSetup = (setup: unknown, should: unknown = at("1.2.0")) =>
+  statusOf([{ ...installation("staging", "control-plane", should), setup }]);
+const setupOf = (stdout: string) => {
+  const found = readInstallation({ code: 0, stdout, stderr: "" }, "staging", undefined);
+  assert.equal(found.ok, true);
+  return found.ok ? found.value.setup : undefined;
+};
+
+test("an installation whose status leaves setup out names no setup, as timber 0.19.0 answers", () => {
+  const stdout = statusOf([installation("staging", "control-plane", at("1.2.0"))]);
+  const found = readInstallation({ code: 0, stdout, stderr: "" }, "staging", undefined);
+  assert.deepEqual(found, {
+    ok: true,
+    value: {
+      wanted: "staging",
+      should: { ok: true, value: { component: "control-plane", version: "1.2.0" } },
+      setup: { ok: true, value: [] },
+    },
+  });
+});
+
+test("a setup of null names no setup", () => {
+  assert.deepEqual(setupOf(withSetup(null)), { ok: true, value: [] });
+});
+
+test("a setup of [] names no setup", () => {
+  assert.deepEqual(setupOf(withSetup([])), { ok: true, value: [] });
+});
+
+test('a setup of "proto" names proto', () => {
+  assert.deepEqual(setupOf(withSetup("proto")), { ok: true, value: ["proto"] });
+});
+
+test('a setup of ["proto"] names proto, as "proto" does', () => {
+  assert.deepEqual(setupOf(withSetup(["proto"])), { ok: true, value: ["proto"] });
+});
+
+test('a setup of ["proto", "proto"] names proto once, at its first place', () => {
+  assert.deepEqual(setupOf(withSetup(["proto", "proto"])), { ok: true, value: ["proto"] });
+});
+
+test('a setup of {"proto": true} is refused, naming the installation and the value', (t) => {
+  const setup = setupOf(withSetup({ proto: true }));
+  assert.equal(setup?.ok, false);
+  t.assert.snapshot(setup);
+});
+
+test('a setup of ["proto", 1] is refused, naming the installation and the value', (t) => {
+  const setup = setupOf(withSetup(["proto", 1]));
+  assert.equal(setup?.ok, false);
+  t.assert.snapshot(setup);
+});
+
+test("an installation whose channel is empty still names its setup", () => {
+  const stdout = withSetup("proto", { answer: "ok", value: { state: "empty" } });
+  const found = readInstallation({ code: 0, stdout, stderr: "" }, "staging", undefined);
+  assert.equal(found.ok, true);
+  if (!found.ok) return;
+  assert.equal(found.value.should.ok, false);
+  assert.deepEqual(found.value.setup, { ok: true, value: ["proto"] });
 });
 
 test("verify names the revision of the version's tag, of 40 or 64 digits", () => {

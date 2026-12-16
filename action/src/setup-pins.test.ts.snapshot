@@ -1,0 +1,68 @@
+exports[`setups' pins that are wrong are refused, naming the file and the key 1`] = `
+{
+  "read": {
+    "ok": false,
+    "words": "the action's tree holds no setups' pins, action/setups.json"
+  }
+}
+`;
+
+exports[`setups' pins that are wrong are refused, naming the file and the key 2`] = `
+{
+  "text": "{",
+  "read": {
+    "ok": false,
+    "words": "action/setups.json is not JSON: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  }
+}
+`;
+
+exports[`setups' pins that are wrong are refused, naming the file and the key 3`] = `
+{
+  "text": "[]",
+  "read": {
+    "ok": false,
+    "words": "action/setups.json is not a JSON object"
+  }
+}
+`;
+
+exports[`setups' pins that are wrong are refused, naming the file and the key 4`] = `
+{
+  "text": "{}",
+  "read": {
+    "ok": false,
+    "words": "action/setups.json's proto is not an object: missing"
+  }
+}
+`;
+
+exports[`setups' pins that are wrong are refused, naming the file and the key 5`] = `
+{
+  "text": "{\\"proto\\":{\\"version\\":\\"latest\\",\\"assets\\":{\\"proto_cli-x86_64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\",\\"proto_cli-aarch64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}}}",
+  "read": {
+    "ok": false,
+    "words": "action/setups.json's proto.version is not a version <major>.<minor>.<patch>: \\"latest\\""
+  }
+}
+`;
+
+exports[`setups' pins that are wrong are refused, naming the file and the key 6`] = `
+{
+  "text": "{\\"proto\\":{\\"version\\":\\"0.63.1\\",\\"assets\\":{\\"proto_cli-x86_64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}}}",
+  "read": {
+    "ok": false,
+    "words": "action/setups.json's proto.assets names no SHA-256 of proto's proto_cli-aarch64-unknown-linux-gnu.tar.xz"
+  }
+}
+`;
+
+exports[`setups' pins that are wrong are refused, naming the file and the key 7`] = `
+{
+  "text": "{\\"proto\\":{\\"version\\":\\"0.63.1\\",\\"assets\\":{\\"proto_cli-x86_64-unknown-linux-gnu.tar.xz\\":\\"ABC\\",\\"proto_cli-aarch64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}}}",
+  "read": {
+    "ok": false,
+    "words": "action/setups.json's proto.assets.proto_cli-x86_64-unknown-linux-gnu.tar.xz is not a SHA-256 of 64 lowercase hexadecimal digits: \\"ABC\\""
+  }
+}
+`;

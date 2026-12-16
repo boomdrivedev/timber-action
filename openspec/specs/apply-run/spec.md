@@ -55,25 +55,6 @@ and writable by the runner's user alone.
 - **WHEN** `registry` is `ghcr.io/acme/timber`, and the username and password are left to their defaults
 - **THEN** the run's Docker configuration logs in to `ghcr.io` as the run's actor with the job's token, and names no other registry
 
-### Requirement: timber reads and writes the run's folders alone
-
-Each timber command of the run SHALL run in the checkout, with
-`XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_DATA_HOME` and `DOCKER_CONFIG`
-naming folders of the run's own. No timber or Docker file of the
-runner's home is read or written. Where timber's apply runs in the
-repository's shell, these four SHALL name the run's folders over any
-value that the shell sets.
-
-#### Scenario: A self-hosted runner with its own bindings
-
-- **WHEN** the runner's home holds `~/.config/timber/config.toml` and `~/.docker/config.json`
-- **THEN** timber reads neither, and both are as they were after the run
-
-#### Scenario: A shell that sets XDG_CONFIG_HOME
-
-- **WHEN** the repository's devenv shell sets `XDG_CONFIG_HOME` to a folder of the checkout
-- **THEN** timber's apply sees `XDG_CONFIG_HOME` naming the run's own configuration folder, which holds the run's bindings
-
 ### Requirement: The action applies the dispatched environment once
 
 For a dispatch that names an environment, the action SHALL run
@@ -168,3 +149,22 @@ standard error. It SHALL run no apply and set no output.
 
 - **WHEN** verify names the revision `r9`, and git's checkout of `r9` exits 128
 - **THEN** the step fails naming `r9`, 128 and git's standard error, and no timber apply runs
+
+### Requirement: timber reads and writes only the run's folders
+
+Each timber command of the run SHALL run in the checkout, with
+`XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_DATA_HOME` and `DOCKER_CONFIG`
+naming folders of the run's own. No timber or Docker file of the
+runner's home is read or written. These four SHALL name the run's
+folders over any value that the runner's variables give, with or
+without the installation's setup.
+
+#### Scenario: A self-hosted runner with its own bindings
+
+- **WHEN** the runner's home holds `~/.config/timber/config.toml` and `~/.docker/config.json`
+- **THEN** timber reads neither, and both are as they were after the run
+
+#### Scenario: A runner that sets XDG_CONFIG_HOME
+
+- **WHEN** the runner's variables set `XDG_CONFIG_HOME` to a folder of the runner's user, and the installation names proto
+- **THEN** timber's apply sees `XDG_CONFIG_HOME` naming the run's own configuration folder, which holds the run's bindings
