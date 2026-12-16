@@ -59,7 +59,7 @@ that file's tests of the moon task `action:test` alone.
 
 ## 5. The README and the claims
 
-- [ ] 5.1 In `README.md`, make these changes:
+- [x] 5.1 In `README.md`, make these changes:
   - In the opening, say that the action installs timber and the setup that the installation names, checks out the repository, and runs timber's one command.
   - Replace the section "The repository's shell" with "The installation's setup". Say that the action reads the installation's `setup` from timber's status, installs proto from its pinned release, checked by its digest, runs `proto install` in the checkout at the version's revision, and applies with proto's folders first on `PATH`. Show the binding `setup = "proto"` of the claim's example. Say that a setup other than proto is refused, that an installation with no setup applies with the runner's variables, and that a follow and a publish install no setup.
   - In "Runners", replace the devenv list: every Linux runner on X64 or ARM64 with glibc gets proto `0.63.1` from the pins of `action/setups.json`, in the run's folder, with `tar` and `xz`. The action installs no Nix and no devenv, runs no `proto setup`, and leaves the job's `PATH` as it was.

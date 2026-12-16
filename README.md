@@ -31,8 +31,8 @@ jobs:
 ```
 
 Name your own registry in `registry`. The job needs no other step: the
-action installs timber, checks out the repository, and runs timber's one
-command for the dispatch.
+action installs timber and the setup that the installation names, checks
+out the repository, and runs timber's one command for the dispatch.
 
 - `id-token: write` lets timber sign the environment's report, and each
   move, with the job's own identity.
@@ -120,20 +120,38 @@ answer, the log says why, and the action applies at the run's commit.
 timber's apply then answers for itself. Where git cannot check the
 revision out, the step fails naming it, and applies nothing.
 
-### The repository's shell
+### The installation's setup
 
-Where the checkout at that revision holds `devenv.nix` at its root, the
-apply runs in the repository's devenv shell, so an adapter finds the
-repository's tools, such as `alchemy`, on its `PATH`. The action runs
-`devenv print-dev-env` in the checkout, sources what it prints with
-`bash`, and runs timber's apply with the variables that it leaves. The
-log shows both command lines and never the shell's script. No program of
-the shell sees the action's inputs, and timber's configuration, state,
-data and Docker folders stay the run's over any that the shell sets. A
-repository with no `devenv.nix` applies with the runner's variables.
+An installation applied in CI names its setup in its binding, one name or
+a list of names in their install order, so that its adapter finds the
+repository's own tools, such as the `bun` that Alchemy runs:
+
+```toml
+[installations.control-plane.staging]
+channel = "beta"
+runs = { ci = "github-actions" }
+setup = "proto"
+```
+
+The action reads the installation's `setup` from timber's status, the same
+answer that names the version it should run. For `proto`, it installs
+proto from the release that `action/setups.json` pins, and runs it only
+once its SHA-256 matches the pin's. Then, where the checkout at the
+version's revision holds `.prototools` at its root, it runs `proto
+install` there, so the adapter's programs are the version's own pins.
+timber's apply runs with proto's
+`shims` and `bin` folders first on its `PATH`, and `PROTO_HOME` naming the
+run's own proto folder. The log shows each command line, and no program of
+the setup sees the action's inputs. timber's configuration, state, data
+and Docker folders stay the run's whatever the runner sets.
+
+The action knows `proto` alone. It refuses any other setup, `nix` and
+`devenv` among them, naming it, before it downloads any setup, and applies
+nothing. An installation with no setup, or a status that names no one
+installation, applies with the runner's variables, and the log says why.
 
 A follow, a push's publish and its follows, and the reads before an
-apply never enter the shell.
+apply install no setup and run with the runner's variables.
 
 ## The push
 
@@ -253,24 +271,14 @@ Node 24, `git` and `tar`. It installs the timber release that its own
 release names, checked against the SHA-256 that the release recorded,
 into a folder of the run, and puts nothing on the job's `PATH`.
 
-An apply in a repository whose version's revision holds `devenv.nix`
-needs devenv:
-
-- A runner whose `PATH` holds `devenv` enters the shell with it, and
-  the action installs nothing.
-- A GitHub-hosted runner with no `devenv` gets Nix and devenv from the
-  pins of `action/shell.json`. The action downloads Nix `2.36.1`'s
-  release tarball, runs its installer only once its SHA-256 matches the
-  pin's, and installs it for the runner's user, where the runner has no
-  `nix`. Nix then builds devenv `2.4.0` from the pinned revision of
-  devenv's repository and its NAR hash. This takes minutes, and longer
-  where the shell builds a package that no cache holds.
-- A self-hosted runner needs `devenv` on its `PATH`. The action refuses
-  one with none, and installs nothing on it.
-
-The job's `PATH` stays as it was: devenv's build is kept in the run's
-folder, which the run removes, and Nix's installer changes no shell
-profile.
+Every such runner with glibc gets proto `0.63.1` from the pins of
+`action/setups.json`, for an installation that names it: the action
+downloads proto's release asset for the runner's machine, checks its
+SHA-256 against the pin's, and extracts it with the runner's `tar` and
+`xz` into the run's folder, where `proto install` puts the version's
+tools too. The action installs no Nix and no devenv, runs no `proto
+setup`, and leaves the job's `PATH` as it was: the run removes its folder,
+with proto and every tool it installed.
 
 ## Releases
 
