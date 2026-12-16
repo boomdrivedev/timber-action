@@ -1,0 +1,21 @@
+{"schema":"sluice/log@1","at":"2026-12-16T21:55:46Z","event":"submitted","id":17,"head":"cb97fb57e3027dab80bd26afb77f5eae733ee129"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:55:47Z","event":"took","by":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:55:50Z","event":"opened","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","run":0}
+{"schema":"sluice/log@1","at":"2026-12-16T21:55:50Z","event":"claimed","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:55:50Z","event":"testing","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","submissions":[17],"place":"sluice/try/bolt/timber-actions-words-propose-only-guiding-claims/1"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:18Z","event":"running","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","run":0}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"replayed","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","task":"action:lint","hash":"dc162449107a829b678053a3744f5e609072473e35439f816b9e144eaf5ca03f","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"replayed","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","task":"action:typecheck","hash":"a6dce537e3c23a265fb5b08f4ce3c99b4293a62c13bb9cf9e047f6056e8e58c9","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"ran","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","task":"root:format","hash":"b71d601c5a3c4d8b82de15b16985c1d473383932771d44ebf1c2637f342d1aaf","outcome":"pass","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"replayed","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","task":"root:licenses","hash":"249b45b61af07b16c911e8f3cbc781a5d17934f772e800c6cb5b9300f41faef8","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"replayed","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","task":"root:lint","hash":"ad275c5c4c8673a1cc96d69f0b1de9d05134bea94ea547414e887558f64e015f","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"replayed","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","task":"root:lint-actions","hash":"fea94f816d9902f908e515b4ccd1a7a42993bc6dd9d916115486267933d6062c","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"replayed","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","task":"root:lint-shellcheck","hash":"3ffb7924cd67795e371e980ac948ca6ab0e1c021f67323448773c2a641216c03","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"detail","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","detail":{"took_ms":1769,"estimate_ms":2972,"changed":["openspec/config.yaml"]}}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"ended","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","run":0}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"result","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","result":"passed"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:22Z","event":"landing","ids":[17],"from":"b086a8d76c96fe191a9bb26cb4c61a6ac793c6b3","to":"1737776795b42dc19e624e4dadccda3e0550a983"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:27Z","event":"released","place":"sluice/try/bolt/timber-actions-words-propose-only-guiding-claims/1"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:27Z","event":"closed","combination":"5ecd6a0eb0b0feced770bd1e0460d422e26c5976","run":0}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:30Z","event":"landed","ids":[17],"to":"1737776795b42dc19e624e4dadccda3e0550a983"}
+{"schema":"sluice/log@1","at":"2026-12-16T21:56:32Z","event":"pending","id":17,"notification":"17:landed","why":"no session recorded"}
