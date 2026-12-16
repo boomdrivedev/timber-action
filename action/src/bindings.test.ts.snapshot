@@ -1,3 +1,19 @@
+exports[`a push's bindings name the store alone 1`] = `
+# timber's bindings for one push of timber-action, removed when the push ends.
+
+[store]
+registry = "ghcr.io/acme/timber"
+
+`;
+
+exports[`a push's registry is a TOML string, escaped 1`] = `
+# timber's bindings for one push of timber-action, removed when the push ends.
+
+[store]
+registry = "registry.example.com:5000/acme/\\"timber\\"\\\\x"
+
+`;
+
 exports[`each value is a TOML string, escaped 1`] = `
 # timber's bindings for one run of timber-action, removed when the run ends.
 
