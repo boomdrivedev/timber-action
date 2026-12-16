@@ -1,0 +1,62 @@
+# git-cliff: the next version and the release notes, from the
+# Conventional Commits since the newest v<x.y.z> tag that the landed
+# commit reaches. timber's publish reads it to name each version of
+# timber-action and write its notes, and tags the commit that main landed
+# (`a-versions-tag-names-the-commit-that-main-landed`). [changelog] names
+# no output, a file for git-cliff to write, so the action takes no release
+# commit (`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`).
+# A breaking commit moves the major, a feature the minor and a fix the
+# patch (action-release): CONTRIBUTING.md says which type each change
+# takes. Main reaches v1.0.0, so the first version counts from it.
+
+[changelog]
+header = ""
+body = """
+{% if version %}\
+## {{ version }} ({{ timestamp | date(format="%Y-%m-%d") }})
+{% else %}\
+## Unreleased
+{% endif %}\
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim | upper_first }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}**: {% endif %}\
+{{ commit.message | split(pat="\n") | first | trim | upper_first }} \
+([{{ commit.id | truncate(length=7, end="") }}](https://github.com/boomdrivedev/timber-action/commit/{{ commit.id }}))\
+{% endfor %}
+{% endfor %}
+"""
+footer = ""
+trim = true
+postprocessors = [
+  { pattern = '\(#([0-9]+)\)', replace = "([#${1}](https://github.com/boomdrivedev/timber-action/issues/${1}))" },
+]
+
+[git]
+conventional_commits = true
+# A commit that is not conventional, a `Revert "..."` that git revert
+# wrote among them, is in no release's notes and bumps no version.
+filter_unconventional = true
+split_commits = false
+protect_breaking_commits = true
+filter_commits = false
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+topo_order = false
+sort_commits = "oldest"
+commit_preprocessors = [{ pattern = '(?m)^Co-Authored-By:.*$', replace = "" }]
+# The HTML comments order the groups; the body strips them.
+commit_parsers = [
+  { message = "^[a-z]+(\\(.+\\))?!:", group = "<!-- 0 -->Breaking changes" },
+  { body = "BREAKING[ -]CHANGE", group = "<!-- 0 -->Breaking changes" },
+  { message = "^feat", group = "<!-- 1 -->Features" },
+  { message = "^fix", group = "<!-- 2 -->Fixes" },
+  { message = "^perf", group = "<!-- 3 -->Performance" },
+  { message = "^refactor", group = "<!-- 4 -->Refactors" },
+  { message = "^docs", group = "<!-- 5 -->Documentation" },
+  { message = "^chore", skip = true },
+  { message = ".*", skip = true },
+]
+
+[bump]
+features_always_bump_minor = true
+breaking_always_bump_major = true
