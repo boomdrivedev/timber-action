@@ -33,8 +33,8 @@ on, each commit that main lands names a timber release
 
 #### Scenario: The action used at main
 
-- **WHEN** a job uses `boomdrivedev/timber-action@main`, whose release file names timber `0.18.0`
-- **THEN** the action installs timber `0.18.0`, checked by the digests of that file
+- **WHEN** a job uses `boomdrivedev/timber-action@main`
+- **THEN** the action installs the timber that the commit's `action/release.json` names, checked by the digests of that file
 
 ### Requirement: The runner's machine picks the asset
 
