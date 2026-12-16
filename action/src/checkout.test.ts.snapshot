@@ -5,6 +5,13 @@ exports[`a git that fails is refused, naming its command, its exit code and its 
 }
 `;
 
+exports[`a revision git cannot check out is refused, naming it, git's exit code and its words 1`] = `
+{
+  "ok": false,
+  "words": "git could not check out the revision 9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f9f: it exited 128: fatal: reference is not a tree: 9f9f"
+}
+`;
+
 exports[`the runner names the run's repository and commit 1`] = `
 {
   "ok": false,
