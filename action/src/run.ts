@@ -36,7 +36,7 @@ import {
   type Kind,
   publishArgs,
   publishedJson,
-  readApply,
+  readCommand,
   readFollow,
   readInstallation,
   readPublish,
@@ -234,7 +234,7 @@ async function runDispatch(
   const target = dispatch.target;
   const outcome =
     target.kind === "environment"
-      ? readApply(ran)
+      ? readCommand("apply", ran)
       : readFollow(ran, target.channel, dispatch.component);
   if (outcome.answer !== undefined) {
     await system.appendFile(output, fileCommand("answer", outcome.answer));

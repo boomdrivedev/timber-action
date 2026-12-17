@@ -15,7 +15,7 @@ against the spec before the check runs again without the flag.
 
 ## 2. timber's commands and the credentials
 
-- [ ] 2.1 In `action/src/timber.ts`, make these changes (design decisions 3 and 5; close-run, apply-run):
+- [x] 2.1 In `action/src/timber.ts`, make these changes (design decisions 3 and 5; close-run, apply-run):
   - `closeArgs(branch, drive)`, the arguments `close --branch <branch> --drive <drive> --json`.
   - `timberArgs` places `--channel <channel>` after `--component` and before `--drive` in an apply whose dispatch names a channel.
   - `readInstallation` takes the dispatched channel, and keeps the installations whose `channel` is that channel where one is named. Its words name the channel where one is named, such as `timber status names no installation preview of site for alpha/b`.
