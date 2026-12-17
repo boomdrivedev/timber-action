@@ -16,4 +16,4 @@
 
 ## 4. The checks
 
-- [ ] 4.1 Run `devenv shell -- moon run ':#check-static'` and `devenv shell -- moon run action:test`, and check that both pass. Check that `devenv shell -- openspec validate a-macos-arm64-runner-takes-timbers-darwin-archive --strict` says the change is valid.
+- [x] 4.1 Run `devenv shell -- moon run ':#check-static'` and `devenv shell -- moon run action:test`, and check that both pass. Check that `devenv shell -- openspec validate a-macos-arm64-runner-takes-timbers-darwin-archive --strict` says the change is valid.
