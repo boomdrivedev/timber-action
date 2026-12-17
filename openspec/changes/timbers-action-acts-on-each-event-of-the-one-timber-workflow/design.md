@@ -267,22 +267,24 @@ line with no value does.
 the descriptions of `drive`, `answer` and `result` name the deleted
 branch's close.
 
-### 8. The input `registry` stays, and its removal is a change of its own
+### 8. The registry's inputs stay, and a waiting unit removes them
 
-The action keeps `registry` as a required input, and the README's
-workflow names it from the repository's variable `TIMBER_REGISTRY`.
-This departs from `timber-binds-the-registry-of-the-checkouts-drive@172500e05fa2`,
+The action keeps `registry` as a required input, with
+`registry-username` and `registry-password`, and the README's workflow
+names `registry` from the repository's variable `TIMBER_REGISTRY`. This
+departs from `timber-binds-the-registry-of-the-checkouts-drive@172500e05fa2`,
 outcome 4, which says that no workflow names the registry and that
 timber's action and its push step take no registry input. The action
 writes the input's registry into timber's bindings and logs in to its
-host, and neither timber nor the cloud gives a job its registry at
-sign-in yet. The removal waits on timber's sign-in that gives it
-(proposal, Out of scope).
+host, and production's cloud does not name the registry at sign-in yet.
+The waiting unit `timbers-action-takes-no-registry-input` removes the
+three inputs from both actions once production's cloud names the
+registry at sign-in and timber reads it there (proposal, Out of scope).
 
-- Not taken: removing `registry` in this change. timber would bind no
-  registry, so every publish, follow and apply would fail, and the
-  removal moves the major of the action and of its push step, which
-  this change does not touch.
+- Not taken: removing the registry's inputs in this change. timber
+  would bind no registry, so every publish, follow and apply would
+  fail, and the removal moves the major of the action and of its push
+  step, which this change does not touch.
 - Not taken: the README's workflow with no `registry`, as timber writes
   it. The step would lack an input that v1 requires, and every run
   would be refused before its first act.

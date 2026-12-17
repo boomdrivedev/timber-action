@@ -134,15 +134,17 @@ Each of these waits on work outside this change:
   close answers that timber has no such command, and a dispatch's
   channel is refused by timber's apply. The release of the action that
   names that timber waits on it.
-- **The removal of the input `registry`.** A job learns its registry
+- **The removal of the registry's inputs.** A job learns its registry
   from the cloud at sign-in, and timber's action and its push step take
   no registry input
   (`timber-binds-the-registry-of-the-checkouts-drive@172500e05fa2`,
-  outcome 4). Neither timber nor the cloud gives a job its registry
+  outcome 4). Production's cloud does not name the registry at sign-in
   yet, and the action writes the input's registry into timber's
-  bindings and logs in to it. The removal waits on timber's sign-in
-  that gives the registry, and is a change of its own, which removes
-  the input from both actions and moves their major.
+  bindings and logs in to it. Both actions keep `registry`,
+  `registry-username` and `registry-password` until production's cloud
+  names the registry at sign-in and timber reads it there. The waiting
+  unit `timbers-action-takes-no-registry-input` removes them then, and
+  moves the major; this change moves none for them.
 - **Each apply's deployment record on GitHub.** The README's job holds
   `deployments: write`, as timber writes it, for the record of each
   apply that `timbers-action-records-each-deploy-on-github@55fd372dae51`
