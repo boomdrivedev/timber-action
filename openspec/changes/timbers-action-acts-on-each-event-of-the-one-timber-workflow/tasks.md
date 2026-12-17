@@ -56,7 +56,7 @@ against the spec before the check runs again without the flag.
   - a push whose `credentials` is `cloudflare=` then `onepassword=ops_ab`: one credential file, the bindings' `[credentials]` naming `onepassword` alone, a log line naming `cloudflare` and line 1, and the publish run
 
   Check that `devenv shell -- node --test action/src/run.test.ts` passes, and that `devenv shell -- moon run action:typecheck` passes, which shows each module's types agree with the new readers.
-- [ ] 3.2 In `action.yml`, keep every input and output, each default, and the action's own `description`. Rewrite its comment to say that a push of a branch publishes to the drive that the input `drive` names and that a deleted branch is closed in it. Let the description of `drive` name the push and the deleted branch, and those of `answer` and `result` say that a deleted branch's are its close's. Check that `devenv shell -- node --test action/src/metadata.test.ts` passes, and that `devenv shell -- treefmt --ci action.yml` reports no change.
+- [x] 3.2 In `action.yml`, keep every input and output, each default, and the action's own `description`. Rewrite its comment to say that a push of a branch publishes to the drive that the input `drive` names and that a deleted branch is closed in it. Let the description of `drive` name the push and the deleted branch, and those of `answer` and `result` say that a deleted branch's are its close's. Check that `devenv shell -- node --test action/src/metadata.test.ts` passes, and that `devenv shell -- treefmt --ci action.yml` reports no change.
 
 ## 4. The README and the claim
 
