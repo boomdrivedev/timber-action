@@ -1,5 +1,62 @@
 exports[`the event's table of cases 1`] = `
 {
+  "case": "a-delete-of-a-branch-with-a-drive",
+  "answer": {
+    "ok": true,
+    "value": {
+      "kind": "close",
+      "branch": "bolt/flume-reads-its-store",
+      "drive": "d1"
+    }
+  }
+}
+`;
+
+exports[`the event's table of cases 10`] = `
+{
+  "case": "a-push-with-no-drive",
+  "answer": {
+    "ok": false,
+    "words": "the push names no drive: the input drive is empty, and names the drive a push publishes to"
+  }
+}
+`;
+
+exports[`the event's table of cases 11`] = `
+{
+  "case": "no-event-file",
+  "answer": {
+    "ok": false,
+    "words": "the run's event file, which GITHUB_EVENT_PATH names, is not there"
+  }
+}
+`;
+
+exports[`the event's table of cases 2`] = `
+{
+  "case": "a-delete-of-a-branch-with-no-drive",
+  "answer": {
+    "ok": false,
+    "words": "the deletion of the branch bolt/flume-reads-its-store names no drive: the input drive is empty, and names the drive in which a deleted branch is closed"
+  }
+}
+`;
+
+exports[`the event's table of cases 3`] = `
+{
+  "case": "a-delete-of-a-tag-with-no-drive",
+  "answer": {
+    "ok": true,
+    "value": {
+      "kind": "nothing",
+      "words": "timber-action does nothing for this deletion: it deleted the tag v0.2.0, and a deleted tag asks nothing of timber"
+    }
+  }
+}
+`;
+
+exports[`the event's table of cases 4`] = `
+{
   "case": "a-dispatch-whose-drive-names-another-drive",
   "answer": {
     "ok": false,
@@ -8,7 +65,7 @@ exports[`the event's table of cases 1`] = `
 }
 `;
 
-exports[`the event's table of cases 2`] = `
+exports[`the event's table of cases 5`] = `
 {
   "case": "a-dispatch-whose-drive-names-the-same-drive",
   "answer": {
@@ -27,17 +84,31 @@ exports[`the event's table of cases 2`] = `
 }
 `;
 
-exports[`the event's table of cases 3`] = `
+exports[`the event's table of cases 6`] = `
 {
   "case": "a-pull-request",
   "answer": {
     "ok": false,
-    "words": "timber-action runs in a workflow_dispatch or a push, and this run's event is pull_request"
+    "words": "timber-action runs in a workflow_dispatch, a push or a delete, and this run's event is pull_request"
   }
 }
 `;
 
-exports[`the event's table of cases 4`] = `
+exports[`the event's table of cases 7`] = `
+{
+  "case": "a-push-of-a-bolts-branch-with-a-drive",
+  "answer": {
+    "ok": true,
+    "value": {
+      "kind": "push",
+      "branch": "bolt/flume-reads-its-store",
+      "drive": "d1"
+    }
+  }
+}
+`;
+
+exports[`the event's table of cases 8`] = `
 {
   "case": "a-push-of-the-default-branch-with-a-drive",
   "answer": {
@@ -51,22 +122,15 @@ exports[`the event's table of cases 4`] = `
 }
 `;
 
-exports[`the event's table of cases 5`] = `
+exports[`the event's table of cases 9`] = `
 {
-  "case": "a-push-with-no-drive",
+  "case": "a-push-that-deleted-its-branch-with-no-drive",
   "answer": {
-    "ok": false,
-    "words": "the push names no drive: the input drive is empty, and names the drive a push publishes to"
-  }
-}
-`;
-
-exports[`the event's table of cases 6`] = `
-{
-  "case": "no-event-file",
-  "answer": {
-    "ok": false,
-    "words": "the run's event file, which GITHUB_EVENT_PATH names, is not there"
+    "ok": true,
+    "value": {
+      "kind": "nothing",
+      "words": "timber-action publishes nothing for this push: it deleted refs/heads/bolt/flume-reads-its-store, and a deleted ref publishes nothing"
+    }
   }
 }
 `;
