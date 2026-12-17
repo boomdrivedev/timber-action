@@ -332,17 +332,21 @@ own store, which ends with the run: the drive's channels do not move.
 
 ## Runners
 
-Each action runs on a Linux runner on X64 or ARM64, with the runner's own
-Node 24, `git` and `tar`. It installs the timber release that its own
-release names, checked against the SHA-256 that the release recorded,
-into a folder of the run, and puts nothing on the job's `PATH`.
+Each action runs on Linux on X64 or ARM64, and on macOS on ARM64, such
+as GitHub's `macos-15`: the runners timber publishes an archive for. It
+refuses any other runner, macOS on X64 among them, before it downloads
+anything. It runs with the runner's own Node 24, `git` and `tar`. It
+installs the timber release that its own release names, from the archive
+for the runner's machine, checked against the SHA-256 that the release
+recorded, into a folder of the run, and puts nothing on the job's
+`PATH`.
 
-Every such runner with glibc gets proto `0.63.1` from the pins of
-`action/setups.json`, for an installation that names it: the action
-downloads proto's release asset for the runner's machine, checks its
-SHA-256 against the pin's, and extracts it with the runner's `tar` and
-`xz` into the run's folder, where `proto install` puts the version's
-tools too. The action installs no Nix and no devenv, runs no `proto
+Each such runner, Linux with glibc or macOS, gets proto `0.63.1` from
+the pins of `action/setups.json`, for an installation that names it: the
+action downloads proto's release asset for the runner's machine, checks
+its SHA-256 against the pin's, and extracts it with the runner's `tar`,
+and on Linux its `xz`, into the run's folder, where `proto install` puts
+the version's tools too. The action installs no Nix and no devenv, runs no `proto
 setup`, and leaves the job's `PATH` as it was: the run removes its folder,
 with proto and every tool it installed.
 
@@ -370,11 +374,11 @@ its follows reach the drive's store only with a timber release that
 carries the sync.
 
 The workflow refuses to run off main. `action/scripts/release.ts`
-downloads `timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz`
-of that timber release, and refuses a version that is not
-`<major>.<minor>.<patch>` or a release that lacks either asset. It writes
-the timber version and the SHA-256 of each asset into
-`action/release.json`, and the action's version into
+downloads `timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz`
+and `timber-aarch64-darwin.tar.gz` of that timber release, and refuses a
+version that is not `<major>.<minor>.<patch>` or a release that lacks any
+of the three. It writes the timber version and the SHA-256 of each asset
+into `action/release.json`, and the action's version into
 `action/package.json`, in a release commit off main,
 `chore(release): v<x.y.z>`. Main keeps naming `0.0.0` and no digest, so a
 job that uses `@main` installs nothing.

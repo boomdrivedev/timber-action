@@ -12,7 +12,7 @@
 
 ## 3. The README
 
-- [ ] 3.1 In `README.md`, say under Runners that each action runs on Linux on X64 or ARM64 and on macOS on ARM64, the runners timber publishes an archive for, and refuses any other; that proto's asset follows the runner; and under Releases that a release downloads and pins the three archives, refusing a timber release that lacks any. In `.github/workflows/release.yml`, say so in the header comment alone. No task reads Markdown, so read the README against `machine.ts`, `setups.json` and `version.ts` by hand, and check that `devenv shell -- moon run :format` changes nothing.
+- [x] 3.1 In `README.md`, say under Runners that each action runs on Linux on X64 or ARM64 and on macOS on ARM64, the runners timber publishes an archive for, and refuses any other; that proto's asset follows the runner; and under Releases that a release downloads and pins the three archives, refusing a timber release that lacks any. In `.github/workflows/release.yml`, say so in the header comment alone. No task reads Markdown, so read the README against `machine.ts`, `setups.json` and `version.ts` by hand, and check that `devenv shell -- moon run :format` changes nothing.
 
 ## 4. The checks
 
