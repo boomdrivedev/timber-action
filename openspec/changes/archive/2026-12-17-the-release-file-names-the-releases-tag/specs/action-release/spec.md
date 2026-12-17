@@ -20,19 +20,28 @@ prerelease that holds no asset, SHALL fail and write nothing.
 - **WHEN** the script is run for `timber-0000000`, which has no prerelease
 - **THEN** the script fails naming each of the three assets and its 404, and writes nothing
 
+### Requirement: A previous release's file names its tag in either form
+
+A previous release whose release file names a version `<x.y.z>`, as the
+releases made before the file named the tag do, SHALL count as naming
+the tag `v<x.y.z>`.
+
+#### Scenario: The same timber after a release whose file names a version
+
+- **WHEN** the previous release is `1.0.2`, whose release file names `0.18.0`, the inputs are unchanged, and a release is started for timber `0.18.0`
+- **THEN** the release is `1.0.3`, and its release file names `v0.18.0`
+
 ## MODIFIED Requirements
 
 ### Requirement: A release names one timber release
 
-A release SHALL be made from main's head for one timber release, which
-the person or the job that starts it gives by its version `<x.y.z>` or
-by its tag `v<x.y.z>`. Its release commit off main SHALL write the tag
-`v<x.y.z>` and the SHA-256 of `timber-x86_64-linux.tar.gz`, of
-`timber-aarch64-linux.tar.gz` and of `timber-aarch64-darwin.tar.gz` of
-that timber release into the action's release file
-(`a-release-tags-a-release-commit-off-main`), one for each runner that
-the action takes. Each of the script's words that names the timber
-release SHALL name it by its tag.
+A release SHALL be made from main's head for one timber release, given
+by its version `<x.y.z>` or its tag `v<x.y.z>`. Its release commit off
+main SHALL write the tag `v<x.y.z>` and the SHA-256 of
+`timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz` and
+`timber-aarch64-darwin.tar.gz` of that release into the release file
+(`a-release-tags-a-release-commit-off-main`). The script's words SHALL
+name the timber release by its tag.
 
 #### Scenario: A release for timber 0.13.0
 
@@ -87,19 +96,12 @@ either action, makes one required or adds a required input SHALL move
 the major. An action that the previous release did not hold SHALL break
 no caller. Otherwise, one naming another timber release SHALL move the
 minor, and any other SHALL move the patch
-(`timber-runs-in-a-ci-job-by-its-own-action`). A previous release whose
-release file names a version `<x.y.z>`, as the releases made before the
-file named the tag do, SHALL count as naming the tag `v<x.y.z>`.
+(`timber-runs-in-a-ci-job-by-its-own-action`).
 
 #### Scenario: A new timber release
 
 - **WHEN** the previous release is `1.2.3` for timber `v0.13.0`, the inputs are unchanged, and a release is started for timber `0.14.0`
 - **THEN** the release is `1.3.0`
-
-#### Scenario: The same timber after a release whose file names a version
-
-- **WHEN** the previous release is `1.0.2`, whose release file names `0.18.0`, the inputs are unchanged, and a release is started for timber `0.18.0`
-- **THEN** the release is `1.0.3`, and its release file names `v0.18.0`
 
 #### Scenario: An input removed
 
