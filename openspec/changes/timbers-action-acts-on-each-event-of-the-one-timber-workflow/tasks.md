@@ -36,7 +36,7 @@ against the spec before the check runs again without the flag.
 
 ## 3. The run
 
-- [ ] 3.1 In `action/src/run.ts`, act on each of the four targets (design decisions 1 to 6):
+- [x] 3.1 In `action/src/run.ts`, act on each of the four targets (design decisions 1 to 6):
   - A target of nothing prints its words and answers 0 right after the event is read: no credentials, release file or pins read, no folder made and no output set.
   - A push passes its own branch to the publish and to each follow.
   - A close runs in a new `runClose`: `closeArgs` once, in the checkout at the run's commit, its answer read by the shared reader of task 2.1, `answer` and `result` set where close printed an answer, and the step failed on any answer but `ok` or any exit but 0.
