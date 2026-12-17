@@ -60,7 +60,7 @@ against the spec before the check runs again without the flag.
 
 ## 4. The README
 
-- [ ] 4.1 In `README.md`, make these changes (design decisions 6, 7 and 8; marketplace-action):
+- [x] 4.1 In `README.md`, make these changes (design decisions 6, 7 and 8; marketplace-action):
   - Replace the opening's job with the one `timber.yml` of `every-merge-and-each-deploy-runs-one-timber-workflow@cd1675e7209f`, whole, as `boom show every-merge-and-each-deploy-runs-one-timber-workflow` prints it, with one line more in the step: `registry: ${{ vars.TIMBER_REGISTRY }}`. Say what starts it, that `timber init actions` writes it, and that the step's `registry` is the one line that timber's file lacks, which this major of the action requires. Say which repository variables it reads, `TIMBER_REGISTRY` and `TIMBER_DRIVE`, and that the step's `credentials` is the environment's one secret, `TIMBER_CREDENTIALS`.
   - Say why the job holds each permission: `deployments: write` as timber writes it, which this release of the action leaves unused, since it makes no deployment record. Say that its environment is the dispatch's, so a run gets that environment's secrets alone and a push or a deletion gets none; that `deployment: false` keeps GitHub from recording each run as a deployment, and that GitHub fails the job where the environment holds a custom deployment protection rule; and what its concurrency group keeps to one run at a time.
   - Remove the section "Main's publish job", and the later job that reads `published` under "Outputs". Keep `published` in the outputs' table.
