@@ -5,7 +5,7 @@
 Every merge into main or into a bolt, each deploy that the cloud asks
 for, and the deletion of a bolt's branch now run one workflow,
 `timber.yml`, whose one job runs one step, timber's action
-(`every-merge-and-each-deploy-runs-one-timber-workflow@276ae140ca77`).
+(`every-merge-and-each-deploy-runs-one-timber-workflow@cd1675e7209f`).
 The action reads what to do from the event that started the run, but it
 knows only two events: a `workflow_dispatch`, and a `push` of the
 default branch. It refuses a push of a bolt's branch, so no bolt's merge
@@ -16,12 +16,13 @@ It refuses the `delete` event, so no bolt's channel is closed when its
 branch goes. And it cannot apply the installation that follows
 `alpha/*` for one bolt's channel, since the dispatch names no channel.
 
-One job also holds every run's step, and GitHub gives each run only the
-secrets of the run's own GitHub environment
-(`timber-runs-in-a-ci-job-by-its-own-action@0c68e560ce61`, point 4). A
-push or a deletion names no environment, so each line of `credentials`
-that reads an environment's secret has no value there, and the action
-refuses the whole run.
+The action also refuses a whole run for a line of `credentials` with no
+value, though it does not know which credentials the applied
+installation names. GitHub gives each run only the secrets of the run's
+own GitHub environment
+(`timber-runs-in-a-ci-job-by-its-own-action@0c68e560ce61`, point 4), so
+a line that reads a secret this run lacks has no value, and a push,
+which applies no installation, fails on it.
 
 ## What Changes
 
@@ -65,12 +66,17 @@ refuses the whole run.
   refused.
 - **The README shows the one `timber.yml`.** Its first example becomes
   the workflow of `every-merge-and-each-deploy-runs-one-timber-workflow`
-  whole, and the separate publish job goes
+  whole, as timber writes it, with one line more: the step's
+  `registry: ${{ vars.TIMBER_REGISTRY }}`, which this major of the
+  action requires. The job names its environment with
+  `deployment: false`, holds `deployments: write`, and reads its
+  credentials from the environment's one secret, `TIMBER_CREDENTIALS`.
+  The separate publish job goes
   (`timbers-action-is-a-github-marketplace-action@20db3a7d24d9`,
   point 2).
 - No input or output of `action.yml` is added or removed, so the major
-  does not move. Its comment and its `drive` and output descriptions
-  name the close.
+  does not move. The input `registry` stays required. Its comment and
+  its `drive` and output descriptions name the close.
 
 ## Capabilities
 
@@ -96,8 +102,8 @@ refuses the whole run.
 - `credential-files`: a line with no value names no credential, in
   place of its refusal.
 - `marketplace-action`: the README's first example is the one
-  `timber.yml`, with what its job grants each run, and main's separate
-  publish job goes.
+  `timber.yml` as timber writes it, with the step's `registry`, and what
+  its job holds for each run; main's separate publish job goes.
 
 ## Impact
 
@@ -108,9 +114,8 @@ refuses the whole run.
 - `action.yml`: its comment and the descriptions of `drive`, `answer`
   and `result`.
 - `README.md`: the one workflow, the push of any branch, the deleted
-  branch, the dispatch's `channel` and the credentials with no value.
-- Boom: a decision proposed for the credentials line with no value,
-  which guides how a workflow names its credentials.
+  branch, the dispatch's `channel`, the environment's secret
+  `TIMBER_CREDENTIALS` and the credentials with no value.
 - Callers: the README's `timber.yml` replaces `release.yml` and the
   dispatch-only `timber.yml`. A repository's own workflow file changes
   when `timber init actions` writes it.
@@ -129,6 +134,20 @@ Each of these waits on work outside this change:
   close answers that timber has no such command, and a dispatch's
   channel is refused by timber's apply. The release of the action that
   names that timber waits on it.
+- **The removal of the input `registry`.** A job learns its registry
+  from the cloud at sign-in, and timber's action and its push step take
+  no registry input
+  (`timber-binds-the-registry-of-the-checkouts-drive@172500e05fa2`,
+  outcome 4). Neither timber nor the cloud gives a job its registry
+  yet, and the action writes the input's registry into timber's
+  bindings and logs in to it. The removal waits on timber's sign-in
+  that gives the registry, and is a change of its own, which removes
+  the input from both actions and moves their major.
+- **Each apply's deployment record on GitHub.** The README's job holds
+  `deployments: write`, as timber writes it, for the record of each
+  apply that `timbers-action-records-each-deploy-on-github@55fd372dae51`
+  proposes. This change makes no record; a later change builds it once
+  that claim is accepted.
 - **`timber init actions`.** timber writes each repository's
   `timber.yml` from its policy, in timber's change
   `timber-init-actions-writes-a-repositorys-one-timber-workflow`. This

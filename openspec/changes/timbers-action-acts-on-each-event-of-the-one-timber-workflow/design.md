@@ -11,7 +11,7 @@ file, registry login and set of folders, and removes them whatever the
 answer. `credentials.ts` refuses a line with no value. timber's command
 lines and the reading of its answers are `timber.ts`'s.
 
-The one workflow of `every-merge-and-each-deploy-runs-one-timber-workflow@276ae140ca77`
+The one workflow of `every-merge-and-each-deploy-runs-one-timber-workflow@cd1675e7209f`
 starts the job on three triggers:
 
 ```yaml
@@ -33,9 +33,20 @@ GitHub runs a `delete` trigger from the default branch, with
 ref in the event file's `ref`, without `refs/heads/`, and its kind in
 `ref_type`, `branch` or `tag`. The `delete` trigger takes no filter. A
 push event can carry a deletion, `deleted: true` with `after` all
-zeros. The job names `environment: ${{ inputs.environment }}`, so a
-push or a deletion runs in no GitHub environment and reads no
-environment's secret.
+zeros.
+
+The job names its GitHub environment by the dispatch's `environment`,
+with `deployment: false`, and holds `contents: write`,
+`deployments: write`, `id-token: write` and `packages: write`. Its step
+names `drive: ${{ vars.TIMBER_DRIVE }}` and
+`credentials: ${{ secrets.TIMBER_CREDENTIALS }}`, the environment's one
+secret, a line for each credential that its installation names. A push
+or a deletion runs in no GitHub environment, so its `credentials` gives
+no environment's credential. The step names no `registry`: a job learns
+its registry from the cloud at sign-in
+(`timber-binds-the-registry-of-the-checkouts-drive@172500e05fa2`,
+outcome 4). The action's `registry` is a required input today: the
+action writes it into timber's bindings and logs in to its host.
 
 timber's main has no `close` command and no `--channel` on `apply`;
 both are timber's to build for
@@ -189,17 +200,24 @@ installation names it. No file is written for it, and the bindings'
 `[credentials]` leaves it out; with no credential left, the bindings
 name no `[credentials]`.
 
-The job of the one workflow names its GitHub environment from the
-dispatch, so a push or a deletion runs with no environment's secret,
-and a dispatch with only its own environment's
-(`timber-runs-in-a-ci-job-by-its-own-action@0c68e560ce61`, point 4). A
-target's credential that the bindings do not name is refused by
-timber's apply, naming it
-(`a-targets-credential-is-a-file-the-host-names@f1abd34b3dd0`), so the
-error stays where the installation needs the credential.
+The action does not know which credentials the applied installation
+names: status names none. Only the installation's target needs a
+credential, and timber's apply refuses a target's credential that the
+bindings do not name, naming it
+(`a-targets-credential-is-a-file-the-host-names@f1abd34b3dd0`). So the
+error stays where the installation needs the credential, in the target's
+own words, and a run that needs no credential, a push or a deletion,
+never fails on one. GitHub gives each run only its own environment's
+secrets (`timber-runs-in-a-ci-job-by-its-own-action@0c68e560ce61`,
+point 4), so a line that reads a secret this run lacks is a line with no
+value. timber's workflow reads the environment's one secret,
+`TIMBER_CREDENTIALS`, which gives a push no line at all; a workflow that
+names each credential by a secret of its own gives a line with no value
+for each secret the run lacks.
 
-- Not taken: refusing a line with no value, as today. One step serves
-  every environment, and every push and deletion would fail.
+- Not taken: refusing a line with no value. It fails a run that needs no
+  such credential, and names a line where timber names the target that
+  needs it.
 - Not taken: reading which credentials the installation names and
   refusing an empty one there. Status names no credential, and timber's
   apply already refuses it with the target's own words.
@@ -207,25 +225,67 @@ error stays where the installation needs the credential.
   value. Two lines of one name are a wrong input, whatever this run's
   environment holds.
 
-This rule guides how `timber init actions`, and any person, writes the
-one step's `credentials`: every environment's credentials in one list.
-It is proposed to Boom as a decision binding timber-action (tasks).
+The rule is what this change builds, and guides no work outside it: the
+workflow that timber writes gives each environment's credentials in its
+one secret. It stays in `credential-files` and is proposed to Boom as no
+claim (`boom-holds-an-invariant-or-a-decision-only-where-it-guides-other-work`).
 
 ### 7. The README shows the one `timber.yml`
 
 The README's first example becomes the workflow of
-`every-merge-and-each-deploy-runs-one-timber-workflow` whole, with its
-`registry` and `drive` from the repository's variables
-`TIMBER_REGISTRY` and `TIMBER_DRIVE`, as timber writes it. The sections
-"Main's publish job" and its later job's use of `published` go; the
-output `published` stays, as no output is removed. "The push" says that
-a push of any branch publishes and that timber judges it, and a new
-section says what a deleted branch and a deleted tag do. "The dispatch"
-names `channel`, and "Credentials" says what a line with no value does.
+`every-merge-and-each-deploy-runs-one-timber-workflow@cd1675e7209f`
+whole, as timber writes it, with one line more: the step's
+`registry: ${{ vars.TIMBER_REGISTRY }}`, which this major requires
+(decision 8). Its job names the dispatch's environment with
+`deployment: false`, holds `contents: write`, `deployments: write`,
+`id-token: write` and `packages: write`, and reads `drive` from the
+repository's variable `TIMBER_DRIVE` and `credentials` from the
+environment's secret `TIMBER_CREDENTIALS`. The README says that this
+release of the action makes no deployment record, so `deployments:
+write` is held as timber writes it and goes unused by the action, and
+that `deployment: false` keeps GitHub from recording each run of the
+job as a deployment.
+
+The sections "Main's publish job" and its later job's use of
+`published` go; the output `published` stays, as no output is removed.
+"The push" says that a push of any branch publishes and that timber
+judges it, and a new section says what a deleted branch and a deleted
+tag do. "The dispatch" names `channel`, and "Credentials" says that the
+environment's one secret gives the step its credentials, and what a
+line with no value does.
+
+- Not taken: leaving `deployments: write` out until the action records
+  each apply. The README's workflow would differ from the one timber
+  writes in a second line, and each caller would edit it again when the
+  action starts recording, with no change to the action's inputs.
+- Not taken: `credentials` as one line for each credential, each read
+  from a secret of its own. timber's setup keeps each environment's
+  credentials in one secret, and the README shows the file that timber
+  writes.
 
 `action.yml` keeps its inputs, outputs and description. Its comment and
 the descriptions of `drive`, `answer` and `result` name the deleted
 branch's close.
+
+### 8. The input `registry` stays, and its removal is a change of its own
+
+The action keeps `registry` as a required input, and the README's
+workflow names it from the repository's variable `TIMBER_REGISTRY`.
+This departs from `timber-binds-the-registry-of-the-checkouts-drive@172500e05fa2`,
+outcome 4, which says that no workflow names the registry and that
+timber's action and its push step take no registry input. The action
+writes the input's registry into timber's bindings and logs in to its
+host, and neither timber nor the cloud gives a job its registry at
+sign-in yet. The removal waits on timber's sign-in that gives it
+(proposal, Out of scope).
+
+- Not taken: removing `registry` in this change. timber would bind no
+  registry, so every publish, follow and apply would fail, and the
+  removal moves the major of the action and of its push step, which
+  this change does not touch.
+- Not taken: the README's workflow with no `registry`, as timber writes
+  it. The step would lack an input that v1 requires, and every run
+  would be refused before its first act.
 
 ## Risks / Trade-offs
 
@@ -248,6 +308,13 @@ branch's close.
 - [A push of any branch publishes] → A hand-written workflow with an
   unfiltered `push` trigger publishes each branch that timber's policy
   lets publish, and timber refuses the rest.
+- [The README's workflow differs from the one `timber init actions`
+  writes by its `registry` line] → A caller whose file timber wrote adds
+  that one line until the change that removes the input. The README
+  names the line as the one timber's file lacks.
+- [GitHub fails a job with `deployment: false` whose environment holds a
+  custom deployment protection rule] → The job holds it as timber writes
+  it, and the README says so beside the environment.
 
 ## Migration Plan
 

@@ -31,12 +31,12 @@ name where the line has one, and SHALL never print a value.
 A line `<name>=` with nothing after its `=` SHALL name no credential for
 the run: the action SHALL write no file for it, SHALL leave it out of
 timber's `[credentials]`, and SHALL print one line naming the
-credential and its line's number. GitHub gives each run only its own
-environment's secrets, so a credential with no value is an error only
-where the installation being applied names it, which timber's apply
-refuses (`a-targets-credential-is-a-file-the-host-names`).
+credential and its line's number. The action does not know which
+credentials the applied installation names, so a credential with no
+value is an error only where that installation names it, which
+timber's apply refuses (`a-targets-credential-is-a-file-the-host-names`).
 
-#### Scenario: A push with an environment's secret
+#### Scenario: A push that lacks one credential's secret
 
 - **WHEN** the run is a push, which names no GitHub environment, and `credentials` is `cloudflare=` then `onepassword=ops_ab`
 - **THEN** one file holds `ops_ab`, the bindings' `[credentials]` names `onepassword` alone, the log names `cloudflare` and line 1, and the run goes on to its publish
