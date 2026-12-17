@@ -1,28 +1,121 @@
+exports[`a fix build whose download fails other than 404, or that holds no archive, is refused 1`] = `
+{
+  "failed": {
+    "ok": false,
+    "words": "the download of timber-aarch64-linux.tar.gz (503 Service Unavailable) of the timber release timber-8425f0c failed, and only 404 says that a fix build lacks an asset"
+  },
+  "none": {
+    "ok": false,
+    "words": "the timber release timber-0000000 holds no asset the action installs: it lacks timber-x86_64-linux.tar.gz (404 Not Found) and timber-aarch64-linux.tar.gz (404 Not Found) and timber-aarch64-darwin.tar.gz (404 Not Found)"
+  }
+}
+`;
+
+exports[`a previous release's file names its timber release's tag, in either form 1`] = `
+[
+  {
+    "text": "{",
+    "answer": {
+      "ok": false,
+      "words": "the release file is not JSON: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    }
+  },
+  {
+    "text": "{\\"timber\\":\\"0.0.0\\",\\"assets\\":{}}",
+    "answer": {
+      "ok": false,
+      "words": "this tree of the action names no timber release (v0.0.0): use a release tag of the action, such as boomdrivedev/timber-action@v1"
+    }
+  },
+  {
+    "text": "{\\"timber\\":\\"0.18\\"}",
+    "answer": {
+      "ok": false,
+      "words": "the release file's timber is not the tag of a timber release, a version's v<major>.<minor>.<patch> or a fix build's timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"0.18\\""
+    }
+  }
+]
+`;
+
+exports[`a timber release of any other form, or v0.0.0, is refused, naming it 1`] = `
+[
+  {
+    "given": "",
+    "answer": {
+      "ok": false,
+      "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"\\""
+    }
+  },
+  {
+    "given": "0.18",
+    "answer": {
+      "ok": false,
+      "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"0.18\\""
+    }
+  },
+  {
+    "given": "v0.18",
+    "answer": {
+      "ok": false,
+      "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"v0.18\\""
+    }
+  },
+  {
+    "given": "0.0.0",
+    "answer": {
+      "ok": false,
+      "words": "v0.0.0 names no timber release: \\"0.0.0\\""
+    }
+  },
+  {
+    "given": "v0.0.0",
+    "answer": {
+      "ok": false,
+      "words": "v0.0.0 names no timber release: \\"v0.0.0\\""
+    }
+  },
+  {
+    "given": "v0.18.0-rc.1",
+    "answer": {
+      "ok": false,
+      "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"v0.18.0-rc.1\\""
+    }
+  },
+  {
+    "given": "sluice-8425f0c",
+    "answer": {
+      "ok": false,
+      "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"sluice-8425f0c\\""
+    }
+  },
+  {
+    "given": "timber-8425F0C",
+    "answer": {
+      "ok": false,
+      "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"timber-8425F0C\\""
+    }
+  }
+]
+`;
+
 exports[`a timber release that lacks a Linux asset is refused, naming it 1`] = `
 {
   "ok": false,
-  "words": "timber 0.13.0 has no release with each asset the action installs: it lacks timber-aarch64-linux.tar.gz (404 Not Found)"
+  "words": "the timber release v0.13.0 does not hold each asset the action installs: it lacks timber-aarch64-linux.tar.gz (404 Not Found)"
 }
 `;
 
 exports[`a timber release that lacks the darwin asset is refused, naming it 1`] = `
 {
   "ok": false,
-  "words": "timber 0.13.0 has no release with each asset the action installs: it lacks timber-aarch64-darwin.tar.gz (404 Not Found)"
+  "words": "the timber release v0.13.0 does not hold each asset the action installs: it lacks timber-aarch64-darwin.tar.gz (404 Not Found)"
 }
 `;
 
 exports[`a timber release that lacks two assets is refused, naming each 1`] = `
 {
   "ok": false,
-  "words": "timber 0.13.0 has no release with each asset the action installs: it lacks timber-aarch64-linux.tar.gz (404 Not Found) and timber-aarch64-darwin.tar.gz (404 Not Found)"
-}
-`;
-
-exports[`a timber version that is not <major>.<minor>.<patch> is refused 1`] = `
-{
-  "ok": false,
-  "words": "the timber version is not <major>.<minor>.<patch>: \\"v0.18.0\\""
+  "words": "the timber release v0.13.0 does not hold each asset the action installs: it lacks timber-aarch64-linux.tar.gz (404 Not Found) and timber-aarch64-darwin.tar.gz (404 Not Found)"
 }
 `;
 
@@ -66,11 +159,22 @@ exports[`the major tag's move on a publish, case by case 1`] = `
 
 exports[`the release commit's release file and package.json 1`] = `
 {
-  "timber": "0.18.0",
+  "timber": "v0.18.0",
   "assets": {
     "timber-x86_64-linux.tar.gz": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "timber-aarch64-linux.tar.gz": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "timber-aarch64-darwin.tar.gz": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  }
+}
+
+`;
+
+exports[`the release file of the commit that names a fix build, with the archives it holds 1`] = `
+{
+  "timber": "timber-8425f0c",
+  "assets": {
+    "timber-x86_64-linux.tar.gz": "79ff030c29153aea05d28353fdfffea67e55a39d5f9eebaadd76256ae518c9b3",
+    "timber-aarch64-linux.tar.gz": "519ba392d450636ff4c2a76836c372f6ecbb2e361402b9b7cb524b298d1685b2"
   }
 }
 

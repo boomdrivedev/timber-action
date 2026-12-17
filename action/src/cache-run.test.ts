@@ -39,8 +39,11 @@ function runner(answers: (args: readonly string[]) => Ran, git?: () => Ran): Fak
   });
   fake.placeFolder("/runner");
   fake.placeFolder("/runner/temp");
-  fake.place(releaseFile, JSON.stringify({ timber: "0.18.0", assets: { [asset]: sha256(bytes) } }));
-  fake.served.set(assetUrl("0.18.0", asset), bytes);
+  fake.place(
+    releaseFile,
+    JSON.stringify({ timber: "v0.18.0", assets: { [asset]: sha256(bytes) } }),
+  );
+  fake.served.set(assetUrl("v0.18.0", asset), bytes);
   fake.programs.set("tar", (args, _options, system) => {
     system.place(`${args[3]}/timber`, "#!timber", 0o755);
     return { code: 0, stdout: "", stderr: "" };
@@ -169,15 +172,15 @@ test("a push on a macOS runner on ARM64, as sluice's pool macos-15 is, installs 
   fake.place(
     releaseFile,
     JSON.stringify({
-      timber: "0.18.0",
+      timber: "v0.18.0",
       assets: { [asset]: sha256(bytes), [darwin]: sha256(darwinBytes) },
     }),
   );
-  fake.served.set(assetUrl("0.18.0", darwin), darwinBytes);
+  fake.served.set(assetUrl("v0.18.0", darwin), darwinBytes);
   assert.equal(await runCachePush(fake), 0);
   assert.deepEqual(
     fake.actsOf("download").map((each) => each.url),
-    [assetUrl("0.18.0", darwin)],
+    [assetUrl("v0.18.0", darwin)],
   );
   assert.deepEqual(
     fake.actsOf("run").map((ran) => [ran.program, ran.args]),
@@ -186,6 +189,31 @@ test("a push on a macOS runner on ARM64, as sluice's pool macos-15 is, installs 
       ["tar", ["-xzf", `${root}/${darwin}`, "-C", `${root}/bin`, "timber"]],
       [timber, ["push", "--left", "--json"]],
     ],
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: answer.trim() });
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+test("a push at the commit that names a fix build installs and runs the fix build's asset", async () => {
+  const fixBuild = "timber-8425f0c";
+  const fixBytes = new TextEncoder().encode("timber's fix build of main 8425f0c");
+  const answer = left([pushed("d9e0")]);
+  const fake = runner(() => ({ code: 0, stdout: answer, stderr: "" }));
+  fake.place(
+    releaseFile,
+    JSON.stringify({ timber: fixBuild, assets: { [asset]: sha256(fixBytes) } }),
+  );
+  fake.served.set(assetUrl(fixBuild, asset), fixBytes);
+  assert.equal(await runCachePush(fake), 0);
+  assert.deepEqual(
+    fake.actsOf("download").map((each) => each.url),
+    [
+      "https://github.com/boomdrivedev/timber/releases/download/timber-8425f0c/timber-x86_64-linux.tar.gz",
+    ],
+  );
+  assert.deepEqual(
+    fake.actsOf("run").map((ran) => ran.program),
+    ["git", "tar", timber],
   );
   assert.deepEqual(outputs(fake), { answer: "ok", result: answer.trim() });
   assert.equal(fake.modeOf(root), undefined);
@@ -204,7 +232,7 @@ test("a push on a macOS runner on X64 is refused before any download, file or pr
 
 test("an asset whose digest differs is neither extracted nor run", async () => {
   const fake = runner(() => assert.fail("timber ran"));
-  fake.served.set(assetUrl("0.18.0", asset), new TextEncoder().encode("another timber"));
+  fake.served.set(assetUrl("v0.18.0", asset), new TextEncoder().encode("another timber"));
   assert.equal(await runCachePush(fake), 1);
   assert.deepEqual(
     fake.actsOf("run").map((ran) => ran.program),

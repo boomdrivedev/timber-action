@@ -1,19 +1,25 @@
 // The release's logic, each part a value in and a value out: the newest
 // previous release, the timber release a release names, the next version,
 // the files a release commit writes, and whether a published release moves
-// its major tag (action-release). A release names one timber release and
-// the SHA-256 of each asset the action installs, the two Linux archives and
-// the macOS one, in a release commit off main
-// (a-release-tags-a-release-commit-off-main). One release commit releases
-// both actions, the root's and the push action, which install its one
-// release file's timber (timbers-action-pushes-a-checks-jobs-cache-entries).
+// its major tag (action-release). A release names one timber release by
+// its tag v<x.y.z>, and the SHA-256 of each asset the action installs, the
+// two Linux archives and the macOS one, in a release commit off main
+// (a-release-tags-a-release-commit-off-main). The commit that names a
+// stuck release's fix build names its tag timber-<commit> and the SHA-256
+// of each of those archives that it holds
+// (a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build). Every
+// tag is read by the forms that src/release.ts holds. One release commit
+// releases both actions, the root's and the push action, which install its
+// one release file's timber (timbers-action-pushes-a-checks-jobs-cache-entries).
 
 import { parse } from "yaml";
 import { accept, type Checked, refuse } from "../src/checked.ts";
 import { sha256 } from "../src/install.ts";
 import { type Asset, assets } from "../src/machine.ts";
+import { fixBuildTagForm, isTag, noRelease, readRelease, versionTagForm } from "../src/release.ts";
 import type { Fetched } from "../src/system.ts";
 
+/** A version as `release.yml` gives it, `<major>.<minor>.<patch>`, with no `v`. */
 const semver = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 
 type Triple = [number, number, number];
@@ -29,7 +35,7 @@ function compare(a: Triple, b: Triple): number {
 
 /** The newest release among the tags, `v<x.y.z>`; undefined where none is one. */
 export function newestTag(tags: readonly string[]): string | undefined {
-  const releases = tags.filter((tag) => tag.startsWith("v") && semver.test(tag.slice(1)));
+  const releases = tags.filter((tag) => versionTagForm.test(tag));
   releases.sort((a, b) => compare(triple(a.slice(1)), triple(b.slice(1))));
   return releases.at(-1);
 }
@@ -50,13 +56,12 @@ export type MajorMove =
  * over published tags of another form.
  */
 export function majorMove(tag: string, published: readonly string[]): Checked<MajorMove> {
-  if (!tag.startsWith("v") || !semver.test(tag.slice(1))) {
+  if (!versionTagForm.test(tag)) {
     return refuse(`the published tag is not v<major>.<minor>.<patch>: ${JSON.stringify(tag)}`);
   }
   const [major] = triple(tag.slice(1));
   const sameMajor = published.filter(
-    (each) =>
-      each.startsWith("v") && semver.test(each.slice(1)) && triple(each.slice(1))[0] === major,
+    (each) => versionTagForm.test(each) && triple(each.slice(1))[0] === major,
   );
   const newest = newestTag([...sameMajor, tag]) ?? tag;
   const majorTag = `v${major}`;
@@ -64,35 +69,98 @@ export function majorMove(tag: string, published: readonly string[]): Checked<Ma
   return accept({ major: majorTag, move: false, newest });
 }
 
-/** The timber version a release names, refused where it is not `<major>.<minor>.<patch>`. */
-export function timberVersion(version: string): Checked<string> {
-  if (!semver.test(version)) {
-    return refuse(`the timber version is not <major>.<minor>.<patch>: ${JSON.stringify(version)}`);
-  }
-  return accept(version);
-}
-
-/** Each asset's SHA-256, refused naming each asset the timber release lacks. */
-export function digestsOf(
-  timber: string,
-  downloads: Readonly<Record<Asset, Fetched>>,
-): Checked<Record<Asset, string>> {
-  const missing = assets.filter((asset) => !downloads[asset].ok);
-  if (missing.length > 0) {
-    const answers = missing.map((asset) => {
-      const fetched = downloads[asset];
-      return `${asset} (${fetched.ok ? "ok" : fetched.answer})`;
-    });
+/**
+ * The tag of the timber release that a run of the release script names: a
+ * version's tag `v<x.y.z>` or a fix build's `timber-<commit>`, as given, or
+ * a version `<x.y.z>`, as `release.yml` gives it, as its tag `v<x.y.z>`.
+ * It refuses `v0.0.0`, which names no release, and any other value.
+ */
+export function timberTag(given: string): Checked<string> {
+  const tag = semver.test(given) ? `v${given}` : given;
+  if (!isTag(tag)) {
     return refuse(
-      `timber ${timber} has no release with each asset the action installs: it lacks ${answers.join(" and ")}`,
+      `the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: ${JSON.stringify(given)}`,
     );
   }
-  const digests = {} as Record<Asset, string>;
+  if (tag === noRelease)
+    return refuse(`${noRelease} names no timber release: ${JSON.stringify(given)}`);
+  return accept(tag);
+}
+
+/** Whether the tag is a stuck release's fix build's, `timber-<commit>`. */
+export function isFixBuild(tag: string): boolean {
+  return fixBuildTagForm.test(tag);
+}
+
+/** Whether the download answered 404, the answer of an asset its release does not hold. */
+function notFound(fetched: Fetched): boolean {
+  return !fetched.ok && /^404\b/.test(fetched.answer);
+}
+
+/**
+ * Each asset's SHA-256. A version's release holds each asset the action
+ * installs, and is refused naming each one it lacks. A fix build holds the
+ * archives it was built for: each that answers 404 is one it lacks, left
+ * out. Any other failed download of a fix build is refused, and so is a
+ * fix build that holds none.
+ */
+export function digestsOf(
+  tag: string,
+  downloads: Readonly<Record<Asset, Fetched>>,
+): Checked<Partial<Record<Asset, string>>> {
+  const named = (asset: Asset) => {
+    const fetched = downloads[asset];
+    return `${asset} (${fetched.ok ? "ok" : fetched.answer})`;
+  };
+  const missing = assets.filter((asset) => !downloads[asset].ok);
+  if (isFixBuild(tag)) {
+    const failed = missing.filter((asset) => !notFound(downloads[asset]));
+    if (failed.length > 0) {
+      return refuse(
+        `the download of ${failed.map(named).join(" and ")} of the timber release ${tag} failed, and only 404 says that a fix build lacks an asset`,
+      );
+    }
+    if (missing.length === assets.length) {
+      return refuse(
+        `the timber release ${tag} holds no asset the action installs: it lacks ${missing.map(named).join(" and ")}`,
+      );
+    }
+  } else if (missing.length > 0) {
+    return refuse(
+      `the timber release ${tag} does not hold each asset the action installs: it lacks ${missing.map(named).join(" and ")}`,
+    );
+  }
+  const digests: Partial<Record<Asset, string>> = {};
   for (const asset of assets) {
     const fetched = downloads[asset];
     if (fetched.ok) digests[asset] = sha256(fetched.bytes);
   }
   return accept(digests);
+}
+
+/**
+ * The tag of the timber release that a previous release's file names. The
+ * releases made before the file named the tag, v1.0.0 to v1.0.2, name the
+ * version `<x.y.z>`, which is the tag `v<x.y.z>`; any other file is read
+ * as the action reads it.
+ */
+export function previousTimber(text: string): Checked<string> {
+  const read = readRelease(inTagForm(text));
+  return read.ok ? accept(read.value.timber) : refuse(read.words);
+}
+
+/** A release file whose timber is a version `<x.y.z>`, with its tag in its place; any other text as it is. */
+function inTagForm(text: string): string {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return text;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return text;
+  const { timber } = parsed as Record<string, unknown>;
+  if (typeof timber !== "string" || !semver.test(timber)) return text;
+  return JSON.stringify({ ...parsed, timber: `v${timber}` });
 }
 
 /** Each input of an action.yml, and whether a caller must give it. */
@@ -113,7 +181,7 @@ export const actionFiles: readonly string[] = ["action.yml", "push/action.yml"];
 /** The inputs of each action a tree holds, keyed by its metadata file. */
 export type Actions = Readonly<Record<string, Inputs>>;
 
-/** The previous release: its version, the timber release it names, and each action's inputs. */
+/** The previous release: its version, the tag of the timber release it names, and each action's inputs. */
 export interface Previous {
   readonly version: string;
   readonly timber: string;
@@ -153,7 +221,8 @@ export function actionBreaks(previous: Actions, current: Actions): string[] {
 /**
  * The next version: 1.0.0 first; the major where a caller's `with:` of an
  * action the previous release held would break; else the minor where the
- * release names another timber; else the patch.
+ * release names another timber release than the previous one's tag;
+ * else the patch.
  */
 export function nextVersion(
   previous: Previous | undefined,
@@ -167,11 +236,14 @@ export function nextVersion(
   return `${major}.${minor}.${patch + 1}`;
 }
 
-/** The release file a release commit writes. */
-export function renderRelease(timber: string, digests: Readonly<Record<Asset, string>>): string {
-  const lines = assets.map(
-    (asset) => `    ${JSON.stringify(asset)}: ${JSON.stringify(digests[asset])}`,
-  );
+/** The release file that a release commit, or the commit that names a fix build, writes. */
+export function renderRelease(
+  timber: string,
+  digests: Readonly<Partial<Record<Asset, string>>>,
+): string {
+  const lines = assets
+    .filter((asset) => digests[asset] !== undefined)
+    .map((asset) => `    ${JSON.stringify(asset)}: ${JSON.stringify(digests[asset])}`);
   return `{\n  "timber": ${JSON.stringify(timber)},\n  "assets": {\n${lines.join(",\n")}\n  }\n}\n`;
 }
 
