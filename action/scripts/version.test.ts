@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import {
   type Actions,
@@ -172,22 +173,44 @@ test("a timber release that lacks a Linux asset is refused, naming it", (t) => {
   const refused = digestsOf("0.13.0", {
     "timber-x86_64-linux.tar.gz": bytes("x86_64"),
     "timber-aarch64-linux.tar.gz": { ok: false, answer: "404 Not Found" },
+    "timber-aarch64-darwin.tar.gz": bytes("darwin"),
   });
   assert.equal(refused.ok, false);
   t.assert.snapshot(refused);
 });
 
-test("a timber release with both Linux assets gives each digest", () => {
+test("a timber release that lacks the darwin asset is refused, naming it", (t) => {
+  const refused = digestsOf("0.13.0", {
+    "timber-x86_64-linux.tar.gz": bytes("x86_64"),
+    "timber-aarch64-linux.tar.gz": bytes("aarch64"),
+    "timber-aarch64-darwin.tar.gz": { ok: false, answer: "404 Not Found" },
+  });
+  assert.equal(refused.ok, false);
+  t.assert.snapshot(refused);
+});
+
+test("a timber release that lacks two assets is refused, naming each", (t) => {
+  const refused = digestsOf("0.13.0", {
+    "timber-x86_64-linux.tar.gz": bytes("x86_64"),
+    "timber-aarch64-linux.tar.gz": { ok: false, answer: "404 Not Found" },
+    "timber-aarch64-darwin.tar.gz": { ok: false, answer: "404 Not Found" },
+  });
+  assert.equal(refused.ok, false);
+  t.assert.snapshot(refused);
+});
+
+test("a timber release with each of the three assets gives each digest", () => {
   const digests = digestsOf("0.18.0", {
     "timber-x86_64-linux.tar.gz": bytes("x86_64"),
     "timber-aarch64-linux.tar.gz": bytes("aarch64"),
+    "timber-aarch64-darwin.tar.gz": bytes("darwin"),
   });
   assert.ok(digests.ok);
-  assert.match(digests.value["timber-x86_64-linux.tar.gz"], /^[0-9a-f]{64}$/);
-  assert.notEqual(
-    digests.value["timber-x86_64-linux.tar.gz"],
-    digests.value["timber-aarch64-linux.tar.gz"],
-  );
+  assert.deepEqual(digests.value, {
+    "timber-x86_64-linux.tar.gz": createHash("sha256").update("x86_64").digest("hex"),
+    "timber-aarch64-linux.tar.gz": createHash("sha256").update("aarch64").digest("hex"),
+    "timber-aarch64-darwin.tar.gz": createHash("sha256").update("darwin").digest("hex"),
+  });
 });
 
 test("an action.yml's inputs, and which a caller must give", () => {
@@ -209,6 +232,7 @@ test("the release commit's release file and package.json", (t) => {
     renderRelease("0.18.0", {
       "timber-x86_64-linux.tar.gz": "a".repeat(64),
       "timber-aarch64-linux.tar.gz": "b".repeat(64),
+      "timber-aarch64-darwin.tar.gz": "c".repeat(64),
     }),
     { serializers: [(text: unknown) => String(text)] },
   );

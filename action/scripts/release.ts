@@ -1,6 +1,7 @@
 // The release: `node action/scripts/release.ts <timber version>`, run by
 // .github/workflows/release.yml from main's head. It reads the previous
-// release, downloads both Linux assets of the timber release, computes the
+// release, downloads each asset of the timber release that the action
+// installs, the two Linux archives and the macOS one, computes the
 // next version from the inputs of action.yml and push/action.yml at the
 // previous release and now, and writes action/release.json and
 // action/package.json's version for the release commit. An action
@@ -12,7 +13,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Checked } from "../src/checked.ts";
 import { assetUrl } from "../src/install.ts";
-import type { Asset } from "../src/machine.ts";
+import { type Asset, assets } from "../src/machine.ts";
 import { NodeSystem } from "../src/node-system.ts";
 import { readRelease } from "../src/release.ts";
 import type { Fetched } from "../src/system.ts";
@@ -23,7 +24,6 @@ import {
   digestsOf,
   type Inputs,
   inputsOf,
-  linuxAssets,
   newestTag,
   nextVersion,
   type Previous,
@@ -75,7 +75,7 @@ if (tag !== undefined) {
 }
 
 const downloads = {} as Record<Asset, Fetched>;
-for (const asset of linuxAssets) downloads[asset] = await system.download(assetUrl(timber, asset));
+for (const asset of assets) downloads[asset] = await system.download(assetUrl(timber, asset));
 const digests = must(digestsOf(timber, downloads));
 
 const actions: Record<string, Inputs> = {};

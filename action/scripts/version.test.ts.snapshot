@@ -1,7 +1,21 @@
 exports[`a timber release that lacks a Linux asset is refused, naming it 1`] = `
 {
   "ok": false,
-  "words": "timber 0.13.0 has no release with each Linux asset: it lacks timber-aarch64-linux.tar.gz (404 Not Found)"
+  "words": "timber 0.13.0 has no release with each asset the action installs: it lacks timber-aarch64-linux.tar.gz (404 Not Found)"
+}
+`;
+
+exports[`a timber release that lacks the darwin asset is refused, naming it 1`] = `
+{
+  "ok": false,
+  "words": "timber 0.13.0 has no release with each asset the action installs: it lacks timber-aarch64-darwin.tar.gz (404 Not Found)"
+}
+`;
+
+exports[`a timber release that lacks two assets is refused, naming each 1`] = `
+{
+  "ok": false,
+  "words": "timber 0.13.0 has no release with each asset the action installs: it lacks timber-aarch64-linux.tar.gz (404 Not Found) and timber-aarch64-darwin.tar.gz (404 Not Found)"
 }
 `;
 
@@ -55,7 +69,8 @@ exports[`the release commit's release file and package.json 1`] = `
   "timber": "0.18.0",
   "assets": {
     "timber-x86_64-linux.tar.gz": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "timber-aarch64-linux.tar.gz": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    "timber-aarch64-linux.tar.gz": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "timber-aarch64-darwin.tar.gz": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
   }
 }
 

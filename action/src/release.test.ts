@@ -11,17 +11,15 @@ test("main's release file names no timber release, and is refused", (t) => {
   t.assert.snapshot(read);
 });
 
-test("a release commit's file names its timber release and digests", () => {
-  const text = JSON.stringify({
-    timber: "0.18.0",
-    assets: { "timber-x86_64-linux.tar.gz": digest, "timber-aarch64-linux.tar.gz": digest },
-  });
-  assert.deepEqual(readRelease(text), {
+test("a release commit's file names its timber release and the digest of each of its three assets", () => {
+  const assets = {
+    "timber-x86_64-linux.tar.gz": digest,
+    "timber-aarch64-linux.tar.gz": digest,
+    "timber-aarch64-darwin.tar.gz": digest,
+  };
+  assert.deepEqual(readRelease(JSON.stringify({ timber: "0.18.0", assets })), {
     ok: true,
-    value: {
-      timber: "0.18.0",
-      assets: { "timber-x86_64-linux.tar.gz": digest, "timber-aarch64-linux.tar.gz": digest },
-    },
+    value: { timber: "0.18.0", assets },
   });
 });
 

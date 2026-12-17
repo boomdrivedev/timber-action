@@ -1,6 +1,7 @@
 // The release file, action/release.json, which names the timber release
-// that this release of the action installs and the SHA-256 of each of its
-// Linux assets. Main's names 0.0.0 and no digest
+// that this release of the action installs and the SHA-256 of each asset
+// of it that the action installs: the two Linux archives and the macOS
+// one. Main's names 0.0.0 and no digest
 // (main-names-version-0-0-0); only a release commit off main names a
 // timber release (a-release-tags-a-release-commit-off-main).
 
