@@ -1,12 +1,13 @@
 # A release of the action: a release commit off main's head that names one
-# timber release and the SHA-256 of each of its Linux assets, its tag
-# v<x.y.z>, and its GitHub release as a draft
-# (a-release-tags-a-release-commit-off-main). main itself names 0.0.0 and
-# no digest (main-names-version-0-0-0), and no branch is pushed. A
-# maintainer publishes the draft from its page with "Publish this Action to
-# the GitHub Marketplace" chosen, which lists it, since GitHub lists no
-# release that a workflow publishes (marketplace-action). On that publish,
-# major-tag.yml moves the major tag v<x> (action-release).
+# timber release and the SHA-256 of each asset the action installs, the two
+# Linux archives and the macOS one, its tag v<x.y.z>, and its GitHub
+# release as a draft (a-release-tags-a-release-commit-off-main). main
+# itself names 0.0.0 and no digest (main-names-version-0-0-0), and no
+# branch is pushed. A maintainer publishes the draft from its page with
+# "Publish this Action to the GitHub Marketplace" chosen, which lists it,
+# since GitHub lists no release that a workflow publishes
+# (marketplace-action). On that publish, major-tag.yml moves the major tag
+# v<x> (action-release).
 name: release
 
 on:

@@ -2,7 +2,8 @@
 // previous release, the timber release a release names, the next version,
 // the files a release commit writes, and whether a published release moves
 // its major tag (action-release). A release names one timber release and
-// the SHA-256 of each of its Linux assets, in a release commit off main
+// the SHA-256 of each asset the action installs, the two Linux archives and
+// the macOS one, in a release commit off main
 // (a-release-tags-a-release-commit-off-main). One release commit releases
 // both actions, the root's and the push action, which install its one
 // release file's timber (timbers-action-pushes-a-checks-jobs-cache-entries).
@@ -71,26 +72,23 @@ export function timberVersion(version: string): Checked<string> {
   return accept(version);
 }
 
-/** The Linux assets of a timber release, in the order a release file names them. */
-export const linuxAssets: readonly Asset[] = [assets.X64, assets.ARM64];
-
-/** Each Linux asset's SHA-256, refused naming each asset the timber release lacks. */
+/** Each asset's SHA-256, refused naming each asset the timber release lacks. */
 export function digestsOf(
   timber: string,
   downloads: Readonly<Record<Asset, Fetched>>,
 ): Checked<Record<Asset, string>> {
-  const missing = linuxAssets.filter((asset) => !downloads[asset].ok);
+  const missing = assets.filter((asset) => !downloads[asset].ok);
   if (missing.length > 0) {
     const answers = missing.map((asset) => {
       const fetched = downloads[asset];
       return `${asset} (${fetched.ok ? "ok" : fetched.answer})`;
     });
     return refuse(
-      `timber ${timber} has no release with each Linux asset: it lacks ${answers.join(" and ")}`,
+      `timber ${timber} has no release with each asset the action installs: it lacks ${answers.join(" and ")}`,
     );
   }
   const digests = {} as Record<Asset, string>;
-  for (const asset of linuxAssets) {
+  for (const asset of assets) {
     const fetched = downloads[asset];
     if (fetched.ok) digests[asset] = sha256(fetched.bytes);
   }
@@ -171,7 +169,7 @@ export function nextVersion(
 
 /** The release file a release commit writes. */
 export function renderRelease(timber: string, digests: Readonly<Record<Asset, string>>): string {
-  const lines = linuxAssets.map(
+  const lines = assets.map(
     (asset) => `    ${JSON.stringify(asset)}: ${JSON.stringify(digests[asset])}`,
   );
   return `{\n  "timber": ${JSON.stringify(timber)},\n  "assets": {\n${lines.join(",\n")}\n  }\n}\n`;

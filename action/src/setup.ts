@@ -14,7 +14,7 @@
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
 import { sha256 } from "./install.ts";
-import { type Asset, assets } from "./machine.ts";
+import type { Asset } from "./machine.ts";
 import type { ProtoAsset, SetupPins } from "./setup-pins.ts";
 import type { Ran, System } from "./system.ts";
 import { withoutInputs } from "./timber.ts";
@@ -43,11 +43,16 @@ export function checkSetups(wanted: string, names: readonly string[]): Checked<r
   return accept(names.filter(isKnown));
 }
 
+/** proto's asset for each runner, by the asset of timber that runner takes. */
+const protoAssets: Readonly<Record<Asset, ProtoAsset>> = {
+  "timber-x86_64-linux.tar.gz": "proto_cli-x86_64-unknown-linux-gnu.tar.xz",
+  "timber-aarch64-linux.tar.gz": "proto_cli-aarch64-unknown-linux-gnu.tar.xz",
+  "timber-aarch64-darwin.tar.gz": "proto_cli-aarch64-apple-darwin.tar.xz",
+};
+
 /** proto's asset for the runner's machine, by the asset of timber it takes. */
 export function protoAssetFor(asset: Asset): ProtoAsset {
-  return asset === assets.ARM64
-    ? "proto_cli-aarch64-unknown-linux-gnu.tar.xz"
-    : "proto_cli-x86_64-unknown-linux-gnu.tar.xz";
+  return protoAssets[asset];
 }
 
 /** The address of a proto release's asset. */

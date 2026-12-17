@@ -1,16 +1,18 @@
 // The setups' pins, action/setups.json, which name the proto release
 // that the action installs for an installation whose setup is proto: its
-// version and the SHA-256 of its asset for each Linux machine, by the
-// asset's name (installation-setup). A change moves a pin; the release
-// script leaves the file as it is.
+// version and the SHA-256 of its asset for each runner the action takes,
+// by the asset's name, at the digests sluice's own pins name
+// (installation-setup; an-installation-applied-in-ci-names-its-setup). A
+// change moves a pin; the release script leaves the file as it is.
 
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
 
-/** proto's release assets: a Linux runner with glibc on X64 or on ARM64. */
+/** proto's release assets: a Linux runner with glibc on X64 or on ARM64, and a macOS runner on ARM64. */
 export const protoAssets = [
   "proto_cli-x86_64-unknown-linux-gnu.tar.xz",
   "proto_cli-aarch64-unknown-linux-gnu.tar.xz",
+  "proto_cli-aarch64-apple-darwin.tar.xz",
 ] as const;
 export type ProtoAsset = (typeof protoAssets)[number];
 
@@ -57,6 +59,7 @@ export function readSetupPins(text: string | undefined): Checked<SetupPins> {
     return wrong("proto.version", "a version <major>.<minor>.<patch>", proto.version);
   }
   const assets = isObject(proto.assets) ? proto.assets : {};
+  const digests = {} as Record<ProtoAsset, string>;
   for (const asset of protoAssets) {
     const each = assets[asset];
     if (each === undefined) {
@@ -65,14 +68,7 @@ export function readSetupPins(text: string | undefined): Checked<SetupPins> {
     if (typeof each !== "string" || !digest.test(each)) {
       return wrong(`proto.assets.${asset}`, "a SHA-256 of 64 lowercase hexadecimal digits", each);
     }
+    digests[asset] = each;
   }
-  return accept({
-    proto: {
-      version: proto.version,
-      assets: {
-        "proto_cli-x86_64-unknown-linux-gnu.tar.xz": assets[protoAssets[0]] as string,
-        "proto_cli-aarch64-unknown-linux-gnu.tar.xz": assets[protoAssets[1]] as string,
-      },
-    },
-  });
+  return accept({ proto: { version: proto.version, assets: digests } });
 }
