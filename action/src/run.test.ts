@@ -269,7 +269,25 @@ const shouldRun = (version: string) => ({
   answer: "ok",
   value: { state: "at", version, index: "sha256:9a" },
 });
-const statusSays = (should: unknown, setup?: unknown) =>
+/** An installation of status's answer: staging of control-plane on stable, unless named otherwise. */
+const installed = (
+  should: unknown,
+  how: {
+    readonly installation?: string;
+    readonly component?: string;
+    readonly channel?: string;
+    readonly setup?: unknown;
+  } = {},
+) => ({
+  installation: how.installation ?? "staging",
+  component: how.component ?? "control-plane",
+  channel: how.channel ?? "stable",
+  waits: false,
+  approvers: [],
+  should,
+  ...(how.setup === undefined ? {} : { setup: how.setup }),
+});
+const statusSays = (installations: readonly unknown[]) =>
   printed({
     answer: "ok",
     value: {
@@ -277,23 +295,7 @@ const statusSays = (should: unknown, setup?: unknown) =>
       asked_at: 1,
       installations: {
         answer: "ok",
-        value: {
-          converged: 0,
-          behind: 1,
-          waiting: 0,
-          unreadable: 0,
-          installations: [
-            {
-              installation: "staging",
-              component: "control-plane",
-              channel: "stable",
-              waits: false,
-              approvers: [],
-              should,
-              ...(setup === undefined ? {} : { setup }),
-            },
-          ],
-        },
+        value: { converged: 0, behind: 1, waiting: 0, unreadable: 0, installations },
       },
     },
     drive: "d1",
@@ -325,7 +327,7 @@ const checkedOut = (fake: FakeSystem) =>
     .map((ran) => ran.args.at(-1));
 
 test("an environment's apply runs at the revision of the version that status and verify name", async () => {
-  const status = statusSays(shouldRun("1.2.0"));
+  const status = statusSays([installed(shouldRun("1.2.0"))]);
   const fake = runner(
     { drive: "d1", component: "control-plane", environment: "staging" },
     staging(ok(status)),
@@ -364,7 +366,7 @@ test("an environment's apply runs at the revision of the version that status and
 test("a dispatch that names no component verifies the component status names, and applies with none", async () => {
   const fake = runner(
     { drive: "d1", environment: "staging" },
-    staging(ok(statusSays(shouldRun("1.2.0")))),
+    staging(ok(statusSays([installed(shouldRun("1.2.0"))]))),
   );
   assert.equal(await run(fake), 0);
   assert.deepEqual(
@@ -381,7 +383,7 @@ test("a dispatch that names no component verifies the component status names, an
 test("an installation that should run nothing applies at the run's commit, saying why", async () => {
   const fake = runner(
     { drive: "d1", environment: "staging" },
-    staging(ok(statusSays({ answer: "ok", value: { state: "empty" } }))),
+    staging(ok(statusSays([installed({ answer: "ok", value: { state: "empty" } })]))),
   );
   assert.equal(await run(fake), 0);
   assert.deepEqual(
@@ -420,7 +422,11 @@ test("a verify answered refused applies at the run's commit, carrying its words"
   });
   const fake = runner(
     { drive: "d1", environment: "staging" },
-    staging(ok(statusSays(shouldRun("1.2.0"))), { code: 1, stdout: refusal, stderr: "" }),
+    staging(ok(statusSays([installed(shouldRun("1.2.0"))])), {
+      code: 1,
+      stdout: refusal,
+      stderr: "",
+    }),
   );
   assert.equal(await run(fake), 0);
   assert.deepEqual(
@@ -436,7 +442,7 @@ test("a revision git cannot check out fails the step, with no apply and no outpu
   const r9 = "9f".repeat(20);
   const fake = runner(
     { drive: "d1", environment: "staging" },
-    staging(ok(statusSays(shouldRun("1.2.0"))), ok(verifiedAt(r9))),
+    staging(ok(statusSays([installed(shouldRun("1.2.0"))])), ok(verifiedAt(r9))),
   );
   const git = fake.programs.get("git");
   fake.programs.set("git", (args, options, system) =>
@@ -469,10 +475,22 @@ function withSetup(
   atR2: Record<string, string> = { ".prototools": 'bun = "1.3.0"\n' },
   protoInstall: Ran = ok(""),
 ): FakeSystem {
-  const fake = runner(
-    { drive: "d1", environment: "staging" },
-    staging(ok(statusSays(shouldRun("1.2.0"), setup))),
+  return settingUp(
+    runner(
+      { drive: "d1", environment: "staging" },
+      staging(ok(statusSays([installed(shouldRun("1.2.0"), { setup })]))),
+    ),
+    atR2,
+    protoInstall,
   );
+}
+
+/** The runner, whose checkout at r2 holds the files given, and whose proto answers `proto install` so. */
+function settingUp(
+  fake: FakeSystem,
+  atR2: Record<string, string> = { ".prototools": 'bun = "1.3.0"\n' },
+  protoInstall: Ran = ok(""),
+): FakeSystem {
   fake.setEnv("GITHUB_PATH", "/runner/path");
   const git = fake.programs.get("git");
   fake.programs.set("git", (args, options, system) => {
@@ -744,16 +762,18 @@ test("a run that installed proto removes its folder, puts nothing on PATH, and g
   }
 });
 
-/** A runner whose step is the action on a push of the ref, and whose timber answers so. */
+const zeros = "0".repeat(40);
+
+/** A runner whose step is the action on a push of the ref, deleted or not, and whose timber answers so. */
 function pusher(
   answers: (args: readonly string[]) => Ran,
   ref = "refs/heads/main",
-  branch = "main",
+  deleted = false,
 ): FakeSystem {
   const fake = runner({}, answers);
   fake.setEnv("GITHUB_EVENT_NAME", "push");
   fake.setEnv("INPUT_DRIVE", "d1");
-  fake.place("/runner/event.json", JSON.stringify({ ref, repository: { default_branch: branch } }));
+  fake.place("/runner/event.json", JSON.stringify({ ref, deleted, after: deleted ? zeros : sha }));
   return fake;
 }
 
@@ -852,11 +872,7 @@ test("a push publishes its head and follows the version, sets the outputs, and r
 
 test("a publish that names no version follows nothing, and succeeds with published {}", async () => {
   const publish = published([unchanged("web")]);
-  const fake = pusher(
-    () => ({ code: 0, stdout: publish, stderr: "" }),
-    "refs/heads/trunk",
-    "trunk",
-  );
+  const fake = pusher(() => ({ code: 0, stdout: publish, stderr: "" }), "refs/heads/trunk");
   assert.equal(await run(fake), 0);
   assert.deepEqual(
     timberRuns(fake).map((ran) => ran.args),
@@ -945,10 +961,235 @@ test("a follow that exits 1 fails the step, published still set, and each later 
   );
 });
 
-test("a push of another branch is refused before any download, file or process", async () => {
-  const fake = pusher(() => assert.fail("timber ran"), "refs/heads/feature");
+const bolt = "bolt/flume-reads-its-store";
+
+test("a push of a bolt's branch publishes and follows on that branch", async () => {
+  const publish = published([version("site", "0.31.0-bolt.flume-reads-its-store.2")]);
+  const fake = pusher(
+    (args) =>
+      args[0] === "publish"
+        ? { code: 0, stdout: publish, stderr: "" }
+        : { code: 0, stdout: followed("site", { [`alpha/${bolt}`]: "ok" }), stderr: "" },
+    `refs/heads/${bolt}`,
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [publishOf(bolt), followOf("site", "0.31.0-bolt.flume-reads-its-store.2", bolt)],
+  );
+  assert.equal(outputs(fake).answer, "ok");
+});
+
+test("a push of a tag is refused before any download, file or process", async () => {
+  const fake = pusher(() => assert.fail("timber ran"), "refs/tags/v1.0.0");
   assert.equal(await run(fake), 1);
   assert.deepEqual(fake.acts, []);
   assert.equal(fake.printed.length, 1);
-  assert.match(fake.printed[0] ?? "", /^::error::.*main.*refs\/heads\/feature/);
+  assert.match(fake.printed[0] ?? "", /^::error::.*refs\/tags\/v1\.0\.0/);
+});
+
+test("a push that deleted its branch does nothing, says so, and succeeds", async () => {
+  const fake = pusher(() => assert.fail("timber ran"), `refs/heads/${bolt}`, true);
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(fake.acts, []);
+  assert.equal(fake.printed.length, 1);
+  assert.ok(fake.printed[0]?.includes(`refs/heads/${bolt}`));
+  assert.ok(!fake.printed[0]?.startsWith("::error::"));
+  assert.deepEqual(outputs(fake), {});
+});
+
+test("a push with a credential of no value writes and binds the others, says so, and publishes", async () => {
+  let bindings: string | undefined;
+  const fake = pusher(() => {
+    bindings = fake.text(`${root}/config/timber/config.toml`);
+    return { code: 0, stdout: published([unchanged("web")]), stderr: "" };
+  });
+  fake.setEnv("INPUT_CREDENTIALS", "cloudflare=\nonepassword=ops_ab\n");
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [publishOf("main")],
+  );
+  assert.deepEqual(
+    fake
+      .actsOf("write")
+      .map((write) => write.path)
+      .filter((path) => path.startsWith(`${root}/credentials/`)),
+    [`${root}/credentials/onepassword`],
+  );
+  assert.ok(
+    bindings?.includes(`[credentials]\n"onepassword" = "${root}/credentials/onepassword"\n`),
+  );
+  assert.ok(!bindings?.includes("cloudflare"));
+  assert.ok(fake.printed.some((line) => line.includes("cloudflare") && line.includes("line 1")));
+  assert.equal(fake.printed.filter((line) => line.startsWith("::error::")).length, 0);
+});
+
+/** A runner whose step is the action on the deletion of the ref, of the kind, and whose timber answers so. */
+function deleter(
+  answers: (args: readonly string[]) => Ran,
+  ref = bolt,
+  refType = "branch",
+  drive = "d1",
+): FakeSystem {
+  const fake = runner({}, answers);
+  fake.setEnv("GITHUB_EVENT_NAME", "delete");
+  fake.setEnv("INPUT_DRIVE", drive);
+  fake.place("/runner/event.json", JSON.stringify({ ref, ref_type: refType, pusher_type: "user" }));
+  return fake;
+}
+
+const closeOf = (branch: string) => ["close", "--branch", branch, "--drive", "d1", "--json"];
+
+test("a deleted branch runs one close at the run's commit, sets its outputs, and removes the run's folder", async () => {
+  const closed = printed({ answer: "ok", value: { branch: bolt, closed: [] }, drive: "d1" });
+  const fake = deleter(() => ok(closed));
+  assert.equal(await run(fake), 0);
+  const runs = timberRuns(fake);
+  assert.deepEqual(
+    runs.map((ran) => ran.args),
+    [closeOf(bolt)],
+  );
+  assert.equal(runs[0]?.cwd, `${root}/checkout`);
+  assert.deepEqual(checkedOut(fake), [sha]);
+  assert.deepEqual(outputs(fake), { answer: "ok", result: closed.trim() });
+  assert.equal(fake.printed.filter((line) => line.startsWith("::error::")).length, 0);
+  assert.deepEqual(fake.actsOf("remove"), [{ kind: "remove", path: root }]);
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+test("a deleted branch whose close is refused fails the step, carrying timber's words", async () => {
+  const refusal = printed({
+    answer: "refused",
+    refused: {
+      source: { seam: "policy", profile: ".config/timber/policy.toml" },
+      why: "signer",
+      said: "the policy's signer does not list this workflow\n",
+    },
+    drive: "d1",
+  });
+  const fake = deleter(() => ({ code: 1, stdout: refusal, stderr: "" }));
+  assert.equal(await run(fake), 1);
+  assert.equal(outputs(fake).answer, "refused");
+  const failure = fake.printed.at(-1) ?? "";
+  assert.match(failure, /^::error::timber close answered refused by policy/);
+  assert.ok(failure.includes("does not list this workflow"));
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+test("a deleted branch whose close printed no answer fails the step naming its exit, with no output", async () => {
+  const fake = deleter(() => ({
+    code: 2,
+    stdout: "",
+    stderr: "error: unrecognized subcommand 'close'\n",
+  }));
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(outputs(fake), {});
+  assert.equal(
+    fake.printed.at(-1),
+    "::error::timber close printed no answer: it exited 2: error: unrecognized subcommand 'close'",
+  );
+});
+
+test("a deleted branch with no drive is refused naming drive before any download, file or process", async () => {
+  const fake = deleter(() => assert.fail("timber ran"), bolt, "branch", "");
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(fake.acts, []);
+  assert.equal(fake.printed.length, 1);
+  assert.match(fake.printed[0] ?? "", /^::error::.*names no drive/);
+});
+
+test("a deleted tag with no drive does nothing, says so, and succeeds", async () => {
+  const fake = deleter(() => assert.fail("timber ran"), "v0.2.0", "tag", "");
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(fake.acts, []);
+  assert.equal(fake.printed.length, 1);
+  assert.ok(fake.printed[0]?.includes("v0.2.0"));
+  assert.ok(!fake.printed[0]?.startsWith("::error::"));
+  assert.deepEqual(outputs(fake), {});
+});
+
+// A pattern's installation, preview of site, named once for each bolt's channel.
+const previewOn = (channel: string, version: string, setup?: unknown) =>
+  installed(shouldRun(version), { installation: "preview", component: "site", channel, setup });
+
+test("a dispatch of a bolt's channel verifies, sets up and applies the installation of that channel", async () => {
+  const fake = settingUp(
+    runner(
+      { drive: "d1", component: "site", environment: "preview", channel: "alpha/b" },
+      staging(
+        ok(
+          statusSays([
+            previewOn("alpha/a", "0.31.0-bolt.a.1"),
+            previewOn("alpha/b", "0.31.0-bolt.b.4", "proto"),
+          ]),
+        ),
+      ),
+    ),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [
+      ["status", "--component", "site", "--drive", "d1", "--json"],
+      ["verify", "0.31.0-bolt.b.4", "--component", "site", "--json"],
+      [
+        "apply",
+        "preview",
+        "--component",
+        "site",
+        "--channel",
+        "alpha/b",
+        "--drive",
+        "d1",
+        "--json",
+      ],
+    ],
+  );
+  assert.deepEqual(order(fake), [
+    `git checkout ${sha}`,
+    "timber status",
+    "timber verify",
+    `git checkout ${r2}`,
+    "tar",
+    "proto install",
+    "timber apply",
+  ]);
+  assert.ok(applyOf(fake)?.env.PATH?.startsWith(protoPath));
+  assert.ok(
+    fake.printed.includes("timber-action installs the setup proto for preview of site for alpha/b"),
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("a dispatch of a channel that status names for no installation applies at the run's commit, saying so", async () => {
+  const fake = runner(
+    { drive: "d1", component: "site", environment: "preview", channel: "alpha/b" },
+    staging(ok(statusSays([previewOn("alpha/a", "0.31.0-bolt.a.1")]))),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [
+      ["status", "--component", "site", "--drive", "d1", "--json"],
+      [
+        "apply",
+        "preview",
+        "--component",
+        "site",
+        "--channel",
+        "alpha/b",
+        "--drive",
+        "d1",
+        "--json",
+      ],
+    ],
+  );
+  assert.deepEqual(checkedOut(fake), [sha]);
+  assert.ok(
+    fake.printed.some(
+      (line) => line.includes(sha) && line.includes("preview") && line.includes("alpha/b"),
+    ),
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
 });

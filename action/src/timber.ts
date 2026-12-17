@@ -1,6 +1,11 @@
-// timber's runs: the command lines of the apply, the follow, the publish
-// and the follow of a version, the environment each runs in, and the
-// reading of timber's answer. timber prints one JSON document,
+// timber's runs: the command lines of the apply, the follow, the publish,
+// the follow of a version and the close of a deleted branch, the
+// environment each runs in, and the reading of timber's answer. An apply
+// names the channel that the dispatch names, the one that the
+// environment's installation follows for this apply, such as one channel
+// that the pattern alpha/* makes (each-bolt-moves-an-alpha-channel-of-its-own).
+// The close names the deleted branch, as the publish and the follow name
+// the pushed one, and timber judges which channels that branch moved. timber prints one JSON document,
 // {"answer": "ok" | "refused" | "unreadable" | "absent", ...}, as timber
 // 0.18.0 prints it (timber-seams' answer_json), and exits 0, 1, 3 or 4
 // for the four. A follow's ok answer holds each channel it followed, each
@@ -16,6 +21,9 @@
 // {"answer", "value": {"state": "at", "version", "index"} | {"state":
 // "empty"}} (timber-core's InstallationStatus and HeadAt), and verify's
 // version, naming the revision its tag names (timber-core's Verified).
+// status names an installation once for each channel that it follows,
+// its `channel` beside its name, so the one installation of a dispatched
+// channel is the one of that `channel`.
 // The same installation of status's answer names its setup, `setup`
 // beside `applied_by`, one name or a list of names in their install
 // order, where a timber that reads the installation's binding hands it
@@ -30,13 +38,18 @@ import type { Ran } from "./system.ts";
 export const kinds = ["ok", "refused", "unreadable", "absent"] as const;
 export type Kind = (typeof kinds)[number];
 
-/** The arguments of timber's one command for the dispatch: an apply, or a follow of the component. */
+/**
+ * The arguments of timber's one command for the dispatch: an apply, of the
+ * dispatched channel where the dispatch names one, or a follow of the
+ * component.
+ */
 export function timberArgs(dispatch: Dispatch): string[] {
   const component = dispatch.component === undefined ? [] : ["--component", dispatch.component];
   const drive = ["--drive", dispatch.drive, "--json"];
-  return dispatch.target.kind === "environment"
-    ? ["apply", dispatch.target.environment, ...component, ...drive]
-    : ["follow", ...component, ...drive];
+  const target = dispatch.target;
+  if (target.kind === "after") return ["follow", ...component, ...drive];
+  const channel = target.channel === undefined ? [] : ["--channel", target.channel];
+  return ["apply", target.environment, ...component, ...channel, ...drive];
 }
 
 /** The arguments of status's read, of the dispatched component where the dispatch names one. */
@@ -50,7 +63,7 @@ export function verifyArgs(version: string, component: string): string[] {
   return ["verify", version, "--component", component, "--json"];
 }
 
-/** The arguments of the publish of the push's head, on the default branch. */
+/** The arguments of the publish of the push's head, on the pushed branch. */
 export function publishArgs(head: string, branch: string, drive: string): string[] {
   return ["publish", head, "--branch", branch, "--drive", drive, "--json"];
 }
@@ -68,6 +81,11 @@ export function followArgs(release: Release, branch: string, drive: string): str
     drive,
     "--json",
   ];
+}
+
+/** The arguments of the close of a deleted branch, in the drive. */
+export function closeArgs(branch: string, drive: string): string[] {
+  return ["close", "--branch", branch, "--drive", drive, "--json"];
 }
 
 /** The runner's variables less the action's inputs and saved state, each `INPUT_*` and `STATE_*`. */
@@ -188,20 +206,28 @@ function runKind(ran: Ran, parts: readonly Kind[] | undefined): Kind {
   return worst([exitKind(ran.code), ...parts]);
 }
 
-/** The outcome of an apply: its answer, and the step's failure on any answer but ok. */
-export function readApply(ran: Ran): Outcome {
-  const parsed = parse("apply", ran);
+/**
+ * The outcome of a single command, an apply or a close, named by its
+ * command: its answer, and the step's failure on any answer but ok or any
+ * exit but 0.
+ */
+export function readCommand(command: "apply" | "close", ran: Ran): Outcome {
+  const parsed = parse(command, ran);
   if ("failed" in parsed) return parsed.failed;
   const kind = kindOf(parsed.answer) as Kind;
   const result = ran.stdout.trim();
   if (kind !== "ok") {
-    return { answer: kind, result, failed: `timber apply answered ${reasonWords(parsed.answer)}` };
+    return {
+      answer: kind,
+      result,
+      failed: `timber ${command} answered ${reasonWords(parsed.answer)}`,
+    };
   }
   if (ran.code !== 0) {
     return {
       answer: kind,
       result,
-      failed: `timber apply answered ok and exited ${ran.code}: ${ran.stderr.trim()}`,
+      failed: `timber ${command} answered ok and exited ${ran.code}: ${ran.stderr.trim()}`,
     };
   }
   return { answer: kind, result, failed: undefined };
@@ -215,7 +241,7 @@ export interface Should {
 
 /** The one installation of the environment's name in status's answer, as read once. */
 export interface Installation {
-  /** The installation as a person names it: its environment, and its component where the dispatch names one. */
+  /** The installation as a person names it: its environment, and its component and its channel where the dispatch names them. */
   readonly wanted: string;
   /** The version it should run, or why status names none. */
   readonly should: Checked<Should>;
@@ -224,14 +250,16 @@ export interface Installation {
 }
 
 /**
- * The one installation of the environment's name, of the component where
- * one is named, in status's answer, with the version it should run and
- * its setup each read from it; or why status names no one installation.
+ * The one installation of the environment's name, of the component and of
+ * the channel where each is named, in status's answer, with the version it
+ * should run and its setup each read from it; or why status names no one
+ * installation.
  */
 export function readInstallation(
   ran: Ran,
   environment: string,
   component: string | undefined,
+  channel: string | undefined,
 ): Checked<Installation> {
   const answer = answered(ran);
   if (answer === undefined) return refuse(noAnswer("status", ran));
@@ -247,9 +275,10 @@ export function readInstallation(
   const named = listed.filter(
     (each) =>
       each.installation === environment &&
-      (component === undefined || each.component === component),
+      (component === undefined || each.component === component) &&
+      (channel === undefined || each.channel === channel),
   );
-  const wanted = component === undefined ? environment : `${environment} of ${component}`;
+  const wanted = `${environment}${component === undefined ? "" : ` of ${component}`}${channel === undefined ? "" : ` for ${channel}`}`;
   if (named.length === 0) return refuse(`timber status names no installation ${wanted}`);
   if (named.length > 1) {
     const of = named.map((each) => String(each.component)).join(", ");
@@ -267,15 +296,16 @@ export function readInstallation(
 
 /**
  * The version that the one installation of the environment's name, of the
- * component where one is named, should run, read from status's answer; or
- * why status names none.
+ * component and of the channel where each is named, should run, read from
+ * status's answer; or why status names none.
  */
 export function readShould(
   ran: Ran,
   environment: string,
   component: string | undefined,
+  channel: string | undefined,
 ): Checked<Should> {
-  const found = readInstallation(ran, environment, component);
+  const found = readInstallation(ran, environment, component, channel);
   return found.ok ? found.value.should : found;
 }
 

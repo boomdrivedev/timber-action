@@ -10,7 +10,8 @@ The setup that an installation applied in CI names, which gets the repository's 
 For a dispatch that names an environment, the action SHALL read the
 installation's setup from the `timber status` answer that names its
 version: the `setup` of the one installation of the environment's name,
-one name or a list of names in their install order
+of the dispatched channel where the dispatch names one, one name or a
+list of names in their install order
 (`an-installation-applied-in-ci-names-its-setup`). It SHALL install each
 setup in that order before the apply.
 
@@ -24,13 +25,19 @@ setup in that order before the apply.
 - **WHEN** status names one installation `staging` whose `setup` is `["proto"]`
 - **THEN** the action installs proto before timber's apply, as for `"proto"`
 
+#### Scenario: A bolt's preview that names proto
+
+- **WHEN** the dispatch names `environment` `preview` and `channel` `alpha/b`, and status names the installation `preview` for `alpha/b` with `setup` `"proto"`
+- **THEN** the action installs proto before timber's apply of `preview` for `alpha/b`
+
 ### Requirement: An installation with no setup applies with the runner's variables
 
-Where status names no one installation of the environment's name, or
-does not answer, or the installation names no `setup` or an empty list,
-the action SHALL print why, install no setup, and run timber's apply
-with the runner's variables. A read that names no setup SHALL fail
-nothing of its own.
+Where status names no one installation of the environment's name, of
+the dispatched channel where the dispatch names one, or does not
+answer, or the installation names no `setup` or an empty list, the
+action SHALL print why, install no setup, and run timber's apply with
+the runner's variables. A read that names no setup SHALL fail nothing of
+its own.
 
 #### Scenario: A timber whose status names no setup
 
