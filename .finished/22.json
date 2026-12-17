@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 22,
+  "branch": "bolt/timbers-action-runs-the-one-timber-workflow",
+  "head": "88c47859e6423128842707b56f1707b472c887c0",
+  "from": {
+    "agent": "change/timbers-action-acts-on-each-event-of-the-one-timber-workflow",
+    "worktree": "change/timbers-action-acts-on-each-event-of-the-one-timber-workflow",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/change--timbers-action-acts-on-each-event-of-the-one-timber-workflow",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-17T17:26:57Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "6ad909e8cef431e9071dc702fa7097b8a928e58e",
+    "on": "61d54cafe5e480cd09646bd4d32f61fa656f8a01",
+    "submissions": [
+      22
+    ]
+  },
+  "result": "passed",
+  "landed_as": "f5737877d68f5a15eedefbd6e2e289018ca02df0",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 17000,
+  "span": "00-f0f27b252725d1bcb2da427a34523147-74d4abe75d3bfb2a-01"
+}

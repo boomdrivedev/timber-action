@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/timbers-action-runs-the-one-timber-workflow",
+  "log": "sluice/log@1",
+  "base": "f5737877d68f5a15eedefbd6e2e289018ca02df0",
+  "verified": true,
+  "covered_by": {
+    "at": "f5737877d68f5a15eedefbd6e2e289018ca02df0",
+    "result": "passed",
+    "ran": 1,
+    "replayed": 6
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "f5737877d68f5a15eedefbd6e2e289018ca02df0",
+  "made_from": "main",
+  "kept": "2026-12-17T17:27:25Z"
+}
