@@ -5,10 +5,17 @@ exports[`a download that fails is refused, naming the address and its answer 1`]
 }
 `;
 
+exports[`a fix build that holds no archive for the runner is refused before any download 1`] = `
+{
+  "ok": false,
+  "words": "the release file names no SHA-256 of timber-aarch64-darwin.tar.gz of the timber release timber-8425f0c"
+}
+`;
+
 exports[`a release file that names no digest of the asset is refused before any download 1`] = `
 {
   "ok": false,
-  "words": "the release file names no SHA-256 of timber-x86_64-linux.tar.gz of timber 0.18.0"
+  "words": "the release file names no SHA-256 of timber-x86_64-linux.tar.gz of the timber release v0.18.0"
 }
 `;
 
@@ -19,9 +26,16 @@ exports[`a tar that fails is refused, naming its exit code and its words 1`] = `
 }
 `;
 
-exports[`an asset whose digest differs is refused, and nothing is extracted 1`] = `
+exports[`an asset whose digest differs is refused, naming the release's tag, and nothing is extracted 1`] = `
 {
   "ok": false,
-  "words": "timber-x86_64-linux.tar.gz of timber 0.18.0 has the SHA-256 c329b880cb20cd8419cdd1ce841588ac357eb1a82f0a90b3f0537aa76a2b610a as downloaded, and the release file names 0000000000000000000000000000000000000000000000000000000000000000, so no timber is extracted"
+  "words": "timber-x86_64-linux.tar.gz of the timber release v0.18.0 has the SHA-256 c329b880cb20cd8419cdd1ce841588ac357eb1a82f0a90b3f0537aa76a2b610a as downloaded, and the release file names 0000000000000000000000000000000000000000000000000000000000000000, so no timber is extracted"
+}
+`;
+
+exports[`an asset whose digest differs is refused, naming the release's tag, and nothing is extracted 2`] = `
+{
+  "ok": false,
+  "words": "timber-x86_64-linux.tar.gz of the timber release timber-8425f0c has the SHA-256 c329b880cb20cd8419cdd1ce841588ac357eb1a82f0a90b3f0537aa76a2b610a as downloaded, and the release file names 0000000000000000000000000000000000000000000000000000000000000000, so no timber is extracted"
 }
 `;

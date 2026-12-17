@@ -2,9 +2,11 @@
 // .github/workflows/major-tag.yml when a maintainer publishes a release. It
 // decides whether `v<major>` moves to the published tag: it moves where the
 // tag is the newest published release of its major, and stays where it is
-// otherwise (action-release). It refuses a tag that is not `v<x.y.z>` before
-// it runs anything, lists the tag of each published release with `gh`,
-// leaving out drafts, prints its answer, and writes `major` and `move` to
+// otherwise (action-release). It reads each tag by the form of a version's
+// tag, `v<x.y.z>`, that action/src/release.ts holds for the release file,
+// and refuses a published tag of any other form before it runs anything.
+// It lists the tag of each published release with `gh`, leaving out
+// drafts, prints its answer, and writes `major` and `move` to
 // $GITHUB_OUTPUT where the runner gives one.
 
 import type { Checked } from "../src/checked.ts";

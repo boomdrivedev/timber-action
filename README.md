@@ -399,14 +399,32 @@ its follows reach the drive's store only with a timber release that
 carries the sync.
 
 The workflow refuses to run off main. `action/scripts/release.ts`
+takes timber's version, `0.18.0`, as the release's tag `v0.18.0`, and
 downloads `timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz`
-and `timber-aarch64-darwin.tar.gz` of that timber release, and refuses a
-version that is not `<major>.<minor>.<patch>` or a release that lacks any
-of the three. It writes the timber version and the SHA-256 of each asset
-into `action/release.json`, and the action's version into
+and `timber-aarch64-darwin.tar.gz` from that tag. It refuses a timber
+release that is not a version `<major>.<minor>.<patch>` or a tag, and a
+release that lacks any of the three. It writes the tag and the SHA-256 of
+each asset into `action/release.json`, and the action's version into
 `action/package.json`, in a release commit off main,
-`chore(release): v<x.y.z>`. Main keeps naming `0.0.0` and no digest, so a
-job that uses `@main` installs nothing.
+`chore(release): v<x.y.z>`:
+
+```json
+{
+  "timber": "v0.18.0",
+  "assets": {
+    "timber-x86_64-linux.tar.gz": "f3f599c2…",
+    "timber-aarch64-linux.tar.gz": "546c6e54…",
+    "timber-aarch64-darwin.tar.gz": "5798f573…"
+  }
+}
+```
+
+The action downloads each asset from the tag that the file names,
+`https://github.com/boomdrivedev/timber/releases/download/<tag>/<asset>`,
+and extracts none whose SHA-256 differs from the file's. Main's file
+names `v0.0.0` and no digest, which names no release, so a job that uses
+`@main` installs nothing. The file's shape is sluice-action's: one shape
+for both actions.
 
 The version follows the inputs of `action.yml` and of `push/action.yml`
 at the previous release:
@@ -416,6 +434,8 @@ at the previous release:
   required input added moves the major: a caller's `with:` would break.
 - An action that the previous release did not hold breaks no caller.
 - Otherwise, a release that names another timber release moves the minor.
+  A previous release whose file names a version, as `v1.0.0` to `v1.0.2`
+  do, counts as naming that version's tag.
 - Any other release moves the patch.
 
 The workflow pushes the tag `v<x.y.z>`, naming the release commit, and
@@ -449,6 +469,27 @@ category.
 
 To roll a release back, move `v<x>` back to the previous release's
 commit by hand.
+
+### A stuck release's fix build
+
+Where a release of timber is stuck, its fix's commit is built on a host
+and put on a GitHub prerelease of `boomdrivedev/timber` whose tag names
+the commit, such as `timber-8425f0c`. A commit of timber-action names
+that tag, and each workflow that the stuck release stops uses the action
+at that commit by its full hash. The release script writes that commit's
+file:
+
+```console
+node action/scripts/release.ts timber-8425f0c
+```
+
+It downloads each asset from the prerelease, writes the tag and the
+SHA-256 of each asset that the prerelease holds into
+`action/release.json`, and writes nothing else: that commit is no
+release, and names no version. An asset that answers 404 is one the fix
+build lacks, and the script names it; the action at that commit refuses
+the runner that takes it, before any download. Any other failed download
+refuses the fix build, and writes nothing.
 
 ## License
 
