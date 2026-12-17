@@ -1,5 +1,45 @@
 exports[`the dispatch's table of cases 1`] = `
 {
+  "case": "a-channel-with-an-after",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch names both channel and after, and a follow of an after channel takes no channel"
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 10`] = `
+{
+  "case": "name-not-one-word",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch's environment is not one word: it holds whitespace or a control character: \\"production\\\\nstaging\\""
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 11`] = `
+{
+  "case": "neither-environment-nor-after",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch names neither environment nor after, and names exactly one of the two"
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 12`] = `
+{
+  "case": "no-drive",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch names no drive: its input drive is empty or not given"
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 2`] = `
+{
   "case": "an-after-channel",
   "answer": {
     "ok": true,
@@ -14,7 +54,25 @@ exports[`the dispatch's table of cases 1`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 2`] = `
+exports[`the dispatch's table of cases 3`] = `
+{
+  "case": "an-environment-of-a-channel",
+  "answer": {
+    "ok": true,
+    "value": {
+      "drive": "d1",
+      "component": "site",
+      "target": {
+        "kind": "environment",
+        "environment": "preview",
+        "channel": "alpha/flume-reads-its-store"
+      }
+    }
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 4`] = `
 {
   "case": "an-environment-of-a-component",
   "answer": {
@@ -31,7 +89,7 @@ exports[`the dispatch's table of cases 2`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 3`] = `
+exports[`the dispatch's table of cases 5`] = `
 {
   "case": "both-environment-and-after",
   "answer": {
@@ -41,7 +99,17 @@ exports[`the dispatch's table of cases 3`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 4`] = `
+exports[`the dispatch's table of cases 6`] = `
+{
+  "case": "channel-not-one-word",
+  "answer": {
+    "ok": false,
+    "words": "the dispatch's channel is not one word: it holds whitespace or a control character: \\"alpha/a bolt\\""
+  }
+}
+`;
+
+exports[`the dispatch's table of cases 7`] = `
 {
   "case": "drive-of-another-form",
   "answer": {
@@ -51,7 +119,7 @@ exports[`the dispatch's table of cases 4`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 5`] = `
+exports[`the dispatch's table of cases 8`] = `
 {
   "case": "event-file-not-json",
   "answer": {
@@ -61,42 +129,12 @@ exports[`the dispatch's table of cases 5`] = `
 }
 `;
 
-exports[`the dispatch's table of cases 6`] = `
+exports[`the dispatch's table of cases 9`] = `
 {
   "case": "input-not-text",
   "answer": {
     "ok": false,
     "words": "the dispatch's input drive is not text: 5"
-  }
-}
-`;
-
-exports[`the dispatch's table of cases 7`] = `
-{
-  "case": "name-not-one-word",
-  "answer": {
-    "ok": false,
-    "words": "the dispatch's environment is not one word: it holds whitespace or a control character: \\"production\\\\nstaging\\""
-  }
-}
-`;
-
-exports[`the dispatch's table of cases 8`] = `
-{
-  "case": "neither-environment-nor-after",
-  "answer": {
-    "ok": false,
-    "words": "the dispatch names neither environment nor after, and names exactly one of the two"
-  }
-}
-`;
-
-exports[`the dispatch's table of cases 9`] = `
-{
-  "case": "no-drive",
-  "answer": {
-    "ok": false,
-    "words": "the dispatch names no drive: its input drive is empty or not given"
   }
 }
 `;
