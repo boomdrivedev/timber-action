@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { readRelease, releaseFile } from "./release.ts";
+import { assets as installed } from "./machine.ts";
+import { fixBuildTagForm, noRelease, readRelease, releaseFile } from "./release.ts";
 import { table } from "./table.ts";
 
 const digest = "a".repeat(64);
@@ -11,12 +12,23 @@ const assets = {
   "timber-aarch64-darwin.tar.gz": digest,
 };
 
-test("main's release file names v0.0.0, no timber release, and is refused", (t) => {
-  assert.deepEqual(JSON.parse(readFileSync(releaseFile, "utf8")), {
-    timber: "v0.0.0",
-    assets: {},
-  });
-  const read = readRelease(readFileSync(releaseFile, "utf8"));
+test("main's release file names v0.0.0, or a stuck release's fix build and its digests", () => {
+  const text = readFileSync(releaseFile, "utf8");
+  const file = JSON.parse(text);
+  if (file.timber === noRelease) {
+    assert.deepEqual(file, { timber: noRelease, assets: {} });
+    return;
+  }
+  assert.match(file.timber, fixBuildTagForm);
+  const read = readRelease(text);
+  assert.ok(read.ok);
+  const named = Object.keys(read.value.assets);
+  assert.ok(named.length > 0);
+  for (const asset of named) assert.ok((installed as readonly string[]).includes(asset), asset);
+});
+
+test("v0.0.0 names no timber release, and is refused", (t) => {
+  const read = readRelease(JSON.stringify({ timber: noRelease, assets: {} }));
   assert.equal(read.ok, false);
   t.assert.snapshot(read);
 });

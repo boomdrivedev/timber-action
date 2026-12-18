@@ -9,8 +9,11 @@
 // action/release.json names the tag, and its action/src/release.ts
 // downloads from it (a-rule-two-tools-apply-has-one-owner). Main's names
 // v0.0.0 and no digest, which names no release
-// (no-file-of-a-tree-carries-a-version); only a release commit off main,
-// or the commit that names a fix build, names a timber release.
+// (no-file-of-a-tree-carries-a-version), while no stuck release's fix
+// build is named. The commit that names a fix build lands on main, and
+// main's file names the fix build until a commit puts v0.0.0 back after
+// the release that names timber's next version. Only a release commit off
+// main, or the commit that names a fix build, names a timber release.
 
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
@@ -29,7 +32,7 @@ export const releaseFile: string = join(import.meta.dirname, "..", "release.json
 export const versionTagForm = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 /** A fix build's tag, `timber-<commit>`, the commit as 7 to 40 lowercase hexadecimal digits. */
 export const fixBuildTagForm = /^timber-[0-9a-f]{7,40}$/;
-/** The tag of main's release file, which names no release. */
+/** The tag that names no release, main's while no fix build is named. */
 export const noRelease = "v0.0.0";
 
 const digest = /^[0-9a-f]{64}$/;
