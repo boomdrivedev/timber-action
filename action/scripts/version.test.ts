@@ -2,47 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import {
-  digestsOf,
-  majorMove,
-  newestTag,
-  pinFindings,
-  renderRelease,
-  timberVersion,
-} from "./version.ts";
+import { digestsOf, pinFindings, renderRelease, timberVersion } from "./version.ts";
 
 const bytes = (text: string) => ({ ok: true as const, bytes: new TextEncoder().encode(text) });
-
-test("the newest release is the newest tag v<x.y.z>", () => {
-  assert.equal(
-    newestTag(["v1.2.3", "v1.10.0", "v1.9.9", "v2", "v3.0.0-rc.1", "other", ""]),
-    "v1.10.0",
-  );
-  assert.equal(newestTag(["v1", ""]), undefined);
-});
-
-// The major tag's rule, one case for each kind of publish and its refusal.
-const publishes: { case: string; tag: string; published: string[] }[] = [
-  { case: "the first release published", tag: "v1.0.0", published: [] },
-  { case: "a newer minor published", tag: "v1.3.0", published: ["v1.2.3", "v1.3.0"] },
-  {
-    case: "an older release published after a newer one",
-    tag: "v1.2.4",
-    published: ["v1.3.0", "v1.2.4", "v1.2.3"],
-  },
-  {
-    case: "a newer release of another major published",
-    tag: "v1.3.0",
-    published: ["v2.0.0", "v1.3.0", "v1.2.3", "nightly"],
-  },
-  { case: "the tag beta", tag: "beta", published: ["v1.3.0"] },
-];
-
-test("the major tag's move on a publish, case by case", (t) => {
-  t.assert.snapshot(
-    Object.fromEntries(publishes.map((each) => [each.case, majorMove(each.tag, each.published)])),
-  );
-});
 
 test("a timber version that is not <major>.<minor>.<patch> is refused", (t) => {
   assert.deepEqual(timberVersion("0.18.0"), { ok: true, value: "0.18.0" });
