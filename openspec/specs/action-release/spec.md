@@ -47,8 +47,10 @@ main landed (`a-versions-tag-names-the-commit-that-main-landed`).
 `v<major>` SHALL name the version of that major that `beta` holds: the
 apply of the `github_release` installation on `beta` SHALL set it to the
 version's commit, a move of `beta` back SHALL move it back, and a
-version of another major SHALL leave it where it is
-(`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@ae270a3437b9`).
+version of another major SHALL leave it where it is (the person's card `req_c55cb4cfed7a4c6181e8`, GitHub releases from beta,
+which departs from the accepted
+`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft`,
+whose installation follows `stable`).
 No other tag SHALL move. Main SHALL reach `v1.0.0`.
 
 #### Scenario: A minor release made
@@ -94,8 +96,8 @@ notes and no asset, in the apply that sets `v<major>`. It SHALL make
 none for a version that `beta` has not taken, so none for a prerelease,
 which beta does not take. No workflow SHALL publish a release, and no
 job SHALL make one by a step of its own: a maintainer's publish of the
-draft only lists it in the Marketplace (`marketplace-action`,
-`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@ae270a3437b9`).
+draft only lists it in the Marketplace (`marketplace-action`, and
+the person's card `req_c55cb4cfed7a4c6181e8`).
 
 #### Scenario: Release notes
 
@@ -214,8 +216,8 @@ the tag prefix `v` and no outputs. Its paths SHALL be `action.yml`,
 identity of `.github/workflows/timber.yml` on `main`, which claims
 provenance and promotions. The policy SHALL install `github_release` on
 `beta`, applied by `github-actions`, with no asset, `draft = true` and
-the credential `timber-action-releases`
-(`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@ae270a3437b9`).
+the credential `timber-action-releases` (the person's card
+`req_c55cb4cfed7a4c6181e8`, GitHub releases from beta).
 
 #### Scenario: A landing of the README alone
 

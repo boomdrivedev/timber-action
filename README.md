@@ -409,8 +409,11 @@ Each commit's type decides how far the version moves:
 beta takes each release version, and stable waits for a person's
 approval. When beta moves to a version, the cloud dispatches
 `timber.yml` for the installation `github` of `.config/timber.toml`,
-which follows beta
-(`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@ae270a3437b9`).
+which follows beta, the person's choice on card
+`req_c55cb4cfed7a4c6181e8`, GitHub releases from beta. It departs from
+the accepted
+`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft`,
+whose installation follows stable.
 Its apply of timber's `github_release` target, with `draft = true`,
 makes the tag's GitHub release as a draft, with the version's notes,
 and sets the major tag `v<x>` to the version's commit. beta takes no
@@ -422,7 +425,9 @@ since GitHub's Marketplace lists no release that a workflow publishes.
 
 The job reads the GitHub environment `github`, whose secret
 `TIMBER_CREDENTIALS` holds the line `timber-action-releases=<token>`, a
-token that writes the repository's releases and tags.
+token that writes the repository's releases, tags and workflows. The
+job's own token cannot hold the workflows permission, so it cannot move
+`v<x>` to a commit whose workflow files differ.
 
 A maintainer with two-factor authentication opens the draft and
 publishes it from its page, with "Publish this Action to the GitHub
