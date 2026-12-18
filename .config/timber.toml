@@ -37,5 +37,8 @@ kinds = ["provenance", "promotion"]
 [installations.timber-action.github]
 channel = "beta"
 runs = { ci = "github-actions" }
-target.github_release = { credential = "timber-action-releases", assets = [
-], draft = true }
+
+[installations.timber-action.github.target.github_release]
+credential = "timber-action-releases"
+assets = []
+draft = true
