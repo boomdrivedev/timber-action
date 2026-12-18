@@ -423,8 +423,8 @@ The action downloads each asset from the tag that the file names,
 `https://github.com/boomdrivedev/timber/releases/download/<tag>/<asset>`,
 and extracts none whose SHA-256 differs from the file's. Main's file
 names `v0.0.0` and no digest, which names no release, so a job that uses
-`@main` installs nothing. The file's shape is sluice-action's: one shape
-for both actions.
+`@main` installs nothing, except while it names a stuck release's fix
+build. The file's shape is sluice-action's: one shape for both actions.
 
 The version follows the inputs of `action.yml` and of `push/action.yml`
 at the previous release:
@@ -490,6 +490,11 @@ release, and names no version. An asset that answers 404 is one the fix
 build lacks, and the script names it; the action at that commit refuses
 the runner that takes it, before any download. Any other failed download
 refuses the fix build, and writes nothing.
+
+That commit lands on main through the gate, so main's file names the fix
+build from then on. Once a release of the action names timber's next
+version, a commit through the gate puts `v0.0.0` and no digest back in
+main's file.
 
 ## License
 
