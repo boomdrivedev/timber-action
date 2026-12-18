@@ -25,3 +25,13 @@ prefix = "v"
 [signers.main]
 workflow = "https://github.com/boomdrivedev/timber-action/.github/workflows/publish.yml@refs/heads/main"
 kinds = ["provenance", "promotion"]
+
+# stable moves with beta: auto and bound to beta, so each follow that
+# moves beta moves stable too, the move signed by main's workflow at that
+# follow. No member's yes can be signed yet, and the person does not need
+# stable gated now. It goes back to `policy = "manual"` once a member's
+# yes can be signed through the account's teams, or once
+# the-cloud-times-each-channels-soak-and-starts-timbers-job lands.
+[channels.timber-action.stable]
+policy = "auto"
+bound_to = "beta"
