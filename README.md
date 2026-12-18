@@ -406,14 +406,17 @@ Each commit's type decides how far the version moves:
 - A `fix` of the action's run moves the patch.
 - Any other commit makes a prerelease of the next patch.
 
-beta takes each version, and stable waits for a person's approval.
-When stable moves to a version, the cloud dispatches `timber.yml` for
-the installation `github` of `.config/timber.toml`. Its apply of
-timber's `github_release` target, with `draft = true`, makes the tag's
-GitHub release as a draft, with the version's notes, and sets the major
-tag `v<x>` to the version's commit. stable takes no prerelease, so a
-prerelease gets no draft. A move of stable back moves `v<x>` back, and a
-version of another major leaves `v<x>` where it is. Every other tag
+beta takes each release version, and stable waits for a person's
+approval. When beta moves to a version, the cloud dispatches
+`timber.yml` for the installation `github` of `.config/timber.toml`,
+which follows beta
+(`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@ae270a3437b9`).
+Its apply of timber's `github_release` target, with `draft = true`,
+makes the tag's GitHub release as a draft, with the version's notes,
+and sets the major tag `v<x>` to the version's commit. beta takes no
+prerelease, so a prerelease gets no draft. A move of beta back moves
+`v<x>` back, a move of stable moves no tag, and a version of another
+major leaves `v<x>` where it is. Every other tag
 stays where timber's publish put it. No workflow publishes a release,
 since GitHub's Marketplace lists no release that a workflow publishes.
 
@@ -433,7 +436,7 @@ A draft that is not wanted is deleted, and its tag stays:
 gh release delete v<x.y.z>
 ```
 
-The maintainer then moves stable back, and the next apply sets `v<x>`
+The maintainer then moves beta back, and the next apply sets `v<x>`
 back.
 
 The first listing waits on the owner of `boomdrivedev`. The owner
@@ -441,7 +444,7 @@ accepts GitHub's Marketplace Developer Agreement, then publishes the
 first draft with the Marketplace chosen and Deployment as the primary
 category.
 
-To roll a release back, move stable back to the previous release.
+To roll a release back, move beta back to the previous release.
 
 ## License
 

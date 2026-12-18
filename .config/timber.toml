@@ -38,8 +38,9 @@ kinds = ["provenance", "promotion"]
 # `v<major>` follows beta, back moves included
 # (`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@ae270a3437b9`).
 # The release carries the version's notes and no asset, since a caller
-# runs the tree at the tag. The credential is a token that writes the repository's releases
-# and tags, by its name in the job's `TIMBER_CREDENTIALS`
+# runs the tree at the tag. The credential is a token that writes the
+# repository's releases and tags, by its name in the job's
+# `TIMBER_CREDENTIALS`
 # (`a-github-release-target-runs-gh-with-a-token-read-at-use`).
 [installations.timber-action.github]
 channel = "beta"
