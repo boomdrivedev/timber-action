@@ -383,14 +383,20 @@ name one timber release with the SHA-256 of both Linux assets, or names
 
 Each landing on main that changes `action.yml`, `*/action.yml` or
 `action/**` is a version of the action. On each push of main,
-`.github/workflows/publish.yml` runs the released action, `@v1`, with
-the drive and the registry from the repository variables `TIMBER_DRIVE`
-and `TIMBER_REGISTRY`. timber's publish names the version under
-`cliff.toml`, from the Conventional Commits since the newest tag
-`v<x.y.z>` that the landed commit reaches, and pushes the tag `v<x.y.z>`
-on the commit that main landed. No file of the tree carries the version,
-and no workflow makes a release commit. Each commit's type decides how
-far the version moves:
+`.github/workflows/timber.yml` runs timber's action, with the drive and
+the registry from the repository variables `TIMBER_DRIVE` and
+`TIMBER_REGISTRY`. `timber init actions` writes the file from
+`.config/timber.toml`. While timber's releases are stuck, its one step
+names timber-action's commit `ac1f566` by its full hash, which installs
+timber's fix build `timber-2cbefac`, and names `registry`, which the
+action at that commit requires. A later commit puts back `@v1`, as timber
+writes it, once `v1` installs a timber release that carries
+`timber init actions` and the `draft` key of `github_release`. timber's
+publish names the version under `cliff.toml`, from the Conventional
+Commits since the newest tag `v<x.y.z>` that the landed commit reaches,
+and pushes the tag `v<x.y.z>` on the commit that main landed. No file of
+the tree carries the version, and no workflow makes a release commit.
+Each commit's type decides how far the version moves:
 
 - A breaking commit, `<type>(<scope>)!:`, moves the major: one that
   removes an input of either action, makes one required or adds a
@@ -400,24 +406,26 @@ far the version moves:
 - A `fix` of the action's run moves the patch.
 - Any other commit makes a prerelease of the next patch.
 
-The workflow's job `draft` makes a draft GitHub release for each release
-version that the publish named, whose notes name the timber release that
-the pin names at its tag. It makes none for a prerelease, and leaves a
-tag that has a release as it is. Its log gives the draft's address. No
-workflow publishes a release, since GitHub's Marketplace lists no release
-that a workflow publishes.
+beta takes each version, and stable waits for a person's approval.
+When stable moves to a version, the cloud dispatches `timber.yml` for
+the installation `github` of `.config/timber.toml`. Its apply of
+timber's `github_release` target, with `draft = true`, makes the tag's
+GitHub release as a draft, with the version's notes, and sets the major
+tag `v<x>` to the version's commit. stable takes no prerelease, so a
+prerelease gets no draft. A move of stable back moves `v<x>` back, and a
+version of another major leaves `v<x>` where it is. Every other tag
+stays where timber's publish put it. No workflow publishes a release,
+since GitHub's Marketplace lists no release that a workflow publishes.
+
+The job reads the GitHub environment `github`, whose secret
+`TIMBER_CREDENTIALS` holds the line `timber-action-releases=<token>`, a
+token that writes the repository's releases and tags.
 
 A maintainer with two-factor authentication opens the draft and
 publishes it from its page, with "Publish this Action to the GitHub
-Marketplace" chosen. That publish lists the release in the Marketplace.
-A release published without the Marketplace is listed by editing it and
-choosing the Marketplace.
-
-The publish starts the `major-tag` workflow. It moves the major tag
-`v<x>` to the release's commit where the release is the newest published
-release of major `x`, and leaves `v<x>` where it is otherwise. A draft
-does not count, and a release of another major does not count. Every
-other tag stays where timber's publish put it.
+Marketplace" chosen. That publish lists the release in the Marketplace,
+and moves no tag. A release published without the Marketplace is listed
+by editing it and choosing the Marketplace.
 
 A draft that is not wanted is deleted, and its tag stays:
 
@@ -425,13 +433,15 @@ A draft that is not wanted is deleted, and its tag stays:
 gh release delete v<x.y.z>
 ```
 
+The maintainer then moves stable back, and the next apply sets `v<x>`
+back.
+
 The first listing waits on the owner of `boomdrivedev`. The owner
 accepts GitHub's Marketplace Developer Agreement, then publishes the
 first draft with the Marketplace chosen and Deployment as the primary
 category.
 
-To roll a release back, move `v<x>` back to the previous release's
-commit by hand.
+To roll a release back, move stable back to the previous release.
 
 ## License
 

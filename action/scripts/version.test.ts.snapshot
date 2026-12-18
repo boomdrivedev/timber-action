@@ -12,44 +12,6 @@ exports[`a timber version that is not <major>.<minor>.<patch> is refused 1`] = `
 }
 `;
 
-exports[`the major tag's move on a publish, case by case 1`] = `
-{
-  "the first release published": {
-    "ok": true,
-    "value": {
-      "major": "v1",
-      "move": true
-    }
-  },
-  "a newer minor published": {
-    "ok": true,
-    "value": {
-      "major": "v1",
-      "move": true
-    }
-  },
-  "an older release published after a newer one": {
-    "ok": true,
-    "value": {
-      "major": "v1",
-      "move": false,
-      "newest": "v1.3.0"
-    }
-  },
-  "a newer release of another major published": {
-    "ok": true,
-    "value": {
-      "major": "v1",
-      "move": true
-    }
-  },
-  "the tag beta": {
-    "ok": false,
-    "words": "the published tag is not v<major>.<minor>.<patch>: \\"beta\\""
-  }
-}
-`;
-
 exports[`the pin's release file 1`] = `
 {
   "timber": "0.18.0",
