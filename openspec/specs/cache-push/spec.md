@@ -119,7 +119,7 @@ holds for the root action.
 
 #### Scenario: The push action used at main
 
-- **WHEN** a job uses `boomdrivedev/timber-action/push@main`, whose release file names `v0.0.0`
+- **WHEN** a job uses `boomdrivedev/timber-action/push@main` while main's release file names `v0.0.0`
 - **THEN** the step fails saying the tree names no timber release, and nothing is downloaded or written
 
 ### Requirement: The checkout is a git checkout
