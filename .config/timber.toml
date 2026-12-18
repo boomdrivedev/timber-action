@@ -26,12 +26,16 @@ prefix = "v"
 workflow = "https://github.com/boomdrivedev/timber-action/.github/workflows/publish.yml@refs/heads/main"
 kinds = ["provenance", "promotion"]
 
-# stable moves with beta: auto and bound to beta, so each follow that
-# moves beta moves stable too, the move signed by main's workflow at that
-# follow. No member's yes can be signed yet, and the person does not need
-# stable gated now. It goes back to `policy = "manual"` once a member's
-# yes can be signed through the account's teams, or once
-# the-cloud-times-each-channels-soak-and-starts-timbers-job lands.
-[channels.timber-action.stable]
-policy = "auto"
-bound_to = "beta"
+# The GitHub release of each version beta takes: timber's github_release
+# target, applied in CI, makes the version's release as a draft with its
+# notes and sets v<major> to the version's commit. A maintainer's publish
+# of the draft only lists it in the Marketplace
+# (a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@ae270a3437b9).
+# The component has no outputs, so the release carries no asset. The
+# credential is a token that may write this repository's releases and
+# tags, which the host's bindings name.
+[installations.timber-action.github]
+channel = "beta"
+runs = { ci = "github-actions" }
+target.github_release = { credential = "timber-action-releases", assets = [
+], draft = true }
