@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 18,
+  "branch": "main",
+  "head": "1737776795b42dc19e624e4dadccda3e0550a983",
+  "from": {
+    "agent": "bolt/timber-actions-words-propose-only-guiding-claims",
+    "worktree": "pull/5",
+    "head": "bolt/timber-actions-words-propose-only-guiding-claims"
+  },
+  "submitted": "2026-12-16T21:59:28Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "69c03c83dafb347e5c9be47980d4f49fe9da87a2",
+    "on": "b086a8d76c96fe191a9bb26cb4c61a6ac793c6b3",
+    "submissions": [
+      18
+    ]
+  },
+  "result": "passed",
+  "landed_as": "61d54cafe5e480cd09646bd4d32f61fa656f8a01",
+  "subject": "bolt/timber-actions-words-propose-only-guiding-claims",
+  "under_test_ms": 21000,
+  "span": "00-40545bfe8d9b54035a71b4fd82cbe507-7be54241bc8c002d-01"
+}

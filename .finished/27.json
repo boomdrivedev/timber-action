@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 27,
+  "branch": "main",
+  "head": "587ca785c3bfd01a3b4a0b3553efbd5b899151a4",
+  "from": {
+    "agent": "fix/main--the-release-file-names-the-releases-tag",
+    "worktree": "pull/9",
+    "head": "fix/main--the-release-file-names-the-releases-tag"
+  },
+  "submitted": "2026-12-17T23:14:28Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "169ec6e93bf52116212f7e56cf7295078c7bb4f8",
+    "on": "9b1836615858c255aa5ea4bd1fa27f0a4cab519d",
+    "submissions": [
+      27
+    ]
+  },
+  "result": "passed",
+  "landed_as": "cfccbb348d20952d921281236786d04600ae4179",
+  "subject": "fix/main--the-release-file-names-the-releases-tag",
+  "under_test_ms": 21000,
+  "span": "00-51fa492f81f7ca2d5e61878986a0d247-e8215f983015085f-01"
+}
