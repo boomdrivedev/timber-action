@@ -1,0 +1,40 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 39,
+  "branch": "bolt/timber-actions-release-tags-a-commit-that-main-landed",
+  "head": "e0a7192d8b78bb0faf3d86bf292fc958b15ed78c",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-19T01:26:00Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 10,
+  "state": "conflict",
+  "conflict": {
+    "paths": [
+      ".github/workflows/release.yml",
+      "README.md",
+      "action/release.json",
+      "action/scripts/major.ts",
+      "action/scripts/release.ts",
+      "action/scripts/version.test.ts",
+      "action/scripts/version.ts",
+      "action/src/release.test.ts",
+      "action/src/release.test.ts.snapshot",
+      "action/src/release.ts",
+      "openspec/specs/action-release/spec.md",
+      "openspec/specs/cache-push/spec.md",
+      "openspec/specs/timber-install/spec.md"
+    ],
+    "with": []
+  },
+  "span": "00-ea742e0826289cac80c56bcd64de7345-07ce623df2a457df-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-19T01:26:10Z"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 19,
+  "branch": "bolt/timber-actions-release-tags-a-commit-that-main-landed",
+  "head": "61d54cafe5e480cd09646bd4d32f61fa656f8a01",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T22:00:13Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "9ba5eadf90a029fe1d237774e9411a2ff1e22abc",
+    "on": "e912c8c8b1e7914e21a1687c6c2b7ce617aefc62",
+    "submissions": [
+      19
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d5877344c52f779aa56efee9a4b628e952868b11",
+  "under_test_ms": 20000,
+  "span": "00-c1b57f593a20b3703e5767dc2a88f8a6-8524067d281c10f1-01"
+}

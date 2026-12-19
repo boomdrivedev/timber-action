@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 31,
+  "branch": "bolt/timber-actions-release-tags-a-commit-that-main-landed",
+  "head": "2bed6fbf66959a549858891b9a0122e06e25bfa3",
+  "from": {
+    "agent": "chore/timber-action-is-released-as-a-draft-by-timbers-github-release",
+    "worktree": "chore/timber-action-is-released-as-a-draft-by-timbers-github-release",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/chore--timber-action-is-released-as-a-draft-by-timbers-github-release",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-18T03:55:50Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "a69039391d8817864db2ceb82501f2787a23479a",
+    "on": "d5877344c52f779aa56efee9a4b628e952868b11",
+    "submissions": [
+      31
+    ]
+  },
+  "result": "passed",
+  "landed_as": "60f4a3b7be6c580cb61b9e8482b195d153099791",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 18000,
+  "span": "00-66fdd015842c929b5c15fc32b1c4a07b-b4c6238f823a3073-01"
+}
