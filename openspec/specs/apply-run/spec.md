@@ -12,7 +12,8 @@ with the remote `origin`, every branch, every tag and sluice's records
 under `refs/sluice/`, and SHALL check out the run's commit. The job runs
 no step but the action's (`timber-runs-in-a-ci-job-by-its-own-action`),
 so the action takes nothing from an earlier checkout. Every timber
-command but an environment's apply SHALL run at the run's commit.
+command but an environment's apply SHALL run at the run's commit; an
+environment's apply SHALL run on its version's own files.
 
 #### Scenario: A repository that sluice lands
 
@@ -101,6 +102,20 @@ exit code and its standard error.
 
 - **WHEN** timber exits 101 and prints no JSON
 - **THEN** the step fails naming 101 and timber's standard error
+
+### Requirement: An apply runs on its version's own files
+
+An environment's apply SHALL run in the checkout at the revision of the
+version it applies, the head of the channel that its installation
+follows, which `timber apply` reads, with no change to a tracked file,
+and not at the run's commit, the ref the job was dispatched on
+(`every-live-stage-is-applied-the-same-way`). An adapter that applies a
+version only at its revision, as timber's `alchemy` does, takes it.
+
+#### Scenario: Production behind main's head
+
+- **WHEN** the dispatch runs on main's head `h`, and `stable`, which the installation `production` of `control-plane` follows, names `1.2.0`, landed at `r1` before `h`
+- **THEN** timber's apply runs in a checkout at `r1`, holding `r1`'s files and no change to a tracked file, and an adapter that applies only at the version's revision takes it
 
 ### Requirement: An apply runs at the revision of the version it applies
 
