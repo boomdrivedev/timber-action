@@ -21,6 +21,19 @@ toolchain = ["devenv", "print-dev-env"]
 [signers.sessions]
 ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxTLpPrka3ei69M/ sluice deneb"
 
+# Where each check may run (a-policy-lists-where-a-check-may-run). The
+# person, 2026-12-20: "Cheap on the host; Linux and heavy tests on GitHub's
+# pool". Every check here is cheap, format, lint, typecheck and the
+# action's node tests, and runs on the hosts. No check needs Linux or
+# builds a binary, an archive or an end-to-end tier, and no check is a Nix
+# check, so the policy names no pool and lists none here.
+[place]
+"#check-static" = ["hosts"]
+"#check-fast" = ["hosts"]
+
+# A bolt requires the same output tasks as main
+# (a-bolts-merge-builds-the-same-files-as-a-merge-into-main): main requires
+# #check-static alone, which builds no file, so the two lists are the same.
 [branches."bolt/*"]
 required = ["#check-static"]
 parallel = 2
