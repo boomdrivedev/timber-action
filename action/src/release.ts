@@ -1,14 +1,19 @@
 // The release file, action/release.json: the actions' pin of timber on
 // main (pin). It names the one timber release that each action of the tree
-// installs, and the SHA-256 of each of its Linux assets, at each commit
-// that main lands (action-release). A file that names 0.0.0 and no digest
-// is a commit's from before the pin, and installs nothing (timber-install).
+// installs, by its tag on github.com/boomdrivedev/timber, and the SHA-256
+// of each of its Linux assets, at each commit that main lands
+// (action-release). The tag is a version's, v<x.y.z>, or a stuck
+// release's fix build's, timber-<commit>, the prerelease that the commit
+// naming it pins
+// (a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build). The
+// reader is main's, which takes both forms. A file that names v0.0.0 and
+// no digest names no release, and installs nothing (timber-install).
 
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
 
 export interface Release {
-  /** The timber version, `<major>.<minor>.<patch>`. */
+  /** The tag of the timber release: `v<x.y.z>` for a version, `timber-<commit>` for a fix build. */
   readonly timber: string;
   /** Each asset's name and its SHA-256, in lowercase hexadecimal. */
   readonly assets: Readonly<Record<string, string>>;
@@ -17,8 +22,19 @@ export interface Release {
 /** The release file of the action's own tree. */
 export const releaseFile: string = join(import.meta.dirname, "..", "release.json");
 
-const version = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+/** A version's tag, `v<major>.<minor>.<patch>`. */
+export const versionTagForm = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+/** A fix build's tag, `timber-<commit>`, the commit as 7 to 40 lowercase hexadecimal digits. */
+export const fixBuildTagForm = /^timber-[0-9a-f]{7,40}$/;
+/** The tag that names no release. */
+export const noRelease = "v0.0.0";
+
 const digest = /^[0-9a-f]{64}$/;
+
+/** Whether the text is the tag of a timber release, a version's or a fix build's. */
+export function isTag(text: string): boolean {
+  return versionTagForm.test(text) || fixBuildTagForm.test(text);
+}
 
 /** Reads the release file's text, refusing a tree that names no timber release. */
 export function readRelease(text: string | undefined): Checked<Release> {
@@ -34,14 +50,14 @@ export function readRelease(text: string | undefined): Checked<Release> {
     return refuse("the release file is not a JSON object");
   }
   const { timber, assets } = parsed as Record<string, unknown>;
-  if (typeof timber !== "string" || !version.test(timber)) {
+  if (typeof timber !== "string" || !isTag(timber)) {
     return refuse(
-      `the release file's timber is not a version <major>.<minor>.<patch>: ${JSON.stringify(timber)}`,
+      `the release file's timber is not the tag of a timber release, a version's v<major>.<minor>.<patch> or a fix build's timber-<commit> of 7 to 40 lowercase hexadecimal digits: ${JSON.stringify(timber) ?? "missing"}`,
     );
   }
-  if (timber === "0.0.0") {
+  if (timber === noRelease) {
     return refuse(
-      "this tree of the action names no timber release (0.0.0): use a release tag of the action, such as boomdrivedev/timber-action@v1",
+      `this tree of the action names no timber release (${noRelease}): use a release tag of the action, such as boomdrivedev/timber-action@v1`,
     );
   }
   if (typeof assets !== "object" || assets === null || Array.isArray(assets)) {

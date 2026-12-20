@@ -29,27 +29,37 @@ exports[`a release file that is wrong is refused, naming what is wrong 3`] = `
 
 exports[`a release file that is wrong is refused, naming what is wrong 4`] = `
 {
-  "text": "{\\"timber\\":\\"v0.18.0\\",\\"assets\\":{}}",
+  "text": "{\\"timber\\":\\"0.18.0\\",\\"assets\\":{}}",
   "read": {
     "ok": false,
-    "words": "the release file's timber is not a version <major>.<minor>.<patch>: \\"v0.18.0\\""
+    "words": "the release file's timber is not the tag of a timber release, a version's v<major>.<minor>.<patch> or a fix build's timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"0.18.0\\""
   }
 }
 `;
 
 exports[`a release file that is wrong is refused, naming what is wrong 5`] = `
 {
-  "text": "{\\"timber\\":\\"0.0.0\\",\\"assets\\":{}}",
+  "text": "{\\"timber\\":\\"timber-09E0FCE\\",\\"assets\\":{}}",
   "read": {
     "ok": false,
-    "words": "this tree of the action names no timber release (0.0.0): use a release tag of the action, such as boomdrivedev/timber-action@v1"
+    "words": "the release file's timber is not the tag of a timber release, a version's v<major>.<minor>.<patch> or a fix build's timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"timber-09E0FCE\\""
   }
 }
 `;
 
 exports[`a release file that is wrong is refused, naming what is wrong 6`] = `
 {
-  "text": "{\\"timber\\":\\"0.18.0\\",\\"assets\\":[]}",
+  "text": "{\\"timber\\":\\"v0.0.0\\",\\"assets\\":{}}",
+  "read": {
+    "ok": false,
+    "words": "this tree of the action names no timber release (v0.0.0): use a release tag of the action, such as boomdrivedev/timber-action@v1"
+  }
+}
+`;
+
+exports[`a release file that is wrong is refused, naming what is wrong 7`] = `
+{
+  "text": "{\\"timber\\":\\"v0.18.0\\",\\"assets\\":[]}",
   "read": {
     "ok": false,
     "words": "the release file's assets is not a JSON object"
@@ -57,9 +67,9 @@ exports[`a release file that is wrong is refused, naming what is wrong 6`] = `
 }
 `;
 
-exports[`a release file that is wrong is refused, naming what is wrong 7`] = `
+exports[`a release file that is wrong is refused, naming what is wrong 8`] = `
 {
-  "text": "{\\"timber\\":\\"0.18.0\\",\\"assets\\":{\\"timber-x86_64-linux.tar.gz\\":\\"ABC\\"}}",
+  "text": "{\\"timber\\":\\"v0.18.0\\",\\"assets\\":{\\"timber-x86_64-linux.tar.gz\\":\\"ABC\\"}}",
   "read": {
     "ok": false,
     "words": "the release file's digest of timber-x86_64-linux.tar.gz is not a SHA-256: \\"ABC\\""

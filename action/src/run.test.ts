@@ -56,9 +56,12 @@ function runner(
   fake.placeFolder("/runner");
   fake.placeFolder("/runner/temp");
   fake.place("/runner/event.json", JSON.stringify({ inputs }));
-  fake.place(releaseFile, JSON.stringify({ timber: "0.18.0", assets: { [asset]: sha256(bytes) } }));
+  fake.place(
+    releaseFile,
+    JSON.stringify({ timber: "v0.18.0", assets: { [asset]: sha256(bytes) } }),
+  );
   fake.place(setupPinsFile, JSON.stringify(pins));
-  fake.served.set(assetUrl("0.18.0", asset), bytes);
+  fake.served.set(assetUrl("v0.18.0", asset), bytes);
   fake.served.set(protoUrl("0.63.1", protoAsset), protoBytes);
   fake.programs.set("tar", (args, _options, system) => {
     if (args[0] === "-xJf") {
@@ -498,7 +501,7 @@ const order = (fake: FakeSystem) =>
 const programsRun = (fake: FakeSystem) => fake.actsOf("run").map((ran) => ran.program);
 const applyOf = (fake: FakeSystem) => timberRuns(fake).find((ran) => ran.args[0] === "apply");
 const setupDownloads = (fake: FakeSystem) =>
-  fake.actsOf("download").filter((each) => each.url !== assetUrl("0.18.0", asset));
+  fake.actsOf("download").filter((each) => each.url !== assetUrl("v0.18.0", asset));
 
 test("an installation that names proto installs it and the version's pins, and applies with proto's folders first on PATH", async () => {
   const fake = withSetup("proto");

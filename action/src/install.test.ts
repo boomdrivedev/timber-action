@@ -6,7 +6,7 @@ import { FakeSystem } from "./system.fake.ts";
 
 const asset = "timber-x86_64-linux.tar.gz";
 const bytes = new TextEncoder().encode("timber's release bytes");
-const url = assetUrl("0.18.0", asset);
+const url = assetUrl("v0.18.0", asset);
 
 function runner(): FakeSystem {
   const fake = new FakeSystem({ PATH: "/usr/bin:/bin" });
@@ -19,7 +19,7 @@ function runner(): FakeSystem {
   return fake;
 }
 
-const release = (digest: string): Release => ({ timber: "0.18.0", assets: { [asset]: digest } });
+const release = (digest: string): Release => ({ timber: "v0.18.0", assets: { [asset]: digest } });
 
 test("an asset whose digest matches is extracted into the run's bin/", async () => {
   const fake = runner();
@@ -37,6 +37,20 @@ test("an asset whose digest matches is extracted into the run's bin/", async () 
   );
   assert.equal(fake.modeOf("/run/bin"), 0o700);
   assert.equal(fake.text("/run/bin/timber"), "#!timber");
+});
+
+test("a fix build's asset is downloaded from its prerelease's tag", async () => {
+  const fake = runner();
+  fake.served.set(assetUrl("timber-09e0fce", asset), bytes);
+  const fix: Release = { timber: "timber-09e0fce", assets: { [asset]: sha256(bytes) } };
+  const installed = await install(fake, fix, asset, "/run");
+  assert.deepEqual(installed, { ok: true, value: "/run/bin/timber" });
+  assert.deepEqual(fake.actsOf("download"), [
+    {
+      kind: "download",
+      url: "https://github.com/boomdrivedev/timber/releases/download/timber-09e0fce/timber-x86_64-linux.tar.gz",
+    },
+  ]);
 });
 
 test("an asset whose digest differs is refused, and nothing is extracted", async (t) => {
@@ -71,7 +85,7 @@ test("a tar that fails is refused, naming its exit code and its words", async (t
 
 test("a release file that names no digest of the asset is refused before any download", async (t) => {
   const fake = runner();
-  const installed = await install(fake, { timber: "0.18.0", assets: {} }, asset, "/run");
+  const installed = await install(fake, { timber: "v0.18.0", assets: {} }, asset, "/run");
   assert.equal(installed.ok, false);
   assert.deepEqual(fake.acts, []);
   t.assert.snapshot(installed);

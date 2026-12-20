@@ -39,8 +39,11 @@ function runner(answers: (args: readonly string[]) => Ran, git?: () => Ran): Fak
   });
   fake.placeFolder("/runner");
   fake.placeFolder("/runner/temp");
-  fake.place(releaseFile, JSON.stringify({ timber: "0.18.0", assets: { [asset]: sha256(bytes) } }));
-  fake.served.set(assetUrl("0.18.0", asset), bytes);
+  fake.place(
+    releaseFile,
+    JSON.stringify({ timber: "v0.18.0", assets: { [asset]: sha256(bytes) } }),
+  );
+  fake.served.set(assetUrl("v0.18.0", asset), bytes);
   fake.programs.set("tar", (args, _options, system) => {
     system.place(`${args[3]}/timber`, "#!timber", 0o755);
     return { code: 0, stdout: "", stderr: "" };
@@ -161,7 +164,7 @@ test("a checkout that git refuses fails naming checkout, and downloads and runs 
 
 test("an asset whose digest differs is neither extracted nor run", async () => {
   const fake = runner(() => assert.fail("timber ran"));
-  fake.served.set(assetUrl("0.18.0", asset), new TextEncoder().encode("another timber"));
+  fake.served.set(assetUrl("v0.18.0", asset), new TextEncoder().encode("another timber"));
   assert.equal(await runCachePush(fake), 1);
   assert.deepEqual(
     fake.actsOf("run").map((ran) => ran.program),

@@ -1,25 +1,35 @@
 // The rules of the action's release scripts, each a value in and a value
 // out: the pin and what the gate finds wrong with it (action-release).
-// action/release.json is the actions' pin of timber: one timber release and
-// the SHA-256 of each of its Linux assets, on main and at each commit that
-// main lands. It is never the action's version: timber's publish names each
+// action/release.json is the actions' pin of timber: one timber release, by
+// its tag, and the SHA-256 of each of its Linux assets, on main and at each
+// commit that main lands. It is never the action's version: timber's publish names each
 // version and tags it on the commit that main landed
 // (a-versions-tag-names-the-commit-that-main-landed).
 
 import { accept, type Checked, refuse } from "../src/checked.ts";
 import { sha256 } from "../src/install.ts";
 import { type Asset, assets } from "../src/machine.ts";
-import { readRelease } from "../src/release.ts";
+import { isTag, noRelease, readRelease } from "../src/release.ts";
 import type { Fetched } from "../src/system.ts";
 
 const semver = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 
-/** The timber version the pin names, refused where it is not `<major>.<minor>.<patch>`. */
-export function timberVersion(version: string): Checked<string> {
-  if (!semver.test(version)) {
-    return refuse(`the timber version is not <major>.<minor>.<patch>: ${JSON.stringify(version)}`);
+/**
+ * The tag of the timber release the pin names: a version's tag
+ * `v<x.y.z>`, a fix build's `timber-<commit>`, or a version `<x.y.z>` as
+ * its tag `v<x.y.z>`. It refuses `v0.0.0`, which names no release, and
+ * any other value.
+ */
+export function timberTag(given: string): Checked<string> {
+  const tag = semver.test(given) ? `v${given}` : given;
+  if (!isTag(tag)) {
+    return refuse(
+      `the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: ${JSON.stringify(given)}`,
+    );
   }
-  return accept(version);
+  if (tag === noRelease)
+    return refuse(`${noRelease} names no timber release: ${JSON.stringify(given)}`);
+  return accept(tag);
 }
 
 /** The Linux assets of a timber release, in the order the release file names them. */
@@ -27,7 +37,7 @@ export const linuxAssets: readonly Asset[] = [assets.X64, assets.ARM64];
 
 /** Each Linux asset's SHA-256, refused naming each asset the timber release lacks. */
 export function digestsOf(
-  timber: string,
+  tag: string,
   downloads: Readonly<Record<Asset, Fetched>>,
 ): Checked<Record<Asset, string>> {
   const missing = linuxAssets.filter((asset) => !downloads[asset].ok);
@@ -36,9 +46,7 @@ export function digestsOf(
       const fetched = downloads[asset];
       return `${asset} (${fetched.ok ? "ok" : fetched.answer})`;
     });
-    return refuse(
-      `timber ${timber} has no release with each Linux asset: it lacks ${answers.join(" and ")}`,
-    );
+    return refuse(`the timber release ${tag} lacks a Linux asset, ${answers.join(" and ")}`);
   }
   const digests = {} as Record<Asset, string>;
   for (const asset of linuxAssets) {
@@ -48,7 +56,7 @@ export function digestsOf(
   return accept(digests);
 }
 
-/** The release file that the pin's move writes. */
+/** The release file that the pin's move writes, naming the timber release by its tag. */
 export function renderRelease(timber: string, digests: Readonly<Record<Asset, string>>): string {
   const lines = linuxAssets.map(
     (asset) => `    ${JSON.stringify(asset)}: ${JSON.stringify(digests[asset])}`,

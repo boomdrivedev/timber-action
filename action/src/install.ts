@@ -1,8 +1,10 @@
 // Installs, for one run, the timber release that the release file names:
-// the asset for the runner's machine, from that release on
-// github.com/boomdrivedev/timber, run only once its SHA-256 equals the one
-// the release file names. timber goes into the run's own bin/ folder, and
-// nothing goes on the job's PATH.
+// the asset for the runner's machine, from the release or the fix build's
+// prerelease that its tag names on github.com/boomdrivedev/timber, run
+// only once its SHA-256 equals the one the release file names
+// (a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build).
+// timber goes into the run's own bin/ folder, and nothing goes on the
+// job's PATH.
 
 import { createHash } from "node:crypto";
 import { join } from "node:path";
@@ -11,16 +13,18 @@ import type { Asset } from "./machine.ts";
 import type { Release } from "./release.ts";
 import type { System } from "./system.ts";
 
-/** The address of a timber release's asset. */
-export function assetUrl(version: string, asset: Asset): string {
-  return `https://github.com/boomdrivedev/timber/releases/download/v${version}/${asset}`;
+/** The address of an asset of the timber release that a tag names, a version's or a fix build's. */
+export function assetUrl(tag: string, asset: Asset): string {
+  return `https://github.com/boomdrivedev/timber/releases/download/${tag}/${asset}`;
 }
 
 /** The SHA-256 the release file names for the asset, refused where it names none. */
 export function digestOf(release: Release, asset: Asset): Checked<string> {
   const digest = release.assets[asset];
   if (digest === undefined) {
-    return refuse(`the release file names no SHA-256 of ${asset} of timber ${release.timber}`);
+    return refuse(
+      `the release file names no SHA-256 of ${asset} of the timber release ${release.timber}`,
+    );
   }
   return accept(digest);
 }
@@ -49,7 +53,7 @@ export async function install(
   const got = sha256(fetched.bytes);
   if (got !== digest.value) {
     return refuse(
-      `${asset} of timber ${release.timber} has the SHA-256 ${got} as downloaded, and the release file names ${digest.value}, so no timber is extracted`,
+      `${asset} of the timber release ${release.timber} has the SHA-256 ${got} as downloaded, and the release file names ${digest.value}, so no timber is extracted`,
     );
   }
   const archive = join(folder, asset);
