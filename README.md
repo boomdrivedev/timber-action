@@ -324,33 +324,38 @@ jobs:
 
 timber reads each channel from the drive's timber store, and records each
 publish and each move there. A job reaches the store by its own identity.
-The timber release that this action installs, `timber-09e0fce`, carries
+The timber release that this action installs, `timber-e6edd1c`, carries
 timber's sync of the drive's store by the job's identity (`6bd0536e`). So
 a publish job's publish and follows move the drive's channels, and a
 dispatched apply reads the channel's head that a publish job wrote.
 
 ## Runners
 
-Each action runs on a Linux runner on X64 or ARM64, with the runner's own
-Node 24, `git` and `tar`. It installs the timber release that its pin,
-`action/release.json`, names, checked against the SHA-256 that the pin
-records, into a folder of the run, and puts nothing on the job's `PATH`.
+Each action runs on Linux on X64 or ARM64, and on macOS on ARM64, such
+as GitHub's `macos-15`: the runners timber publishes an archive for. It
+refuses any other runner, macOS on X64 among them, before it downloads
+anything. It runs with the runner's own Node 24, `git` and `tar`. It
+installs the timber release that its pin, `action/release.json`, names,
+from the archive for the runner's machine, checked against the SHA-256
+that the pin records, into a folder of the run, and puts nothing on the
+job's `PATH`.
 
-Every such runner with glibc gets proto `0.63.1` from the pins of
-`action/setups.json`, for an installation that names it: the action
-downloads proto's release asset for the runner's machine, checks its
-SHA-256 against the pin's, and extracts it with the runner's `tar` and
-`xz` into the run's folder, where `proto install` puts the version's
-tools too. The action installs no Nix and no devenv, runs no `proto
-setup`, and leaves the job's `PATH` as it was: the run removes its folder,
-with proto and every tool it installed.
+Each such runner, Linux with glibc or macOS, gets proto `0.63.1` from
+the pins of `action/setups.json`, for an installation that names it: the
+action downloads proto's release asset for the runner's machine, checks
+its SHA-256 against the pin's, and extracts it with the runner's `tar`,
+and on Linux its `xz`, into the run's folder, where `proto install` puts
+the version's tools too. The action installs no Nix and no devenv, runs
+no `proto setup`, and leaves the job's `PATH` as it was: the run removes
+its folder, with proto and every tool it installed.
 
 ## Releases
 
 `action/release.json` is the pin of timber that both actions install:
 one timber release, by its tag on `boomdrivedev/timber`, and the SHA-256
-of its `timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz`,
-on main and at each commit that main lands. The tag is a version's,
+of its `timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz` and
+`timber-aarch64-darwin.tar.gz`, on main and at each commit that main
+lands. The tag is a version's,
 `v<x.y.z>`, or a stuck release's fix build's, `timber-<commit>`, the
 GitHub prerelease of that commit. A job that uses `@main`, a version's
 tag or a landed commit installs the timber release that the file names
@@ -360,21 +365,24 @@ checked by its digests. A file that names `v0.0.0` names no release.
 
 ```json
 {
-  "timber": "timber-09e0fce",
+  "timber": "timber-e6edd1c",
   "assets": {
-    "timber-x86_64-linux.tar.gz": "677292b3…",
-    "timber-aarch64-linux.tar.gz": "a4480cdb…"
+    "timber-x86_64-linux.tar.gz": "819848ed…",
+    "timber-aarch64-linux.tar.gz": "b72b106e…",
+    "timber-aarch64-darwin.tar.gz": "9316a897…"
   }
 }
 ```
 
-The pin names timber's fix build `timber-09e0fce`, built at timber's
-`09e0fce`, whose publish runs no build tool (`a-publish-runs-no-build-tool`).
-timber's versions after `v0.19.0` have no GitHub release. It writes
-versions 1 to 3 of timber's store from the schema set `a18422e` of
-`boomdrivedev/schemas`, each of which production's cloud speaks
-(`each-tool-offers-only-schema-versions-the-cloud-speaks`). It holds no
-macOS archive.
+The pin names timber's fix build `timber-e6edd1c`, built at timber's
+`e6edd1c`, one GitHub prerelease with an archive for each system timber
+runs on (`every-family-tool-has-a-command-line-for-each-system-and-a-site`).
+timber's versions after `v0.19.0` have no GitHub release. `e6edd1c` is
+timber's `09e0fce` with the gate that builds the macOS archive (#253):
+its publish runs no build tool (`a-publish-runs-no-build-tool`), and it
+writes versions 1 to 3 of timber's store from the schema set `a18422e`
+of `boomdrivedev/schemas`, each of which production's cloud speaks
+(`each-tool-offers-only-schema-versions-the-cloud-speaks`).
 
 A maintainer moves the pin on a branch:
 
@@ -384,16 +392,17 @@ devenv shell -- node action/scripts/pin.ts <timber release>
 
 The script takes the release's tag, `v<x.y.z>` or `timber-<commit>`, or
 a version `<x.y.z>` as its tag `v<x.y.z>`. It downloads
-`timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz` from that
-tag, and refuses a release of another form, `v0.0.0`, or a release that
-lacks either asset. It writes the tag and the SHA-256 of each asset into
+`timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz` and
+`timber-aarch64-darwin.tar.gz` from that tag, and refuses a release of
+another form, `v0.0.0`, or a release that lacks any of them, naming
+each. It writes the tag and the SHA-256 of each asset into
 `action/release.json`, and writes no other file and makes no commit. The
 maintainer commits the file as a `feat`, such as
 `feat(action): install timber 0.19.0`, and lands it through sluice. The
 gate's task `action:release` fails where `action/release.json` does not
-name one timber release by its tag with the SHA-256 of both Linux
-assets, or names `v0.0.0`, and where `action/package.json` names a
-version.
+name one timber release by its tag with the SHA-256 of each of the
+three assets and no other, or names `v0.0.0`, and where
+`action/package.json` names a version.
 
 Each landing on main that changes `action.yml`, `*/action.yml` or
 `action/**` is a version of the action. On each push of main,
@@ -401,10 +410,11 @@ Each landing on main that changes `action.yml`, `*/action.yml` or
 the registry from the repository variables `TIMBER_DRIVE` and
 `TIMBER_REGISTRY`. `timber init actions` writes the file from
 `.config/timber.toml`. While timber's releases are stuck, its one step
-names timber-action's commit `22b24e1` by its full hash, whose release
-file names timber's fix build `timber-09e0fce`, and names `registry`,
-which the action at that commit requires. A later commit puts back `@v1`, as timber
-writes it, once `v1` installs a timber release that carries
+names timber-action's commit `180eb24` by its full hash, whose release
+file names timber's fix build `timber-e6edd1c`, and names `registry`,
+which the action at that commit requires. A later commit puts back
+`@v1`, as timber writes it, once `v1` installs a timber release that
+carries
 `timber init actions` and the `draft` key of `github_release`. timber's
 publish names the version under `cliff.toml`, from the Conventional
 Commits since the newest tag `v<x.y.z>` that the landed commit reaches,
