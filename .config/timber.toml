@@ -38,7 +38,7 @@ kinds = ["provenance", "promotion"]
 # `v<major>` follows beta, back moves included. Beta is the person's
 # choice on card req_c55cb4cfed7a4c6181e8, GitHub releases from beta,
 # which departs from the accepted
-# `a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft`,
+# `a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`,
 # whose installation follows stable.
 # The release carries the version's notes and no asset, since a caller
 # runs the tree at the tag. The credential is a stored token that writes

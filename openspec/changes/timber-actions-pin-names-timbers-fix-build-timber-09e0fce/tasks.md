@@ -8,6 +8,6 @@
 
 ## 2. The workflow and the words
 
-- [ ] 2.1 `.github/workflows/timber.yml`'s step names the pin's commit `22b24e1e46309dee473efd45a7f132b746db974c` by its full hash, and its comment says why.
-- [ ] 2.2 `.config/timber.toml`'s comment and the README cite `a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`, and the README names the pin and its tag form.
-- [ ] 2.3 `devenv shell -- moon run ':#check-static' action:test action:test-seam` passes; no task reads Markdown (`no-task-reads-markdown`).
+- [x] 2.1 `.github/workflows/timber.yml`'s step names the pin's commit `22b24e1e46309dee473efd45a7f132b746db974c` by its full hash, and its comment says why.
+- [x] 2.2 `.config/timber.toml`'s comment and the README cite `a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`, and the README names the pin and its tag form.
+- [x] 2.3 `devenv shell -- moon run ':#check-static' action:test action:test-seam` passes; no task reads Markdown (`no-task-reads-markdown`).
