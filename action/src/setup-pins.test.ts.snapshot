@@ -39,7 +39,7 @@ exports[`setups' pins that are wrong are refused, naming the file and the key 4`
 
 exports[`setups' pins that are wrong are refused, naming the file and the key 5`] = `
 {
-  "text": "{\\"proto\\":{\\"version\\":\\"latest\\",\\"assets\\":{\\"proto_cli-x86_64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\",\\"proto_cli-aarch64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}}}",
+  "text": "{\\"proto\\":{\\"version\\":\\"latest\\",\\"assets\\":{\\"proto_cli-x86_64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\",\\"proto_cli-aarch64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\",\\"proto_cli-aarch64-apple-darwin.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}}}",
   "read": {
     "ok": false,
     "words": "action/setups.json's proto.version is not a version <major>.<minor>.<patch>: \\"latest\\""
@@ -59,7 +59,17 @@ exports[`setups' pins that are wrong are refused, naming the file and the key 6`
 
 exports[`setups' pins that are wrong are refused, naming the file and the key 7`] = `
 {
-  "text": "{\\"proto\\":{\\"version\\":\\"0.63.1\\",\\"assets\\":{\\"proto_cli-x86_64-unknown-linux-gnu.tar.xz\\":\\"ABC\\",\\"proto_cli-aarch64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}}}",
+  "text": "{\\"proto\\":{\\"version\\":\\"0.63.1\\",\\"assets\\":{\\"proto_cli-x86_64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\",\\"proto_cli-aarch64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}}}",
+  "read": {
+    "ok": false,
+    "words": "action/setups.json's proto.assets names no SHA-256 of proto's proto_cli-aarch64-apple-darwin.tar.xz"
+  }
+}
+`;
+
+exports[`setups' pins that are wrong are refused, naming the file and the key 8`] = `
+{
+  "text": "{\\"proto\\":{\\"version\\":\\"0.63.1\\",\\"assets\\":{\\"proto_cli-x86_64-unknown-linux-gnu.tar.xz\\":\\"ABC\\",\\"proto_cli-aarch64-unknown-linux-gnu.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\",\\"proto_cli-aarch64-apple-darwin.tar.xz\\":\\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\"}}}",
   "read": {
     "ok": false,
     "words": "action/setups.json's proto.assets.proto_cli-x86_64-unknown-linux-gnu.tar.xz is not a SHA-256 of 64 lowercase hexadecimal digits: \\"ABC\\""

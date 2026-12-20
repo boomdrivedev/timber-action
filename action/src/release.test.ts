@@ -4,32 +4,38 @@ import { test } from "node:test";
 import { readRelease, releaseFile } from "./release.ts";
 
 const digest = "a".repeat(64);
-const linux = { "timber-x86_64-linux.tar.gz": digest, "timber-aarch64-linux.tar.gz": digest };
+const assets = {
+  "timber-x86_64-linux.tar.gz": digest,
+  "timber-aarch64-linux.tar.gz": digest,
+  "timber-aarch64-darwin.tar.gz": digest,
+};
 
-test("main's release file pins timber's fix build timber-09e0fce, with a SHA-256 for both Linux assets", () => {
+test("main's release file pins timber's fix build timber-e6edd1c, with a SHA-256 for each of its three assets", () => {
   const read = readRelease(readFileSync(releaseFile, "utf8"));
   assert.ok(read.ok);
-  assert.equal(read.value.timber, "timber-09e0fce");
+  assert.equal(read.value.timber, "timber-e6edd1c");
   assert.deepEqual(read.value.assets, {
     "timber-x86_64-linux.tar.gz":
-      "677292b3c530820a3411ed0bc13b8bab1e55b1316efdac8ed06daf728bc18bcc",
+      "819848ed94ce654befbaaf2345b8a277a55ab4b4252422d61662157bbc0a139a",
     "timber-aarch64-linux.tar.gz":
-      "a4480cdb7d68f66544e67a629c1f193d53c7e103d03c730b4e72a08830bbd704",
+      "b72b106ecceb8cb0b3fed1df3791cbd7163b812d6c07f2078c68aea2cd529b53",
+    "timber-aarch64-darwin.tar.gz":
+      "9316a89760e14154e77a056161c62531f8741793d1afb0b3e00b76140abe64cc",
   });
 });
 
 test("a release file names a version's timber release by its tag v<x.y.z>", () => {
-  assert.deepEqual(readRelease(JSON.stringify({ timber: "v0.18.0", assets: linux })), {
+  assert.deepEqual(readRelease(JSON.stringify({ timber: "v0.18.0", assets })), {
     ok: true,
-    value: { timber: "v0.18.0", assets: linux },
+    value: { timber: "v0.18.0", assets },
   });
 });
 
 test("a release file names a fix build by its prerelease's tag, timber-<commit>, as it is", () => {
-  for (const timber of ["timber-09e0fce", "timber-09e0fceff2c3f40183b7f33409f7201ec5072c39"]) {
-    assert.deepEqual(readRelease(JSON.stringify({ timber, assets: linux })), {
+  for (const timber of ["timber-e6edd1c", "timber-e6edd1cd901a87138f69888de83119ecf5c74615"]) {
+    assert.deepEqual(readRelease(JSON.stringify({ timber, assets })), {
       ok: true,
-      value: { timber, assets: linux },
+      value: { timber, assets },
     });
   }
 });

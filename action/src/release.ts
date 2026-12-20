@@ -1,7 +1,8 @@
 // The release file, action/release.json: the actions' pin of timber on
 // main (pin). It names the one timber release that each action of the tree
 // installs, by its tag on github.com/boomdrivedev/timber, and the SHA-256
-// of each of its Linux assets, at each commit that main lands
+// of each asset the action installs, the two Linux archives and the macOS
+// one, as machine.ts names them, at each commit that main lands
 // (action-release). The tag is a version's, v<x.y.z>, or a stuck
 // release's fix build's, timber-<commit>, the prerelease that the commit
 // naming it pins

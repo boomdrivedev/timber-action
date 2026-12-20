@@ -22,6 +22,7 @@ const pins = {
     assets: {
       [protoAsset]: sha256(protoBytes),
       "proto_cli-aarch64-unknown-linux-gnu.tar.xz": "b".repeat(64),
+      "proto_cli-aarch64-apple-darwin.tar.xz": "d".repeat(64),
     },
   },
 };
@@ -528,6 +529,49 @@ test("an installation that names proto installs it and the version's pins, and a
     [protoUrl("0.63.1", protoAsset)],
   );
   assert.ok(fake.printed.includes("timber-action installs the setup proto for staging"));
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("on a macOS runner on ARM64, an installation that names proto installs timber's and proto's darwin assets", async () => {
+  const darwin = "timber-aarch64-darwin.tar.gz";
+  const darwinBytes = new TextEncoder().encode("timber 0.18.0 for aarch64 macOS");
+  const protoDarwin = "proto_cli-aarch64-apple-darwin.tar.xz";
+  const protoDarwinBytes = new TextEncoder().encode("proto 0.63.1 for aarch64 macOS");
+  const fake = withSetup("proto");
+  fake.setEnv("RUNNER_OS", "macOS");
+  fake.setEnv("RUNNER_ARCH", "ARM64");
+  fake.place(
+    releaseFile,
+    JSON.stringify({
+      timber: "v0.18.0",
+      assets: { [asset]: sha256(bytes), [darwin]: sha256(darwinBytes) },
+    }),
+  );
+  fake.place(
+    setupPinsFile,
+    JSON.stringify({
+      proto: {
+        ...pins.proto,
+        assets: { ...pins.proto.assets, [protoDarwin]: sha256(protoDarwinBytes) },
+      },
+    }),
+  );
+  fake.served.set(assetUrl("v0.18.0", darwin), darwinBytes);
+  fake.served.set(protoUrl("0.63.1", protoDarwin), protoDarwinBytes);
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    fake.actsOf("download").map((each) => each.url),
+    [assetUrl("v0.18.0", darwin), protoUrl("0.63.1", protoDarwin)],
+  );
+  assert.deepEqual(order(fake), [
+    `git checkout ${sha}`,
+    "timber status",
+    "timber verify",
+    `git checkout ${r2}`,
+    "tar",
+    "proto install",
+    "timber apply",
+  ]);
   assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
 });
 
