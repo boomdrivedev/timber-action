@@ -1,7 +1,8 @@
 {
-  "timber": "timber-09e0fce",
+  "timber": "timber-e6edd1c",
   "assets": {
-    "timber-x86_64-linux.tar.gz": "677292b3c530820a3411ed0bc13b8bab1e55b1316efdac8ed06daf728bc18bcc",
-    "timber-aarch64-linux.tar.gz": "a4480cdb7d68f66544e67a629c1f193d53c7e103d03c730b4e72a08830bbd704"
+    "timber-x86_64-linux.tar.gz": "819848ed94ce654befbaaf2345b8a277a55ab4b4252422d61662157bbc0a139a",
+    "timber-aarch64-linux.tar.gz": "b72b106ecceb8cb0b3fed1df3791cbd7163b812d6c07f2078c68aea2cd529b53",
+    "timber-aarch64-darwin.tar.gz": "9316a89760e14154e77a056161c62531f8741793d1afb0b3e00b76140abe64cc"
   }
 }

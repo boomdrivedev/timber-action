@@ -1,10 +1,10 @@
 exports[`any other runner is refused, naming its system and machine 1`] = `
 {
   "system": "macOS",
-  "machine": "ARM64",
+  "machine": "X64",
   "asset": {
     "ok": false,
-    "words": "timber-action runs on a Linux runner on X64 or ARM64, and this runner is macOS on ARM64"
+    "words": "timber-action runs on Linux on X64 or ARM64, or macOS on ARM64, the runners timber publishes an archive for, and this runner is macOS on X64"
   }
 }
 `;
@@ -15,7 +15,7 @@ exports[`any other runner is refused, naming its system and machine 2`] = `
   "machine": "X64",
   "asset": {
     "ok": false,
-    "words": "timber-action runs on a Linux runner on X64 or ARM64, and this runner is Windows on X64"
+    "words": "timber-action runs on Linux on X64 or ARM64, or macOS on ARM64, the runners timber publishes an archive for, and this runner is Windows on X64"
   }
 }
 `;
@@ -26,7 +26,7 @@ exports[`any other runner is refused, naming its system and machine 3`] = `
   "machine": "ARM",
   "asset": {
     "ok": false,
-    "words": "timber-action runs on a Linux runner on X64 or ARM64, and this runner is Linux on ARM"
+    "words": "timber-action runs on Linux on X64 or ARM64, or macOS on ARM64, the runners timber publishes an archive for, and this runner is Linux on ARM"
   }
 }
 `;
@@ -35,7 +35,18 @@ exports[`any other runner is refused, naming its system and machine 4`] = `
 {
   "asset": {
     "ok": false,
-    "words": "timber-action runs on a Linux runner on X64 or ARM64, and this runner is an unnamed system on an unnamed machine"
+    "words": "timber-action runs on Linux on X64 or ARM64, or macOS on ARM64, the runners timber publishes an archive for, and this runner is an unnamed system on an unnamed machine"
+  }
+}
+`;
+
+exports[`any other runner is refused, naming its system and machine 5`] = `
+{
+  "system": "",
+  "machine": "",
+  "asset": {
+    "ok": false,
+    "words": "timber-action runs on Linux on X64 or ARM64, or macOS on ARM64, the runners timber publishes an archive for, and this runner is an unnamed system on an unnamed machine"
   }
 }
 `;

@@ -51,16 +51,31 @@ exports[`a timber release of another form, or v0.0.0, is refused 5`] = `
 exports[`a timber release that lacks a Linux asset is refused, naming it 1`] = `
 {
   "ok": false,
-  "words": "the timber release v0.13.0 lacks a Linux asset, timber-aarch64-linux.tar.gz (404 Not Found)"
+  "words": "the timber release v0.13.0 lacks an asset the action installs, timber-aarch64-linux.tar.gz (404 Not Found)"
+}
+`;
+
+exports[`a timber release that lacks the darwin asset is refused, naming it 1`] = `
+{
+  "ok": false,
+  "words": "the timber release timber-09e0fce lacks an asset the action installs, timber-aarch64-darwin.tar.gz (404 Not Found)"
+}
+`;
+
+exports[`a timber release that lacks two assets is refused, naming each 1`] = `
+{
+  "ok": false,
+  "words": "the timber release v0.13.0 lacks an asset the action installs, timber-aarch64-linux.tar.gz (404 Not Found) and timber-aarch64-darwin.tar.gz (404 Not Found)"
 }
 `;
 
 exports[`the pin's release file 1`] = `
 {
-  "timber": "timber-09e0fce",
+  "timber": "timber-e6edd1c",
   "assets": {
     "timber-x86_64-linux.tar.gz": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "timber-aarch64-linux.tar.gz": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    "timber-aarch64-linux.tar.gz": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "timber-aarch64-darwin.tar.gz": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
   }
 }
 
@@ -84,8 +99,11 @@ exports[`what the gate finds wrong with the pin, case by case 1`] = `
   "no digest of timber-aarch64-linux.tar.gz": [
     "action/release.json: names no digest of timber-aarch64-linux.tar.gz"
   ],
-  "a third asset": [
-    "action/release.json: names timber-x86_64-darwin.tar.gz, which is no Linux asset of timber"
+  "no digest of timber-aarch64-darwin.tar.gz": [
+    "action/release.json: names no digest of timber-aarch64-darwin.tar.gz"
+  ],
+  "a fourth asset": [
+    "action/release.json: names timber-x86_64-darwin.tar.gz, which is no asset of timber that the action installs"
   ],
   "a digest that is not a SHA-256": [
     "action/release.json: the release file's digest of timber-aarch64-linux.tar.gz is not a SHA-256: \\"ABC\\""
