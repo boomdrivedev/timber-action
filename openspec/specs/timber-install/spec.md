@@ -20,8 +20,13 @@ alone (`timber-runs-in-a-ci-job-by-its-own-action`).
 
 #### Scenario: A fix build on an arm64 runner
 
-- **WHEN** the action's release file names `timber-09e0fce`, and the runner is Linux on ARM64
-- **THEN** the action downloads `timber-aarch64-linux.tar.gz` from `https://github.com/boomdrivedev/timber/releases/download/timber-09e0fce/`, and each timber command of the run is that asset's `timber`
+- **WHEN** the action's release file names `timber-e6edd1c`, and the runner is Linux on ARM64
+- **THEN** the action downloads `timber-aarch64-linux.tar.gz` from `https://github.com/boomdrivedev/timber/releases/download/timber-e6edd1c/`, and each timber command of the run is that asset's `timber`
+
+#### Scenario: A fix build on a macOS runner on ARM64
+
+- **WHEN** the action's release file names `timber-e6edd1c`, and the runner is macOS on ARM64
+- **THEN** the action downloads `timber-aarch64-darwin.tar.gz` from `https://github.com/boomdrivedev/timber/releases/download/timber-e6edd1c/`, and each timber command of the run is that asset's `timber`
 
 ### Requirement: A tree that names no timber release installs nothing
 
@@ -51,9 +56,12 @@ timber release (`action-release`).
 
 The action SHALL take `timber-x86_64-linux.tar.gz` on a Linux runner on
 X64 and `timber-aarch64-linux.tar.gz` on a Linux runner on ARM64
-(`a-timber-release-runs-on-a-runner-with-no-nix`). On any other runner
-it SHALL fail naming the runner's system and machine, before it
-downloads anything.
+(`a-timber-release-runs-on-a-runner-with-no-nix`), and
+`timber-aarch64-darwin.tar.gz` on a macOS runner on ARM64, a system that
+a pool names
+(`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`). On
+any other runner, macOS on X64 among them, it SHALL fail naming the
+runner's system and machine, before it downloads anything.
 
 #### Scenario: An ARM64 runner
 
@@ -63,7 +71,12 @@ downloads anything.
 #### Scenario: A macOS runner
 
 - **WHEN** the runner is macOS on ARM64
-- **THEN** the step fails naming macOS and ARM64, and nothing is downloaded
+- **THEN** the action downloads `timber-aarch64-darwin.tar.gz`
+
+#### Scenario: A macOS runner on X64
+
+- **WHEN** the runner is macOS on X64
+- **THEN** the step fails naming macOS and X64, and nothing is downloaded
 
 ### Requirement: An asset runs only once its digest matches the release's
 

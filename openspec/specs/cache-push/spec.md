@@ -91,8 +91,8 @@ name what it refuses, and SHALL never print the password's value.
 
 #### Scenario: A macOS runner
 
-- **WHEN** the runner is macOS on ARM64
-- **THEN** the step fails naming macOS and ARM64, and nothing is downloaded
+- **WHEN** the runner is macOS on X64
+- **THEN** the step fails naming macOS and X64, and nothing is downloaded
 
 ### Requirement: The push installs timber as the root action does
 
@@ -107,10 +107,15 @@ holds for the root action.
 - **WHEN** the release file names timber `v0.18.0`, and the runner is Linux on X64
 - **THEN** the push downloads `timber-x86_64-linux.tar.gz` of the release `v0.18.0` of `boomdrivedev/timber`, checks its digest, and runs that asset's `timber`
 
+#### Scenario: A release on a macOS runner on ARM64
+
+- **WHEN** the release file names timber `v0.18.0`, and the runner is macOS on ARM64, as sluice's pool `macos-15` is
+- **THEN** the push downloads `timber-aarch64-darwin.tar.gz` of the release `v0.18.0` of `boomdrivedev/timber`, checks its digest, and runs that asset's `timber`
+
 #### Scenario: A fix build on an x86_64 runner
 
-- **WHEN** the release file names `timber-09e0fce`, and the runner is Linux on X64
-- **THEN** the push downloads `timber-x86_64-linux.tar.gz` of the prerelease `timber-09e0fce` of `boomdrivedev/timber`, checks its digest, and runs that asset's `timber`
+- **WHEN** the release file names `timber-e6edd1c`, and the runner is Linux on X64
+- **THEN** the push downloads `timber-x86_64-linux.tar.gz` of the prerelease `timber-e6edd1c` of `boomdrivedev/timber`, checks its digest, and runs that asset's `timber`
 
 #### Scenario: The push action used at a commit from before the pin
 
