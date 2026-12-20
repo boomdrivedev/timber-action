@@ -1,7 +1,7 @@
 # timber's policy for timber-action, read by timber at a landed revision:
 # the action as one component with no outputs, the workflow that
 # publishes each landing and applies each deploy, and the draft GitHub
-# release that follows stable (action-release). No file of the tree
+# release that follows beta (action-release). No file of the tree
 # carries the action's version: timber's publish names each, under
 # cliff.toml, and tags the commit that main landed
 # (`no-file-of-a-tree-carries-a-version`,
@@ -30,20 +30,26 @@ prefix = "v"
 workflow = "https://github.com/boomdrivedev/timber-action/.github/workflows/timber.yml@refs/heads/main"
 kinds = ["provenance", "promotion"]
 
-# The GitHub release of each version that stable takes, applied by
+# The GitHub release of each version that beta takes, applied by
 # timber.yml's job, which the cloud dispatches. `draft = true` leaves the
 # release a draft, which a maintainer publishes from its page with
-# "Publish this Action to the GitHub Marketplace" chosen, and the same
-# apply sets `v<major>` to the version's commit, so `v<major>` follows
-# stable, back moves included
-# (`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft`,
-# `timbers-action-is-a-github-marketplace-action`). The release carries
-# the version's notes and no asset, since a caller runs the tree at the
-# tag. The credential is a token that writes the repository's releases
-# and tags, by its name in the job's `TIMBER_CREDENTIALS`
-# (`a-github-release-target-runs-gh-with-a-token-read-at-use`).
+# "Publish this Action to the GitHub Marketplace" chosen, which only lists
+# it, and the same apply sets `v<major>` to the version's commit, so
+# `v<major>` follows beta, back moves included. Beta is the person's
+# choice on card req_c55cb4cfed7a4c6181e8, GitHub releases from beta,
+# which departs from the accepted
+# `a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`,
+# whose installation follows stable.
+# The release carries the version's notes and no asset, since a caller
+# runs the tree at the tag. The credential is a stored token that writes
+# the repository's releases, tags and workflows, read from its file at
+# use by its name in `TIMBER_CREDENTIALS` of the GitHub environment
+# `github`. The job's own token cannot hold the workflows permission, so
+# it cannot move `v<major>` to a commit whose workflow files differ
+# (`a-github-release-target-runs-gh-with-a-token-read-at-use@da70db01bf2f`,
+# `timbers-setup-makes-each-installations-github-environment@49ba9b5f7d96`).
 [installations.timber-action.github]
-channel = "stable"
+channel = "beta"
 runs = { ci = "github-actions" }
 
 [installations.timber-action.github.target.github_release]

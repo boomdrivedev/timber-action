@@ -324,11 +324,10 @@ jobs:
 
 timber reads each channel from the drive's timber store, and records each
 publish and each move there. A job reaches the store by its own identity.
-The timber release that this action installs does not reach the drive's
-store from a job. So status names no version, and an apply runs at the
-run's commit, finds the channel empty and answers `absent`. A publish job pushes the version's artifacts and its tag to the
-registry, and keeps its publish's and its follows' records in the run's
-own store, which ends with the run: the drive's channels do not move.
+The timber release that this action installs, `timber-09e0fce`, carries
+timber's sync of the drive's store by the job's identity (`6bd0536e`). So
+a publish job's publish and follows move the drive's channels, and a
+dispatched apply reads the channel's head that a publish job wrote.
 
 ## Runners
 
@@ -349,37 +348,52 @@ with proto and every tool it installed.
 ## Releases
 
 `action/release.json` is the pin of timber that both actions install:
-one timber release and the SHA-256 of its `timber-x86_64-linux.tar.gz`
-and `timber-aarch64-linux.tar.gz`, on main and at each commit that main
-lands. A job that uses `@main`, a version's tag or a landed commit
-installs the timber release that the file names there, checked by its
-digests.
+one timber release, by its tag on `boomdrivedev/timber`, and the SHA-256
+of its `timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz`,
+on main and at each commit that main lands. The tag is a version's,
+`v<x.y.z>`, or a stuck release's fix build's, `timber-<commit>`, the
+GitHub prerelease of that commit. A job that uses `@main`, a version's
+tag or a landed commit installs the timber release that the file names
+there, from
+`https://github.com/boomdrivedev/timber/releases/download/<tag>/<asset>`,
+checked by its digests. A file that names `v0.0.0` names no release.
 
-The pin names timber `0.18.0`. timber's main after `1fe3b667` changed
-its store's schema v1 in place, and production's cloud refuses it. The
-pin moves to a later timber only once a timber release writes the
-cloud's timber store v3 and boomdrive-planner says so. timber `0.18.0`
-does not carry timber's sync of the drive's store by the job's identity
-(`6bd0536e`). On it, an apply answers `absent`, and a publish job pushes
-the version's artifacts and its tag. Its publish and its follows reach
-the drive's store only with a timber release that carries the sync.
+```json
+{
+  "timber": "timber-09e0fce",
+  "assets": {
+    "timber-x86_64-linux.tar.gz": "677292b3…",
+    "timber-aarch64-linux.tar.gz": "a4480cdb…"
+  }
+}
+```
+
+The pin names timber's fix build `timber-09e0fce`, built at timber's
+`09e0fce`, whose publish runs no build tool (`a-publish-runs-no-build-tool`).
+timber's versions after `v0.19.0` have no GitHub release. It writes
+versions 1 to 3 of timber's store from the schema set `a18422e` of
+`boomdrivedev/schemas`, each of which production's cloud speaks
+(`each-tool-offers-only-schema-versions-the-cloud-speaks`). It holds no
+macOS archive.
 
 A maintainer moves the pin on a branch:
 
 ```console
-devenv shell -- node action/scripts/pin.ts <timber version>
+devenv shell -- node action/scripts/pin.ts <timber release>
 ```
 
-The script downloads `timber-x86_64-linux.tar.gz` and
-`timber-aarch64-linux.tar.gz` of that timber release, and refuses a
-version that is not `<major>.<minor>.<patch>` or a release that lacks
-either asset. It writes the timber version and the SHA-256 of each asset
-into `action/release.json`, and writes no other file and makes no
-commit. The maintainer commits the file as a `feat`, such as
+The script takes the release's tag, `v<x.y.z>` or `timber-<commit>`, or
+a version `<x.y.z>` as its tag `v<x.y.z>`. It downloads
+`timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz` from that
+tag, and refuses a release of another form, `v0.0.0`, or a release that
+lacks either asset. It writes the tag and the SHA-256 of each asset into
+`action/release.json`, and writes no other file and makes no commit. The
+maintainer commits the file as a `feat`, such as
 `feat(action): install timber 0.19.0`, and lands it through sluice. The
 gate's task `action:release` fails where `action/release.json` does not
-name one timber release with the SHA-256 of both Linux assets, or names
-`0.0.0`, and where `action/package.json` names a version.
+name one timber release by its tag with the SHA-256 of both Linux
+assets, or names `v0.0.0`, and where `action/package.json` names a
+version.
 
 Each landing on main that changes `action.yml`, `*/action.yml` or
 `action/**` is a version of the action. On each push of main,
@@ -387,9 +401,9 @@ Each landing on main that changes `action.yml`, `*/action.yml` or
 the registry from the repository variables `TIMBER_DRIVE` and
 `TIMBER_REGISTRY`. `timber init actions` writes the file from
 `.config/timber.toml`. While timber's releases are stuck, its one step
-names timber-action's commit `ac1f566` by its full hash, which installs
-timber's fix build `timber-2cbefac`, and names `registry`, which the
-action at that commit requires. A later commit puts back `@v1`, as timber
+names timber-action's commit `22b24e1` by its full hash, whose release
+file names timber's fix build `timber-09e0fce`, and names `registry`,
+which the action at that commit requires. A later commit puts back `@v1`, as timber
 writes it, once `v1` installs a timber release that carries
 `timber init actions` and the `draft` key of `github_release`. timber's
 publish names the version under `cliff.toml`, from the Conventional
@@ -406,20 +420,28 @@ Each commit's type decides how far the version moves:
 - A `fix` of the action's run moves the patch.
 - Any other commit makes a prerelease of the next patch.
 
-beta takes each version, and stable waits for a person's approval.
-When stable moves to a version, the cloud dispatches `timber.yml` for
-the installation `github` of `.config/timber.toml`. Its apply of
-timber's `github_release` target, with `draft = true`, makes the tag's
-GitHub release as a draft, with the version's notes, and sets the major
-tag `v<x>` to the version's commit. stable takes no prerelease, so a
-prerelease gets no draft. A move of stable back moves `v<x>` back, and a
-version of another major leaves `v<x>` where it is. Every other tag
+beta takes each release version, and stable waits for a person's
+approval. When beta moves to a version, the cloud dispatches
+`timber.yml` for the installation `github` of `.config/timber.toml`,
+which follows beta, the person's choice on card
+`req_c55cb4cfed7a4c6181e8`, GitHub releases from beta. It departs from
+the accepted
+`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`,
+whose installation follows stable.
+Its apply of timber's `github_release` target, with `draft = true`,
+makes the tag's GitHub release as a draft, with the version's notes,
+and sets the major tag `v<x>` to the version's commit. beta takes no
+prerelease, so a prerelease gets no draft. A move of beta back moves
+`v<x>` back, a move of stable moves no tag, and a version of another
+major leaves `v<x>` where it is. Every other tag
 stays where timber's publish put it. No workflow publishes a release,
 since GitHub's Marketplace lists no release that a workflow publishes.
 
 The job reads the GitHub environment `github`, whose secret
 `TIMBER_CREDENTIALS` holds the line `timber-action-releases=<token>`, a
-token that writes the repository's releases and tags.
+token that writes the repository's releases, tags and workflows. The
+job's own token cannot hold the workflows permission, so it cannot move
+`v<x>` to a commit whose workflow files differ.
 
 A maintainer with two-factor authentication opens the draft and
 publishes it from its page, with "Publish this Action to the GitHub
@@ -433,7 +455,7 @@ A draft that is not wanted is deleted, and its tag stays:
 gh release delete v<x.y.z>
 ```
 
-The maintainer then moves stable back, and the next apply sets `v<x>`
+The maintainer then moves beta back, and the next apply sets `v<x>`
 back.
 
 The first listing waits on the owner of `boomdrivedev`. The owner
@@ -441,7 +463,7 @@ accepts GitHub's Marketplace Developer Agreement, then publishes the
 first draft with the Marketplace chosen and Deployment as the primary
 category.
 
-To roll a release back, move stable back to the previous release.
+To roll a release back, move beta back to the previous release.
 
 ## License
 

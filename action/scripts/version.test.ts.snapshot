@@ -1,20 +1,63 @@
-exports[`a timber release that lacks a Linux asset is refused, naming it 1`] = `
+exports[`a timber release of another form, or v0.0.0, is refused 1`] = `
 {
-  "ok": false,
-  "words": "timber 0.13.0 has no release with each Linux asset: it lacks timber-aarch64-linux.tar.gz (404 Not Found)"
+  "given": "0.18",
+  "answer": {
+    "ok": false,
+    "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"0.18\\""
+  }
 }
 `;
 
-exports[`a timber version that is not <major>.<minor>.<patch> is refused 1`] = `
+exports[`a timber release of another form, or v0.0.0, is refused 2`] = `
+{
+  "given": "release-0.18.0",
+  "answer": {
+    "ok": false,
+    "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"release-0.18.0\\""
+  }
+}
+`;
+
+exports[`a timber release of another form, or v0.0.0, is refused 3`] = `
+{
+  "given": "timber-09E0FCE",
+  "answer": {
+    "ok": false,
+    "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"timber-09E0FCE\\""
+  }
+}
+`;
+
+exports[`a timber release of another form, or v0.0.0, is refused 4`] = `
+{
+  "given": "v0.0.0",
+  "answer": {
+    "ok": false,
+    "words": "v0.0.0 names no timber release: \\"v0.0.0\\""
+  }
+}
+`;
+
+exports[`a timber release of another form, or v0.0.0, is refused 5`] = `
+{
+  "given": "0.0.0",
+  "answer": {
+    "ok": false,
+    "words": "v0.0.0 names no timber release: \\"0.0.0\\""
+  }
+}
+`;
+
+exports[`a timber release that lacks a Linux asset is refused, naming it 1`] = `
 {
   "ok": false,
-  "words": "the timber version is not <major>.<minor>.<patch>: \\"v0.18.0\\""
+  "words": "the timber release v0.13.0 lacks a Linux asset, timber-aarch64-linux.tar.gz (404 Not Found)"
 }
 `;
 
 exports[`the pin's release file 1`] = `
 {
-  "timber": "0.18.0",
+  "timber": "timber-09e0fce",
   "assets": {
     "timber-x86_64-linux.tar.gz": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "timber-aarch64-linux.tar.gz": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -32,11 +75,11 @@ exports[`what the gate finds wrong with the pin, case by case 1`] = `
   "a release file that is not JSON": [
     "action/release.json: the release file is not JSON: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
   ],
-  "a timber v0.18.0": [
-    "action/release.json: the release file's timber is not a version <major>.<minor>.<patch>: \\"v0.18.0\\""
+  "a timber 0.18.0 that is no tag": [
+    "action/release.json: the release file's timber is not the tag of a timber release, a version's v<major>.<minor>.<patch> or a fix build's timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"0.18.0\\""
   ],
-  "a timber 0.0.0 with no digest": [
-    "action/release.json: this tree of the action names no timber release (0.0.0): use a release tag of the action, such as boomdrivedev/timber-action@v1"
+  "a timber v0.0.0 with no digest": [
+    "action/release.json: this tree of the action names no timber release (v0.0.0): use a release tag of the action, such as boomdrivedev/timber-action@v1"
   ],
   "no digest of timber-aarch64-linux.tar.gz": [
     "action/release.json: names no digest of timber-aarch64-linux.tar.gz"

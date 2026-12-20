@@ -36,16 +36,18 @@ jobs:
     steps:
       # Two lines differ from what timber writes. timber's releases are
       # stuck: v1 installs timber 0.18.0, which has no `draft` key of
-      # github_release and whose publish runs moon, and v0.20.2 has no
-      # archive on GitHub. So the step names timber-action's main ac1f566
-      # by its full hash, which installs timber's fix build timber-2cbefac,
-      # checked by its digest
-      # (`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`,
-      # points 4 and 5). The action at that commit requires `registry`,
-      # which timber's file does not name. Once v1 installs a timber
-      # release that carries `timber init actions` and `draft`, a commit
-      # runs `timber init actions --force`, which writes `@v1` again.
-      - uses: boomdrivedev/timber-action@ac1f56638787cfcb935fb41984584ae95ca201f5
+      # github_release and whose publish runs moon, and timber's versions
+      # after v0.19.0 have no GitHub release. So the step names
+      # timber-action's commit 22b24e1 by its full hash, the commit whose
+      # release file names timber's fix build timber-09e0fce, whose
+      # publish runs no build tool (`a-publish-runs-no-build-tool`),
+      # checked by its digests
+      # (`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`).
+      # The action at that commit requires `registry`, which timber's file
+      # does not name. Once v1 installs a timber release that carries
+      # `timber init actions` and `draft`, a commit runs
+      # `timber init actions --force`, which writes `@v1` again.
+      - uses: boomdrivedev/timber-action@22b24e1e46309dee473efd45a7f132b746db974c
         with:
           registry: ${{ vars.TIMBER_REGISTRY }}
           drive: ${{ vars.TIMBER_DRIVE }}

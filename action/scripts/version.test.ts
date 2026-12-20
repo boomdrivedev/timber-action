@@ -2,17 +2,24 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { digestsOf, pinFindings, renderRelease, timberVersion } from "./version.ts";
+import { digestsOf, pinFindings, renderRelease, timberTag } from "./version.ts";
 
 const bytes = (text: string) => ({ ok: true as const, bytes: new TextEncoder().encode(text) });
 
-test("a timber version that is not <major>.<minor>.<patch> is refused", (t) => {
-  assert.deepEqual(timberVersion("0.18.0"), { ok: true, value: "0.18.0" });
-  t.assert.snapshot(timberVersion("v0.18.0"));
+test("the pin's timber release is a tag: a version's, the version as its tag, or a fix build's", () => {
+  assert.deepEqual(timberTag("v0.18.0"), { ok: true, value: "v0.18.0" });
+  assert.deepEqual(timberTag("0.18.0"), { ok: true, value: "v0.18.0" });
+  assert.deepEqual(timberTag("timber-09e0fce"), { ok: true, value: "timber-09e0fce" });
+});
+
+test("a timber release of another form, or v0.0.0, is refused", (t) => {
+  for (const given of ["0.18", "release-0.18.0", "timber-09E0FCE", "v0.0.0", "0.0.0"]) {
+    t.assert.snapshot({ given, answer: timberTag(given) });
+  }
 });
 
 test("a timber release that lacks a Linux asset is refused, naming it", (t) => {
-  const refused = digestsOf("0.13.0", {
+  const refused = digestsOf("v0.13.0", {
     "timber-x86_64-linux.tar.gz": bytes("x86_64"),
     "timber-aarch64-linux.tar.gz": { ok: false, answer: "404 Not Found" },
   });
@@ -21,7 +28,7 @@ test("a timber release that lacks a Linux asset is refused, naming it", (t) => {
 });
 
 test("a timber release with both Linux assets gives each digest", () => {
-  const digests = digestsOf("0.18.0", {
+  const digests = digestsOf("timber-09e0fce", {
     "timber-x86_64-linux.tar.gz": bytes("x86_64"),
     "timber-aarch64-linux.tar.gz": bytes("aarch64"),
   });
@@ -35,7 +42,7 @@ test("a timber release with both Linux assets gives each digest", () => {
 
 test("the pin's release file", (t) => {
   t.assert.snapshot(
-    renderRelease("0.18.0", {
+    renderRelease("timber-09e0fce", {
       "timber-x86_64-linux.tar.gz": "a".repeat(64),
       "timber-aarch64-linux.tar.gz": "b".repeat(64),
     }),
@@ -48,7 +55,7 @@ const mainRelease = readFileSync(join(action, "release.json"), "utf8");
 const mainManifest = readFileSync(join(action, "package.json"), "utf8");
 const x64 = "timber-x86_64-linux.tar.gz";
 const arm64 = "timber-aarch64-linux.tar.gz";
-const pin = (assets: Record<string, string>, timber = "0.18.0") =>
+const pin = (assets: Record<string, string>, timber = "v0.18.0") =>
   JSON.stringify({ timber, assets });
 
 // The gate's rule over the pin and the manifest, one case for each fault.
@@ -57,11 +64,11 @@ const pins: { case: string; release: string | undefined; manifest: string }[] = 
   { case: "a release file that is missing", release: undefined, manifest: mainManifest },
   { case: "a release file that is not JSON", release: "{", manifest: mainManifest },
   {
-    case: "a timber v0.18.0",
-    release: pin({ [x64]: "a".repeat(64), [arm64]: "b".repeat(64) }, "v0.18.0"),
+    case: "a timber 0.18.0 that is no tag",
+    release: pin({ [x64]: "a".repeat(64), [arm64]: "b".repeat(64) }, "0.18.0"),
     manifest: mainManifest,
   },
-  { case: "a timber 0.0.0 with no digest", release: pin({}, "0.0.0"), manifest: mainManifest },
+  { case: "a timber v0.0.0 with no digest", release: pin({}, "v0.0.0"), manifest: mainManifest },
   {
     case: `no digest of ${arm64}`,
     release: pin({ [x64]: "a".repeat(64) }),

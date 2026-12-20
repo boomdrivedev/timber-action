@@ -1,12 +1,16 @@
-// The pin's move: `node action/scripts/pin.ts <timber version>`, run by a
+// The pin's move: `node action/scripts/pin.ts <timber release>`, run by a
 // person or an agent on a branch. action/release.json is the actions' pin
 // of timber (pin): the one timber release that each action of the tree
-// installs, checked by the SHA-256 of each of its Linux assets. It refuses
-// a version that is not `<x.y.z>` before it downloads anything, downloads
-// both Linux assets of the timber release, refuses a release that lacks
-// either, and writes action/release.json. It writes no other file, reads
-// no tag and runs no git: the move lands as an ordinary commit through
-// sluice's gate (action-release).
+// installs, by its tag, checked by the SHA-256 of each of its Linux
+// assets. The release is a version's tag `v<x.y.z>`, or the version
+// `<x.y.z>` as that tag, or a stuck release's fix build by its
+// prerelease's tag, `timber-<commit>`
+// (a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build). It
+// refuses any other value before it downloads anything, downloads both
+// Linux assets from the tag, refuses a release that lacks either, and
+// writes action/release.json. It writes no other file, reads no git tag
+// and runs no git: the move lands as an ordinary commit through sluice's
+// gate (action-release).
 
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -15,7 +19,7 @@ import { assetUrl } from "../src/install.ts";
 import type { Asset } from "../src/machine.ts";
 import { NodeSystem } from "../src/node-system.ts";
 import type { Fetched } from "../src/system.ts";
-import { digestsOf, linuxAssets, renderRelease, timberVersion } from "./version.ts";
+import { digestsOf, linuxAssets, renderRelease, timberTag } from "./version.ts";
 
 const tree = join(import.meta.dirname, "..", "..");
 const system = new NodeSystem();
@@ -26,11 +30,11 @@ function must<T>(checked: Checked<T>): T {
   process.exit(1);
 }
 
-const timber = must(timberVersion(process.argv[2] ?? ""));
+const timber = must(timberTag(process.argv[2] ?? ""));
 
 const downloads = {} as Record<Asset, Fetched>;
 for (const asset of linuxAssets) downloads[asset] = await system.download(assetUrl(timber, asset));
 const digests = must(digestsOf(timber, downloads));
 
 await writeFile(join(tree, "action", "release.json"), renderRelease(timber, digests));
-console.log(`action/release.json names timber ${timber}`);
+console.log(`action/release.json names the timber release ${timber}`);
