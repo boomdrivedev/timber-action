@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { assets as installed } from "./machine.ts";
-import { fixBuildTagForm, noRelease, readRelease, releaseFile } from "./release.ts";
+import { noRelease, readRelease, releaseFile } from "./release.ts";
 import { table } from "./table.ts";
 
 const digest = "a".repeat(64);
@@ -12,19 +11,18 @@ const assets = {
   "timber-aarch64-darwin.tar.gz": digest,
 };
 
-test("main's release file names v0.0.0, or a stuck release's fix build and its digests", () => {
-  const text = readFileSync(releaseFile, "utf8");
-  const file = JSON.parse(text);
-  if (file.timber === noRelease) {
-    assert.deepEqual(file, { timber: noRelease, assets: {} });
-    return;
-  }
-  assert.match(file.timber, fixBuildTagForm);
-  const read = readRelease(text);
+test("main's release file pins timber's fix build timber-e6edd1c, with a SHA-256 for each of its three assets", () => {
+  const read = readRelease(readFileSync(releaseFile, "utf8"));
   assert.ok(read.ok);
-  const named = Object.keys(read.value.assets);
-  assert.ok(named.length > 0);
-  for (const asset of named) assert.ok((installed as readonly string[]).includes(asset), asset);
+  assert.equal(read.value.timber, "timber-e6edd1c");
+  assert.deepEqual(read.value.assets, {
+    "timber-x86_64-linux.tar.gz":
+      "819848ed94ce654befbaaf2345b8a277a55ab4b4252422d61662157bbc0a139a",
+    "timber-aarch64-linux.tar.gz":
+      "b72b106ecceb8cb0b3fed1df3791cbd7163b812d6c07f2078c68aea2cd529b53",
+    "timber-aarch64-darwin.tar.gz":
+      "9316a89760e14154e77a056161c62531f8741793d1afb0b3e00b76140abe64cc",
+  });
 });
 
 test("v0.0.0 names no timber release, and is refused", (t) => {
@@ -33,24 +31,18 @@ test("v0.0.0 names no timber release, and is refused", (t) => {
   t.assert.snapshot(read);
 });
 
-test("a release commit's file names its timber release by the tag v<x.y.z>", () => {
+test("a release file names a version's timber release by its tag v<x.y.z>", () => {
   assert.deepEqual(readRelease(JSON.stringify({ timber: "v0.18.0", assets })), {
     ok: true,
     value: { timber: "v0.18.0", assets },
   });
 });
 
-test("a fix build's commit names it by its prerelease's tag, timber-<commit>, as it is", () => {
-  const linux = {
-    "timber-x86_64-linux.tar.gz":
-      "79ff030c29153aea05d28353fdfffea67e55a39d5f9eebaadd76256ae518c9b3",
-    "timber-aarch64-linux.tar.gz":
-      "519ba392d450636ff4c2a76836c372f6ecbb2e361402b9b7cb524b298d1685b2",
-  };
-  for (const timber of ["timber-8425f0c", "timber-8425f0c85b0cbe0fbd4f1788f49c04921344ad57"]) {
-    assert.deepEqual(readRelease(JSON.stringify({ timber, assets: linux })), {
+test("a release file names a fix build by its prerelease's tag, timber-<commit>, as it is", () => {
+  for (const timber of ["timber-e6edd1c", "timber-e6edd1cd901a87138f69888de83119ecf5c74615"]) {
+    assert.deepEqual(readRelease(JSON.stringify({ timber, assets })), {
       ok: true,
-      value: { timber, assets: linux },
+      value: { timber, assets },
     });
   }
 });

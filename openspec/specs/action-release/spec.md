@@ -1,207 +1,326 @@
 # action-release Specification
 
 ## Purpose
-Makes each release of the action. A release names one timber release and the digest of each of its Linux assets. Its version and its major tag move only as the rules for a caller's `uses:` and `with:` allow.
+Makes each release of the action. A release names one timber release and the digest of each of its assets that the action installs. Its version and its major tag move only as the rules for a caller's `uses:` and `with:` allow.
 
 ## Requirements
 
-### Requirement: A release names one timber release
-
-A release SHALL be made from main's head for one timber release, given
-by its version `<x.y.z>` or its tag `v<x.y.z>`. Its release commit off
-main SHALL write the tag `v<x.y.z>` and the SHA-256 of
-`timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz` and
-`timber-aarch64-darwin.tar.gz` of that release into the release file
-(`a-release-tags-a-release-commit-off-main`). The script's words SHALL
-name the timber release by its tag.
-
-#### Scenario: A release for timber 0.13.0
-
-- **WHEN** a release is started for timber `0.13.0`, whose release carries the two Linux assets and the darwin asset
-- **THEN** the release commit's release file names `v0.13.0` and the digest of each of the three assets as downloaded, and main's release file is unchanged
-
-#### Scenario: A release started by the tag
-
-- **WHEN** a release is started for timber `v0.13.0`
-- **THEN** the release commit's release file names `v0.13.0`, as when it is started for `0.13.0`
-
-### Requirement: Main's release file names no timber release, or a stuck release's fix build
-
-Main's release file SHALL name the tag `v0.0.0` and no digest, which
-names no release (`no-file-of-a-tree-carries-a-version`), while no
-stuck release's fix build is named. The commit that names a fix build
-SHALL land on main, and main's file SHALL then name its tag and the
-SHA-256 of each archive it holds
-(`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`,
-points 4 and 6). Only a release commit off main, or the commit that
-names a fix build, SHALL name a timber release.
-
-#### Scenario: Main after a release
-
-- **WHEN** a release has been made
-- **THEN** main's release file is as it was before the release, and no branch was pushed
-
-#### Scenario: Main names timber's fix build of main 2cbefac
-
-- **WHEN** timber's releases are stuck, and the commit that names `timber-2cbefac` lands on main
-- **THEN** main's release file names `timber-2cbefac` and the digests of `timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz` as the release script wrote them, and no digest of `timber-aarch64-darwin.tar.gz`, which the fix build lacks
-
-### Requirement: A timber release without each asset the action installs makes no release
-
-Where the timber release given is not a version `<x.y.z>`, a version's
-tag `v<x.y.z>` or a fix build's tag `timber-<commit>`, where it is
-`v0.0.0`, where it has no release, or where a version's release lacks
-either Linux asset or the darwin asset, the release SHALL fail naming
-what is wrong or missing. It SHALL commit, tag and push nothing.
-
-#### Scenario: A timber release with no arm64 asset
-
-- **WHEN** a release is started for timber `0.13.0`, whose release has no `timber-aarch64-linux.tar.gz`
-- **THEN** the release fails naming `v0.13.0` and `timber-aarch64-linux.tar.gz`, and nothing is committed, tagged or pushed
-
-#### Scenario: A timber release with no darwin asset
-
-- **WHEN** a release is started for timber `0.13.0`, whose release carries both Linux assets and no `timber-aarch64-darwin.tar.gz`
-- **THEN** the release fails naming `v0.13.0` and `timber-aarch64-darwin.tar.gz`, and nothing is committed, tagged or pushed
-
-#### Scenario: A timber release of another form
-
-- **WHEN** a release is started for timber `0.13`
-- **THEN** the release fails naming `"0.13"` and each form it takes, and nothing is downloaded, committed, tagged or pushed
-
 ### Requirement: The major moves only when a caller's with: would break
 
-The first release SHALL be `1.0.0`. Against the previous release's
-`action.yml` and `push/action.yml`, a release that removes an input of
-either action, makes one required or adds a required input SHALL move
-the major. An action that the previous release did not hold SHALL break
-no caller. Otherwise, one naming another timber release SHALL move the
-minor, and any other SHALL move the patch
-(`timber-runs-in-a-ci-job-by-its-own-action`).
+Each version SHALL be the one timber's publish names under `cliff.toml`
+from the commits since the newest release tag: a breaking change moves
+the major, a feature the minor, a fix the patch, and any other makes a
+prerelease of the next patch. A commit that removes an action's input,
+makes one required or adds a required input SHALL be marked breaking.
+One that moves the pin to another timber SHALL be a feature. No other
+SHALL be marked breaking.
 
 #### Scenario: A new timber release
 
-- **WHEN** the previous release is `1.2.3` for timber `v0.13.0`, the inputs are unchanged, and a release is started for timber `0.14.0`
-- **THEN** the release is `1.3.0`
+- **WHEN** the newest release is `1.2.3`, and `feat(action): install timber 0.19.0` is the one commit since that touches the component
+- **THEN** the version is `1.3.0`
 
 #### Scenario: An input removed
 
-- **WHEN** the previous release is `1.3.0`, and main's `action.yml` no longer holds the input `signer`
-- **THEN** the release is `2.0.0`
+- **WHEN** the newest release is `1.3.0`, and `feat(action)!: remove the input signer` lands
+- **THEN** the version is `2.0.0`
 
 #### Scenario: An optional input added
 
-- **WHEN** the previous release is `1.3.0` for timber `v0.14.0`, main's `action.yml` adds an input with a default, and a release is started for timber `0.14.0`
-- **THEN** the release is `1.3.1`
+- **WHEN** the newest release is `1.3.0`, and `feat(action): add the input timeout, with a default` is the one commit since that touches the component
+- **THEN** the version is `1.4.0`
 
-#### Scenario: The push action's first release
+#### Scenario: A fix
 
-- **WHEN** the previous release is `1.3.0` for timber `v0.18.0` and holds no `push/action.yml`, main's `push/action.yml` has the required inputs `checkout` and `registry`, and a release is started for timber `0.18.0`
-- **THEN** the release is `1.3.1`
+- **WHEN** the newest release is `1.3.0`, and a `fix(action)` commit is the one commit since that touches the component
+- **THEN** the version is `1.3.1`
 
-#### Scenario: An input of the push action removed
+#### Scenario: Housekeeping alone
 
-- **WHEN** the previous release is `1.4.0`, its `push/action.yml` holds the input `registry-username`, and main's no longer does
-- **THEN** the release is `2.0.0`
+- **WHEN** the newest release is `1.3.0`, and only `chore(action)` and `test(action)` commits since touch the component
+- **THEN** the version is a prerelease of `1.3.1`
 
 ### Requirement: A release is a tag and its major tag
 
-A release SHALL push the tag `v<version>`, naming its release commit.
-When the release's GitHub release is published, `v<major>` SHALL move
-to that commit where the release is the newest published release of its
-major, and SHALL stay where it is otherwise. Every other tag SHALL stay
-where it is.
+timber's publish SHALL push the tag `v<version>`, naming the commit that
+main landed (`a-versions-tag-names-the-commit-that-main-landed`).
+`v<major>` SHALL name the version of that major that `beta` holds: the
+apply of the `github_release` installation on `beta` SHALL set it to the
+version's commit, a move of `beta` back SHALL move it back, and a
+version of another major SHALL leave it where it is (the person's card `req_c55cb4cfed7a4c6181e8`, GitHub releases from beta,
+which departs from the accepted
+`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`,
+whose installation follows `stable`).
+No other tag SHALL move. Main SHALL reach `v1.0.0`.
 
 #### Scenario: A minor release made
 
-- **WHEN** release `1.3.0` is made while `v1` names `1.2.3`
-- **THEN** `v1.3.0` names the release commit, and `v1` still names `1.2.3`'s commit
+- **WHEN** timber's publish names `1.3.0` for a landing while `beta` holds `1.2.3` and `v1` names its commit
+- **THEN** `v1.3.0` names the landed commit, and `v1` still names `1.2.3`'s commit until the installation's apply for `1.3.0`
 
 #### Scenario: A minor release
 
-- **WHEN** release `1.3.0` is made, and its GitHub release is published, while `v1` names `1.2.3` and `v2` does not exist
-- **THEN** `v1.3.0` and `v1` name the release commit, `v1.2.3` still names its own, and no `v2` is made
+- **WHEN** `beta` moves to `1.3.0` while `v1` names `1.2.3` and `v2` does not exist
+- **THEN** the apply sets `v1` to `v1.3.0`'s commit, `v1.2.3` still names its own, and no `v2` is made
+
+#### Scenario: beta moves back
+
+- **WHEN** `beta` moves back from `1.3.0` to `1.2.4`
+- **THEN** the apply sets `v1` to `v1.2.4`'s commit, and `v1.3.0` still names its own
+
+#### Scenario: stable moves back
+
+- **WHEN** `stable` moves back from `1.3.0` to `1.2.4` while `beta` holds `1.3.0` and `v1` names its commit
+- **THEN** `v1` still names `v1.3.0`'s commit, since no installation that moves it follows `stable`
 
 #### Scenario: An older release published after a newer one
 
-- **WHEN** the GitHub release `v1.2.4` is published while `v1.3.0`'s is already published and `v1` names it
-- **THEN** `v1` still names `v1.3.0`'s commit, and the run says that `v1.3.0` is the newest published release of `v1`
+- **WHEN** a maintainer publishes the draft `v1.2.4` while `beta` holds `1.3.0` and `v1` names its commit
+- **THEN** no tag moves, and `v1` still names `v1.3.0`'s commit
 
 #### Scenario: A release published under another tag
 
 - **WHEN** a GitHub release is published for the tag `beta`
-- **THEN** the run fails naming `beta`, and no tag moves
+- **THEN** no tag moves
+
+#### Scenario: The first publish
+
+- **WHEN** timber's first publish of the action runs
+- **THEN** it counts from `v1.0.0`, which main reaches, and `v1.0.0` still names its release commit
 
 ### Requirement: A release has a GitHub release
 
-Each release SHALL make a GitHub release for its tag, as a draft, whose
-notes name the timber release that it installs. The release SHALL
-publish no GitHub release: a maintainer publishes the draft
-(`marketplace-action`).
+timber's `github_release` installation on `beta` SHALL make the GitHub
+release of each version that `beta` takes as a draft, with the version's
+notes and no asset, in the apply that sets `v<major>`. It SHALL make
+none for a version that `beta` has not taken, so none for a prerelease,
+which beta does not take. No workflow SHALL publish a release, and no
+job SHALL make one by a step of its own: a maintainer's publish of the
+draft only lists it in the Marketplace (`marketplace-action`, and
+the person's card `req_c55cb4cfed7a4c6181e8`).
 
 #### Scenario: Release notes
 
-- **WHEN** release `1.3.0` names timber `0.14.0`
-- **THEN** the GitHub release `v1.3.0` exists as a draft, and its notes name timber `0.14.0`
+- **WHEN** `beta` moves to `1.3.0`, and GitHub holds `v1.3.0` and no release of it
+- **THEN** the GitHub release `v1.3.0` exists as a draft, titled `v1.3.0`, its text the version's notes
 
-### Requirement: Both actions install one release's timber
+#### Scenario: A prerelease
 
-A release SHALL release the root's action and the push action from one
-release commit, and both SHALL install the timber release that its one
-release file names. A release SHALL write no file of its own for the
-push action.
+- **WHEN** main's publish names a prerelease of `1.3.1`, and beta does not take it
+- **THEN** no GitHub release is made for its tag
 
-#### Scenario: A release for timber 0.18.0
+#### Scenario: A follow that failed
 
-- **WHEN** release `1.3.1` is made for timber `0.18.0`
-- **THEN** `boomdrivedev/timber-action@v1.3.1` and `boomdrivedev/timber-action/push@v1.3.1` each install timber `0.18.0`, checked by the digests of the one release file
+- **WHEN** main's publish names `1.3.0`, and the follow of it fails
+- **THEN** no GitHub release of `v1.3.0` is made until `beta` takes `1.3.0`
 
-### Requirement: A fix build's commit names the fix build
+#### Scenario: The job run again
 
-Given a fix build's tag `timber-<commit>`, the release script SHALL
-write the release file alone, naming that tag and the SHA-256 of each
-asset that the prerelease holds, for the commit that names the fix
-build (`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`),
-and SHALL write no version. An asset whose download answers 404 is one
-it lacks, which the script SHALL name. Any other failed download, or a
-prerelease that holds no asset, SHALL fail and write nothing.
+- **WHEN** the installation's apply runs again for `1.3.0`, whose draft exists
+- **THEN** it makes no second release, and the draft stays a draft
 
-#### Scenario: timber's fix build of main 8425f0c
+#### Scenario: A release a maintainer published
 
-- **WHEN** the script is run for `timber-8425f0c`, whose prerelease holds `timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz` and no `timber-aarch64-darwin.tar.gz`
-- **THEN** the release file names `timber-8425f0c` and the digest of each of the two Linux assets as downloaded, the script names `timber-aarch64-darwin.tar.gz` as one the fix build lacks, and `package.json` is unchanged
+- **WHEN** a maintainer has published `v1.3.0`'s draft, and the installation's apply runs again for `1.3.0`
+- **THEN** the release stays published
+
+### Requirement: The release file pins one timber release
+
+`action/release.json` SHALL name one timber release by its tag on
+`github.com/boomdrivedev/timber`, a version's `v<major>.<minor>.<patch>`
+or a stuck release's fix build's `timber-<commit>`
+(`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`), and
+the SHA-256 of `timber-x86_64-linux.tar.gz`, of
+`timber-aarch64-linux.tar.gz` and of `timber-aarch64-darwin.tar.gz` of
+that timber release, the asset of each runner the action takes, on main
+and at each commit that main lands. Each action of the tree SHALL
+install the timber release that the file names at its commit. The file
+is the actions' pin of timber, never the action's version
+(`no-file-of-a-tree-carries-a-version`).
+
+#### Scenario: Main's release file
+
+- **WHEN** main's `action/release.json` is read once this change lands
+- **THEN** it names `timber-e6edd1c`, with `819848ed94ce654befbaaf2345b8a277a55ab4b4252422d61662157bbc0a139a` for `timber-x86_64-linux.tar.gz`, `b72b106ecceb8cb0b3fed1df3791cbd7163b812d6c07f2078c68aea2cd529b53` for `timber-aarch64-linux.tar.gz` and `9316a89760e14154e77a056161c62531f8741793d1afb0b3e00b76140abe64cc` for `timber-aarch64-darwin.tar.gz`, the SHA-256 of each file that GitHub serves at `releases/download/timber-e6edd1c/`
+
+#### Scenario: A version and main at one commit
+
+- **WHEN** timber's publish tags `v1.1.0` on a commit whose release file names `timber-e6edd1c`, and main is at that commit
+- **THEN** a job that uses `boomdrivedev/timber-action@v1.1.0` and a job that uses `boomdrivedev/timber-action@main` each install `timber-e6edd1c`, checked by the file's digests
+
+### Requirement: The pin moves by an ordinary commit
+
+The pin SHALL move only by a commit that writes `action/release.json`
+and lands on main through sluice's gate, as any commit does.
+`action/scripts/pin.ts <timber release>` SHALL take the release's tag,
+or a version `<major>.<minor>.<patch>` as its tag
+`v<major>.<minor>.<patch>`, download each of the three assets from that
+tag, and write the file, naming the tag and each asset's SHA-256 as
+downloaded. It SHALL write no other file, and make no commit, tag or
+push. No workflow SHALL write the file.
+
+#### Scenario: The pin moved to timber's fix build timber-e6edd1c
+
+- **WHEN** `node action/scripts/pin.ts timber-e6edd1c` runs, and the prerelease `timber-e6edd1c` carries each of the three assets
+- **THEN** `action/release.json` names `timber-e6edd1c` and the digest of each asset as downloaded from `releases/download/timber-e6edd1c/`, and no other file of the tree changes
+
+#### Scenario: The pin moved to timber's fix build timber-09e0fce
+
+- **WHEN** `node action/scripts/pin.ts timber-09e0fce` runs, and the prerelease `timber-09e0fce` carries both Linux assets and no `timber-aarch64-darwin.tar.gz`
+- **THEN** the move fails naming `timber-aarch64-darwin.tar.gz`, and no file of the tree changes
+
+#### Scenario: The pin moved to timber 0.19.0
+
+- **WHEN** `node action/scripts/pin.ts 0.19.0` runs, and timber's release `v0.19.0` carries each of the three assets
+- **THEN** `action/release.json` names `v0.19.0` and the digest of each asset as downloaded, and no other file of the tree changes
+
+#### Scenario: No workflow writes the pin
+
+- **WHEN** the workflows under `.github/workflows` are read
+- **THEN** none writes `action/release.json`, makes a commit or computes a version
+
+### Requirement: A timber release without each asset moves no pin
+
+Where the timber release is neither a tag, `v<major>.<minor>.<patch>` or
+`timber-<commit>`, nor a version `<major>.<minor>.<patch>`, where it is
+`v0.0.0`, where it has no release, or where its release lacks any of the
+three assets, the pin's move SHALL fail naming each asset that is
+missing. It SHALL write nothing.
+
+#### Scenario: A timber release with no arm64 asset
+
+- **WHEN** the pin is moved to timber `v0.19.0`, whose release has no `timber-aarch64-linux.tar.gz`
+- **THEN** the move fails naming `timber-aarch64-linux.tar.gz`, and `action/release.json` is unchanged
+
+#### Scenario: A version with no darwin asset
+
+- **WHEN** the pin is moved to timber `v0.19.0`, whose release carries both Linux assets and no `timber-aarch64-darwin.tar.gz`
+- **THEN** the move fails naming `v0.19.0` and `timber-aarch64-darwin.tar.gz`, and `action/release.json` is unchanged
 
 #### Scenario: A fix build with no prerelease
 
-- **WHEN** the script is run for `timber-0000000`, which has no prerelease
-- **THEN** the script fails naming each of the three assets and its 404, and writes nothing
+- **WHEN** the pin is moved to `timber-0000000`, which has no prerelease
+- **THEN** the move fails naming each of the three assets and its 404, and `action/release.json` is unchanged
 
-### Requirement: A previous release's file names its tag in either form
+#### Scenario: A version of another form
 
-A previous release whose release file names a version `<x.y.z>`, as the
-releases made before the file named the tag do, SHALL count as naming
-the tag `v<x.y.z>`.
+- **WHEN** the pin is moved to `0.19`
+- **THEN** the move fails naming `0.19` before it downloads anything, and `action/release.json` is unchanged
 
-#### Scenario: The same timber after a release whose file names a version
+#### Scenario: The tag that names no release
 
-- **WHEN** the previous release is `1.0.2`, whose release file names `0.18.0`, the inputs are unchanged, and a release is started for timber `0.18.0`
-- **THEN** the release is `1.0.3`, and its release file names `v0.18.0`
+- **WHEN** the pin is moved to `v0.0.0`
+- **THEN** the move fails naming `v0.0.0` before it downloads anything, and `action/release.json` is unchanged
 
-### Requirement: The next version's release replaces a fix build on main
+### Requirement: The gate holds the pin
 
-Once a release of the action names a timber version after the fix
-build that main's release file names, a commit that lands through the
-gate SHALL put the tag `v0.0.0` and no digest back in main's release
-file, as the claim's point 7 removes the policy's entry
-(`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`). The
-release itself SHALL push no branch.
+`action:release`, a check-static task, SHALL fail where
+`action/release.json` is not JSON, names a timber that is not the tag of
+a timber release, `v<major>.<minor>.<patch>` or `timber-<commit>`, or is
+`v0.0.0`, lacks the SHA-256 of any of the three assets, or names another
+asset. It SHALL fail where `action/package.json` names a `version`. Each
+failure SHALL name the file and what is wrong.
 
-#### Scenario: A release while main names a fix build
+#### Scenario: The tree as it lands
 
-- **WHEN** main's release file names `timber-2cbefac`, and a release of the action is made for timber's next version
-- **THEN** the release commit off main names that version's tag and the digest of each of its three assets, main's release file still names `timber-2cbefac`, and no branch was pushed
+- **WHEN** `action:release` reads main's `action/release.json` and `action/package.json`
+- **THEN** it passes
 
-#### Scenario: The commit after that release
+#### Scenario: A release file that names no timber release
 
-- **WHEN** the release of the action for timber's next version has been made, and a commit that puts `v0.0.0` back lands through the gate
-- **THEN** main's release file names `v0.0.0` and no digest, and the action at main installs nothing
+- **WHEN** `action/release.json` names `v0.0.0` and no digest
+- **THEN** `action:release` fails naming `action/release.json` and `v0.0.0`
+
+#### Scenario: A release file that names a version and no tag
+
+- **WHEN** `action/release.json` names `0.18.0`
+- **THEN** `action:release` fails naming `action/release.json` and `0.18.0`
+
+#### Scenario: A digest missing
+
+- **WHEN** `action/release.json` names no digest of `timber-aarch64-darwin.tar.gz`
+- **THEN** `action:release` fails naming `action/release.json` and `timber-aarch64-darwin.tar.gz`
+
+#### Scenario: An asset the action does not install
+
+- **WHEN** `action/release.json` names a digest of `timber-x86_64-darwin.tar.gz`
+- **THEN** `action:release` fails naming `action/release.json` and `timber-x86_64-darwin.tar.gz`
+
+#### Scenario: A version in the manifest
+
+- **WHEN** `action/package.json` names `"version": "1.1.0"`
+- **THEN** `action:release` fails naming `action/package.json` and its `version`
+
+### Requirement: timber-action is one component of timber's policy
+
+`.config/timber.toml` SHALL declare one component, `timber-action`, with
+the tag prefix `v` and no outputs. Its paths SHALL be `action.yml`,
+`*/action.yml` and `action/**`. Its signer `main` SHALL be the workflow
+identity of `.github/workflows/timber.yml` on `main`, which claims
+provenance and promotions. The policy SHALL install `github_release` on
+`beta`, applied by `github-actions`, with no asset, `draft = true` and
+the credential `timber-action-releases` (the person's card
+`req_c55cb4cfed7a4c6181e8`, GitHub releases from beta).
+
+#### Scenario: A landing of the README alone
+
+- **WHEN** a landing changes `README.md` alone
+- **THEN** timber's publish names no version of `timber-action`, and pushes no tag
+
+#### Scenario: A landing that changes the action
+
+- **WHEN** a landing changes `action/src/run.ts`
+- **THEN** timber's publish names a version of `timber-action`, under the prefix `v`
+
+#### Scenario: The draft's installation
+
+- **WHEN** `.config/timber.toml` is read
+- **THEN** it installs `github` of `timber-action` on `beta` with `runs = { ci = "github-actions" }` and the target `github_release` naming `credential = "timber-action-releases"`, `assets = []` and `draft = true`
+
+### Requirement: git-cliff names each version and makes no release commit
+
+`cliff.toml` SHALL give timber's publish the rule that names each
+version from the Conventional Commits since the newest tag
+`v<major>.<minor>.<patch>` that the landed commit reaches. Its
+`[changelog]` SHALL name no output, so the action takes no release
+commit (`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`).
+
+#### Scenario: A version named
+
+- **WHEN** timber's publish names a version of `timber-action`
+- **THEN** it commits nothing to the tree, and the version's tag names the commit that main landed
+
+### Requirement: Main's publish job publishes each landing
+
+`.github/workflows/timber.yml` SHALL be the workflow `timber init
+actions` writes from the policy: one job, `timber`, whose one step is
+timber's action, run on each push of `main` and on the cloud's dispatch.
+While timber's releases are stuck, the step SHALL name timber-action's
+commit `180eb24fe957c45a96aac51b806f612c736c0033`, which installs
+timber's fix build `timber-e6edd1c`, and `registry` from the variable
+`TIMBER_REGISTRY`; no other line SHALL differ from timber's file.
+
+#### Scenario: A landing that changes the action
+
+- **WHEN** sluice lands a commit that changes `action/src/run.ts` on main
+- **THEN** the job `timber` runs timber's action, which publishes that commit and tags its version on it
+
+#### Scenario: The job's one step
+
+- **WHEN** `.github/workflows/timber.yml` is read
+- **THEN** `timber` holds the one step `uses: boomdrivedev/timber-action@180eb24fe957c45a96aac51b806f612c736c0033`, no other workflow is under `.github/workflows`, and no job installs timber or runs a timber command
+
+#### Scenario: The beta's dispatch
+
+- **WHEN** the cloud dispatches `timber.yml` with `environment: github` and `channel: beta` after `beta` moves to `1.3.0`
+- **THEN** the job reads the secrets of the GitHub environment `github` alone, and timber's action applies the `github_release` installation, which leaves `v1.3.0`'s release a draft and sets `v1`
+
+#### Scenario: The stable's dispatch
+
+- **WHEN** `stable` moves to `1.3.0`
+- **THEN** the cloud dispatches no apply of the installation `github`, which follows `beta`, and `v1` stays where `beta`'s apply set it
+
+#### Scenario: Timber's file but two lines
+
+- **WHEN** `timber init actions` writes the workflow from the policy at main's landed head, and the two lines are put back to `uses: boomdrivedev/timber-action@v1` with no `registry`
+- **THEN** the file is the same, byte for byte

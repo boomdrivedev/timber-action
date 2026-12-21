@@ -216,7 +216,7 @@ act.
 - **WHEN** `action/setups.json` names proto's version as `latest`
 - **THEN** the step fails naming `action/setups.json` and proto's version, and nothing is downloaded, written or run
 
-#### Scenario: Pins that name no darwin asset
+#### Scenario: Pins with no darwin digest
 
 - **WHEN** `action/setups.json` names no SHA-256 of `proto_cli-aarch64-apple-darwin.tar.xz`
-- **THEN** the step fails naming `action/setups.json` and that asset, and nothing is downloaded, written or run
+- **THEN** the step fails naming `action/setups.json` and `proto_cli-aarch64-apple-darwin.tar.xz`, and nothing is downloaded, written or run
