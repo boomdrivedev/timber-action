@@ -10,7 +10,8 @@ The setup that an installation applied in CI names, which gets the repository's 
 For a dispatch that names an environment, the action SHALL read the
 installation's setup from the `timber status` answer that names its
 version: the `setup` of the one installation of the environment's name,
-one name or a list of names in their install order
+of the dispatched channel where the dispatch names one, one name or a
+list of names in their install order
 (`an-installation-applied-in-ci-names-its-setup`). It SHALL install each
 setup in that order before the apply.
 
@@ -24,13 +25,19 @@ setup in that order before the apply.
 - **WHEN** status names one installation `staging` whose `setup` is `["proto"]`
 - **THEN** the action installs proto before timber's apply, as for `"proto"`
 
+#### Scenario: A bolt's preview that names proto
+
+- **WHEN** the dispatch names `environment` `preview` and `channel` `alpha/b`, and status names the installation `preview` for `alpha/b` with `setup` `"proto"`
+- **THEN** the action installs proto before timber's apply of `preview` for `alpha/b`
+
 ### Requirement: An installation with no setup applies with the runner's variables
 
-Where status names no one installation of the environment's name, or
-does not answer, or the installation names no `setup` or an empty list,
-the action SHALL print why, install no setup, and run timber's apply
-with the runner's variables. A read that names no setup SHALL fail
-nothing of its own.
+Where status names no one installation of the environment's name, of
+the dispatched channel where the dispatch names one, or does not
+answer, or the installation names no `setup` or an empty list, the
+action SHALL print why, install no setup, and run timber's apply with
+the runner's variables. A read that names no setup SHALL fail nothing of
+its own.
 
 #### Scenario: A timber whose status names no setup
 
@@ -66,15 +73,21 @@ SHALL run no apply and set no output
 For the setup `proto`, the action SHALL download, from
 `github.com/moonrepo/proto`, the asset of the proto release that
 `action/setups.json` names, for the runner's machine:
-`proto_cli-x86_64-unknown-linux-gnu.tar.xz` on X64 and
-`proto_cli-aarch64-unknown-linux-gnu.tar.xz` on ARM64. It SHALL extract
-`proto` and `proto-shim` into a folder of the run's own, and run proto
-from there alone.
+`proto_cli-x86_64-unknown-linux-gnu.tar.xz` on Linux on X64,
+`proto_cli-aarch64-unknown-linux-gnu.tar.xz` on Linux on ARM64 and
+`proto_cli-aarch64-apple-darwin.tar.xz` on macOS on ARM64. It SHALL
+extract `proto` and `proto-shim` into a folder of the run's own, and run
+proto from there alone.
 
 #### Scenario: An X64 runner
 
 - **WHEN** `action/setups.json` names proto `0.63.1`, and the runner is Linux on X64
 - **THEN** the action downloads `https://github.com/moonrepo/proto/releases/download/v0.63.1/proto_cli-x86_64-unknown-linux-gnu.tar.xz`, and runs the `proto` it extracts into the run's folder
+
+#### Scenario: A macOS runner on ARM64
+
+- **WHEN** `action/setups.json` names proto `0.63.1`, and the runner is macOS on ARM64
+- **THEN** the action downloads `https://github.com/moonrepo/proto/releases/download/v0.63.1/proto_cli-aarch64-apple-darwin.tar.xz`, and runs the `proto` it extracts into the run's folder
 
 #### Scenario: A runner whose PATH holds proto
 
@@ -192,12 +205,18 @@ the runner's user, and leave the job's `PATH` as it was before the step.
 ### Requirement: The setups' pins name proto's release with its digests
 
 `action/setups.json` SHALL name proto's release by its version and the
-SHA-256 of `proto_cli-x86_64-unknown-linux-gnu.tar.xz` and of
-`proto_cli-aarch64-unknown-linux-gnu.tar.xz`. A file that names any of
-these wrongly SHALL be refused, naming the file and the key, before the
-first act.
+SHA-256 of `proto_cli-x86_64-unknown-linux-gnu.tar.xz`, of
+`proto_cli-aarch64-unknown-linux-gnu.tar.xz` and of
+`proto_cli-aarch64-apple-darwin.tar.xz`. A file that names any of these
+wrongly SHALL be refused, naming the file and the key, before the first
+act.
 
 #### Scenario: A proto version that is not a release
 
 - **WHEN** `action/setups.json` names proto's version as `latest`
 - **THEN** the step fails naming `action/setups.json` and proto's version, and nothing is downloaded, written or run
+
+#### Scenario: Pins that name no darwin asset
+
+- **WHEN** `action/setups.json` names no SHA-256 of `proto_cli-aarch64-apple-darwin.tar.xz`
+- **THEN** the step fails naming `action/setups.json` and that asset, and nothing is downloaded, written or run

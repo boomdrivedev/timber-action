@@ -1,24 +1,33 @@
-// The action's main step, through the seam: every refusal before the first
-// act, then the run's folder, the masks, timber, the checkout, the
-// credentials, timber's bindings and the registry's login, then timber's
-// one command for a dispatch, or a push's publish and the follow of each
-// version it named, their answers as the step's outputs, and the folder
-// removed whatever the answer. An environment's dispatch runs in this
-// order: timber status, where the installation is found and its setup's
-// names checked, each name the action does not know refused; timber
-// verify, where status names the version the installation should run;
-// the checkout of the revision verify names (apply-run); each setup the
-// installation names installed, proto from its pinned release and then
-// the checkout's .prototools pins (installation-setup); and timber's
-// apply, with the setup's variables, or the runner's where the
-// installation names no setup or status names no one installation. The
-// apply runs at the run's commit where the reads name no revision.
+// The action's main step, through the seam, for each event of the one
+// timber workflow (every-merge-and-each-deploy-runs-one-timber-workflow):
+// the inputs and the event first, and a target of nothing, a push that
+// deleted its ref or a deleted tag, prints its words and ends there with
+// no act. Otherwise every other refusal before the first act, then the
+// run's folder, the masks, a line for each credential with no value, which
+// names no credential for the run, timber, the checkout at the run's
+// commit, the credentials with values, timber's bindings and the
+// registry's login, and then the target's run: a dispatch's one command; a
+// push's publish of its branch and the follow of each version it named on
+// that branch; or a deleted branch's one close. Their answers are the
+// step's outputs, and the folder is removed whatever the answer. An
+// environment's dispatch runs in this order: timber status, where the
+// installation of the environment, and of the dispatched channel where the
+// dispatch names one, is found and its setup's names checked, each name
+// the action does not know refused; timber verify, where status names the
+// version the installation should run; the checkout of the revision verify
+// names (apply-run); each setup the installation names installed, proto
+// from its pinned release and then the checkout's .prototools pins
+// (installation-setup); and timber's apply, of the dispatched channel
+// where the dispatch names one, with the setup's variables, or the
+// runner's where the installation names no setup or status names no one
+// installation. The apply runs at the run's commit where the reads name no
+// revision.
 
 import { join } from "node:path";
 import { renderBindings } from "./bindings.ts";
 import { accept, type Checked, refuse } from "./checked.ts";
 import { checkOut, checkOutRevision, readRepository } from "./checkout.ts";
-import { askMasks, readCredentials, writeCredentials } from "./credentials.ts";
+import { askMasks, noValueWords, readCredentials, writeCredentials } from "./credentials.ts";
 import type { Dispatch } from "./dispatch.ts";
 import { writeDockerConfig } from "./docker.ts";
 import { type Event, readEvent } from "./event.ts";
@@ -31,12 +40,13 @@ import { checkSetups, installPins, installProto, type Setup, setupVariables } fr
 import { readSetupPins, type SetupPins, setupPinsFile } from "./setup-pins.ts";
 import type { Ran, System } from "./system.ts";
 import {
+  closeArgs,
   followArgs,
   type Installation,
   type Kind,
   publishArgs,
   publishedJson,
-  readApply,
+  readCommand,
   readFollow,
   readInstallation,
   readPublish,
@@ -69,6 +79,12 @@ export async function run(system: System): Promise<number> {
     inputs.value.drive,
   );
   if (!event.ok) return fail(event.words);
+  // A target of nothing asks nothing of timber: no other read, and no act.
+  if (event.value.kind === "nothing") {
+    system.print(event.value.words);
+    return 0;
+  }
+  const target = event.value;
   const credentials = readCredentials(env[inputVariable("credentials")] ?? "");
   if (!credentials.ok) return fail(credentials.words);
   const release = readRelease(await system.readText(releaseFile));
@@ -89,12 +105,13 @@ export async function run(system: System): Promise<number> {
   if (!folder.ok) return fail(folder.words);
   const run = folder.value;
   try {
-    askMasks(system, credentials.value, [inputs.value.password, inputs.value.token]);
+    askMasks(system, credentials.value.credentials, [inputs.value.password, inputs.value.token]);
+    for (const each of credentials.value.noValue) system.print(noValueWords(each));
     const timber = await install(system, release.value, asset.value, run.root);
     if (!timber.ok) return fail(timber.words);
     const checkout = await checkOut(system, repository.value, inputs.value.token, run.checkout);
     if (!checkout.ok) return fail(checkout.words);
-    const files = await writeCredentials(system, credentials.value, run.credentials);
+    const files = await writeCredentials(system, credentials.value.credentials, run.credentials);
     await system.makeFolder(join(run.config, "timber"), 0o700);
     await system.writeFile(
       join(run.config, "timber", "config.toml"),
@@ -126,11 +143,11 @@ export async function run(system: System): Promise<number> {
       return ran;
     };
     const failures =
-      event.value.kind === "dispatch"
+      target.kind === "dispatch"
         ? await runDispatch(
             system,
             output,
-            event.value.dispatch,
+            target.dispatch,
             {
               folder: run,
               sha: repository.value.sha,
@@ -139,7 +156,9 @@ export async function run(system: System): Promise<number> {
             },
             timberRun,
           )
-        : await runPush(system, output, event.value, repository.value.sha, timberRun);
+        : target.kind === "push"
+          ? await runPush(system, output, target, repository.value.sha, timberRun)
+          : await runClose(system, output, target, timberRun);
     for (const words of failures) fail(words);
     return failures.length === 0 ? 0 : 1;
   } catch (thrown) {
@@ -185,11 +204,17 @@ async function runDispatch(
 ): Promise<string[]> {
   let variables: Readonly<Record<string, string>> | undefined;
   if (dispatch.target.kind === "environment") {
-    const environment = dispatch.target.environment;
+    const { channel } = dispatch.target;
+    // The environment as the log names it, with the dispatched channel where one is named.
+    const environment =
+      channel === undefined
+        ? dispatch.target.environment
+        : `${dispatch.target.environment} for ${channel}`;
     const found = readInstallation(
       await timberRun(statusArgs(dispatch), { read: true }),
-      environment,
+      dispatch.target.environment,
       dispatch.component,
+      channel,
     );
     let setups: readonly Setup[] = [];
     if (found.ok) {
@@ -234,7 +259,7 @@ async function runDispatch(
   const target = dispatch.target;
   const outcome =
     target.kind === "environment"
-      ? readApply(ran)
+      ? readCommand("apply", ran)
       : readFollow(ran, target.channel, dispatch.component);
   if (outcome.answer !== undefined) {
     await system.appendFile(output, fileCommand("answer", outcome.answer));
@@ -268,10 +293,10 @@ async function installSetups(
 }
 
 /**
- * Runs a push's publish of the head once, then the follow of each version
- * it named, in its answer's order, whatever an earlier follow answered,
- * and sets the outputs where the publish answered; answers the step's
- * failures (publish-run).
+ * Runs a push's publish of the head on the pushed branch once, then the
+ * follow of each version it named on the same branch, in its answer's
+ * order, whatever an earlier follow answered, and sets the outputs where
+ * the publish answered; answers the step's failures (publish-run).
  */
 async function runPush(
   system: System,
@@ -297,6 +322,25 @@ async function runPush(
     await system.appendFile(output, fileCommand("published", publishedJson(publish.releases)));
   }
   return failures;
+}
+
+/**
+ * Runs a deleted branch's close once, in the checkout at the run's commit,
+ * and sets its outputs where close printed an answer; answers the step's
+ * failure on any answer but ok or any exit but 0 (close-run).
+ */
+async function runClose(
+  system: System,
+  output: string,
+  close: Extract<Event, { kind: "close" }>,
+  timberRun: TimberRun,
+): Promise<string[]> {
+  const outcome = readCommand("close", await timberRun(closeArgs(close.branch, close.drive)));
+  if (outcome.answer !== undefined) {
+    await system.appendFile(output, fileCommand("answer", outcome.answer));
+    await system.appendFile(output, fileCommand("result", outcome.result));
+  }
+  return outcome.failed === undefined ? [] : [outcome.failed];
 }
 
 /** The version that the environment's installation should run, its component and its revision. */

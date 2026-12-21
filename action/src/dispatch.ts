@@ -1,15 +1,24 @@
 // The run's workflow dispatch: the cloud's one way to start an apply's job
 // (the-cloud-reaches-github-through-the-one-boomdrive-app-in-every-stage).
 // The event file's inputs name the drive, the component, and exactly one
-// of the environment to apply and the after channel to follow. GitHub
-// gives an empty string for an optional input left out, so an empty value
-// counts as not named.
+// of the environment to apply and the after channel to follow. With the
+// environment, they may name the channel that the environment's
+// installation follows for this apply, such as one channel that the
+// pattern alpha/* makes (each-bolt-moves-an-alpha-channel-of-its-own);
+// with after, a channel is refused, since a follow takes none. Each name is
+// one word. GitHub gives an empty string for an optional input left out,
+// so an empty value counts as not named.
 
 import { accept, type Checked, refuse } from "./checked.ts";
 
 /** What the dispatch asks the run to do: apply an environment, or follow an after channel. */
 export type Target =
-  | { readonly kind: "environment"; readonly environment: string }
+  | {
+      readonly kind: "environment";
+      readonly environment: string;
+      /** The channel the installation follows for this apply, where the dispatch names one. */
+      readonly channel: string | undefined;
+    }
   | { readonly kind: "after"; readonly channel: string };
 
 export interface Dispatch {
@@ -35,7 +44,7 @@ export function readDispatch(eventText: string): Checked<Dispatch> {
   const inputs = isObject(event) && isObject(event.inputs) ? event.inputs : {};
 
   const named: Record<string, string | undefined> = {};
-  for (const name of ["drive", "component", "environment", "after"]) {
+  for (const name of ["drive", "component", "environment", "channel", "after"]) {
     const value = inputs[name];
     if (value === undefined || value === null || value === "") {
       named[name] = undefined;
@@ -54,7 +63,7 @@ export function readDispatch(eventText: string): Checked<Dispatch> {
       `the dispatch's drive is not a drive's id, of letters, digits, - and _: ${JSON.stringify(named.drive)}`,
     );
   }
-  for (const name of ["component", "environment", "after"]) {
+  for (const name of ["component", "environment", "channel", "after"]) {
     const value = named[name];
     if (value !== undefined && !word.test(value)) {
       return refuse(
@@ -62,15 +71,20 @@ export function readDispatch(eventText: string): Checked<Dispatch> {
       );
     }
   }
-  const { environment, after } = named;
+  const { environment, channel, after } = named;
   if (environment !== undefined && after !== undefined) {
     return refuse(
       "the dispatch names both environment and after, and names exactly one of the two",
     );
   }
+  if (channel !== undefined && after !== undefined) {
+    return refuse(
+      "the dispatch names both channel and after, and a follow of an after channel takes no channel",
+    );
+  }
   const target: Target | undefined =
     environment !== undefined
-      ? { kind: "environment", environment }
+      ? { kind: "environment", environment, channel }
       : after !== undefined
         ? { kind: "after", channel: after }
         : undefined;

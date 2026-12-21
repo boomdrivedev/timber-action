@@ -1,3 +1,11 @@
+exports[`a close answered refused fails, carrying timber's words 1`] = `
+"timber close answered refused by policy (.config/timber/policy.toml): signer\\nmain may not promote web/prod; its promoters are release"
+`;
+
+exports[`a close that exits 2 with no answer fails, naming 2 and its standard error 1`] = `
+"timber close printed no answer: it exited 2: error: unrecognized subcommand 'close'"
+`;
+
 exports[`a follow answered absent before any channel fails, carrying timber's words 1`] = `
 "timber follow answered absent by store (drive d1): the channel stable of web holds no version"
 `;
@@ -75,10 +83,24 @@ exports[`a status whose installations are unreadable names none, in timber's wor
 }
 `;
 
+exports[`a status with no installation of the dispatched channel names none, naming the channel 1`] = `
+{
+  "ok": false,
+  "words": "timber status names no installation preview of site for alpha/b"
+}
+`;
+
 exports[`a status with no installation of the environment's name names none 1`] = `
 {
   "ok": false,
   "words": "timber status names no installation staging of control-plane"
+}
+`;
+
+exports[`a status with two installations of one name and no channel dispatched names none, naming their components 1`] = `
+{
+  "ok": false,
+  "words": "timber status names 2 installations preview, of the components site, site"
 }
 `;
 

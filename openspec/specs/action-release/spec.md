@@ -1,7 +1,7 @@
 # action-release Specification
 
 ## Purpose
-Makes each release of the action. A release names one timber release and the digest of each of its Linux assets. Its version and its major tag move only as the rules for a caller's `uses:` and `with:` allow.
+Makes each release of the action. A release names one timber release and the digest of each of its assets that the action installs. Its version and its major tag move only as the rules for a caller's `uses:` and `with:` allow.
 
 ## Requirements
 
@@ -130,17 +130,19 @@ the person's card `req_c55cb4cfed7a4c6181e8`).
 `github.com/boomdrivedev/timber`, a version's `v<major>.<minor>.<patch>`
 or a stuck release's fix build's `timber-<commit>`
 (`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`), and
-the SHA-256 of `timber-x86_64-linux.tar.gz` and of
-`timber-aarch64-linux.tar.gz` of that timber release, on main and at
-each commit that main lands. Each action of the tree SHALL install the
-timber release that the file names at its commit. The file is the
-actions' pin of timber, never the action's version
+the SHA-256 of each asset of that timber release that the action
+installs and that it holds, on main and at each commit that main lands:
+`timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz` and
+`timber-aarch64-darwin.tar.gz` for a version, and both Linux assets and
+the darwin asset where it holds one for a fix build. Each action of the
+tree SHALL install the timber release that the file names at its commit.
+The file is the actions' pin of timber, never the action's version
 (`no-file-of-a-tree-carries-a-version`).
 
 #### Scenario: Main's release file
 
 - **WHEN** main's `action/release.json` is read once this change lands
-- **THEN** it names `timber-09e0fce`, with `677292b3c530820a3411ed0bc13b8bab1e55b1316efdac8ed06daf728bc18bcc` for `timber-x86_64-linux.tar.gz` and `a4480cdb7d68f66544e67a629c1f193d53c7e103d03c730b4e72a08830bbd704` for `timber-aarch64-linux.tar.gz`, the SHA-256 of each file that GitHub serves at `releases/download/timber-09e0fce/`
+- **THEN** it names `timber-09e0fce`, with `677292b3c530820a3411ed0bc13b8bab1e55b1316efdac8ed06daf728bc18bcc` for `timber-x86_64-linux.tar.gz` and `a4480cdb7d68f66544e67a629c1f193d53c7e103d03c730b4e72a08830bbd704` for `timber-aarch64-linux.tar.gz`, the SHA-256 of each file that GitHub serves at `releases/download/timber-09e0fce/`, and no digest of `timber-aarch64-darwin.tar.gz`, which the fix build lacks
 
 #### Scenario: A version and main at one commit
 
@@ -153,38 +155,60 @@ The pin SHALL move only by a commit that writes `action/release.json`
 and lands on main through sluice's gate, as any commit does.
 `action/scripts/pin.ts <timber release>` SHALL take the release's tag,
 or a version `<major>.<minor>.<patch>` as its tag
-`v<major>.<minor>.<patch>`, download both Linux assets from that tag,
-and write the file, naming the tag and each asset's SHA-256 as
+`v<major>.<minor>.<patch>`, download each asset the action installs
+from that tag, and write the file, naming the tag and each SHA-256 as
 downloaded. It SHALL write no other file, and make no commit, tag or
 push. No workflow SHALL write the file.
 
 #### Scenario: The pin moved to timber's fix build timber-09e0fce
 
-- **WHEN** `node action/scripts/pin.ts timber-09e0fce` runs, and the prerelease `timber-09e0fce` carries both Linux assets
-- **THEN** `action/release.json` names `timber-09e0fce` and the digest of each asset as downloaded from `releases/download/timber-09e0fce/`, and no other file of the tree changes
+- **WHEN** `node action/scripts/pin.ts timber-09e0fce` runs, and the prerelease `timber-09e0fce` carries both Linux assets and no `timber-aarch64-darwin.tar.gz`
+- **THEN** `action/release.json` names `timber-09e0fce` and the digest of each Linux asset as downloaded from `releases/download/timber-09e0fce/`, and no other file of the tree changes
 
 #### Scenario: The pin moved to timber 0.19.0
 
-- **WHEN** `node action/scripts/pin.ts 0.19.0` runs, and timber's release `v0.19.0` carries both Linux assets
-- **THEN** `action/release.json` names `v0.19.0` and the digest of each asset as downloaded, and no other file of the tree changes
+- **WHEN** `node action/scripts/pin.ts 0.19.0` runs, and timber's release `v0.19.0` carries the two Linux assets and the darwin asset
+- **THEN** `action/release.json` names `v0.19.0` and the digest of each of the three assets as downloaded, and no other file of the tree changes
 
 #### Scenario: No workflow writes the pin
 
 - **WHEN** the workflows under `.github/workflows` are read
 - **THEN** none writes `action/release.json`, makes a commit or computes a version
 
-### Requirement: A timber release without both Linux assets moves no pin
+### Requirement: The pin's move names each archive a fix build lacks
+
+An asset of a fix build whose download answers 404 SHALL be one the fix
+build lacks: `pin.ts` SHALL write no digest of it, and SHALL name it.
+
+#### Scenario: A fix build with no darwin archive
+
+- **WHEN** `node action/scripts/pin.ts timber-09e0fce` runs, and `timber-aarch64-darwin.tar.gz` of `timber-09e0fce` answers 404
+- **THEN** `action/release.json` names no digest of `timber-aarch64-darwin.tar.gz`, and the script names it as one the fix build lacks
+
+### Requirement: A timber release without each asset it must hold moves no pin
 
 Where the timber release is neither a tag, `v<major>.<minor>.<patch>` or
 `timber-<commit>`, nor a version `<major>.<minor>.<patch>`, where it is
-`v0.0.0`, where it has no release, or where its release lacks either
-Linux asset, the pin's move SHALL fail naming what is missing. It SHALL
-write nothing.
+`v0.0.0`, where it has no release, where its release lacks either Linux
+asset, where a version's release lacks the darwin asset, or where a
+download of a fix build fails with an answer other than 404, the pin's
+move SHALL fail naming what is wrong or missing. It SHALL write
+nothing.
 
 #### Scenario: A timber release with no arm64 asset
 
 - **WHEN** the pin is moved to timber `v0.19.0`, whose release has no `timber-aarch64-linux.tar.gz`
 - **THEN** the move fails naming `timber-aarch64-linux.tar.gz`, and `action/release.json` is unchanged
+
+#### Scenario: A version with no darwin asset
+
+- **WHEN** the pin is moved to timber `v0.19.0`, whose release carries both Linux assets and no `timber-aarch64-darwin.tar.gz`
+- **THEN** the move fails naming `v0.19.0` and `timber-aarch64-darwin.tar.gz`, and `action/release.json` is unchanged
+
+#### Scenario: A fix build with no prerelease
+
+- **WHEN** the pin is moved to `timber-0000000`, which has no prerelease
+- **THEN** the move fails naming each of the three assets and its 404, and `action/release.json` is unchanged
 
 #### Scenario: A version of another form
 
@@ -201,9 +225,10 @@ write nothing.
 `action:release`, a check-static task, SHALL fail where
 `action/release.json` is not JSON, names a timber that is not the tag of
 a timber release, `v<major>.<minor>.<patch>` or `timber-<commit>`, or is
-`v0.0.0`, lacks the SHA-256 of either Linux asset, or names another
-asset. It SHALL fail where `action/package.json` names a `version`. Each
-failure SHALL name the file and what is wrong.
+`v0.0.0`, lacks the SHA-256 of either Linux asset, lacks the SHA-256 of
+the darwin asset where it names a version's tag, or names an asset that
+the action does not install. It SHALL fail where `action/package.json`
+names a `version`. Each failure SHALL name the file and what is wrong.
 
 #### Scenario: The tree as it lands
 
@@ -224,6 +249,16 @@ failure SHALL name the file and what is wrong.
 
 - **WHEN** `action/release.json` names no digest of `timber-aarch64-linux.tar.gz`
 - **THEN** `action:release` fails naming `action/release.json` and `timber-aarch64-linux.tar.gz`
+
+#### Scenario: A version's darwin digest missing
+
+- **WHEN** `action/release.json` names `v0.19.0` and the digests of both Linux assets alone
+- **THEN** `action:release` fails naming `action/release.json` and `timber-aarch64-darwin.tar.gz`
+
+#### Scenario: A fix build with no darwin archive
+
+- **WHEN** `action/release.json` names `timber-09e0fce` and the digests of both Linux assets alone
+- **THEN** `action:release` passes
 
 #### Scenario: A version in the manifest
 

@@ -3,11 +3,12 @@ import { test } from "node:test";
 import type { Dispatch } from "./dispatch.ts";
 import { layout } from "./folder.ts";
 import {
+  closeArgs,
   exitKind,
   followArgs,
   publishArgs,
   publishedJson,
-  readApply,
+  readCommand,
   readFollow,
   readInstallation,
   readPublish,
@@ -61,16 +62,37 @@ const dispatch = (target: Dispatch["target"], component?: string): Dispatch => (
 
 test("an apply of an environment of a component", () => {
   assert.deepEqual(
-    timberArgs(dispatch({ kind: "environment", environment: "production" }, "web")),
+    timberArgs(
+      dispatch({ kind: "environment", environment: "production", channel: undefined }, "web"),
+    ),
     ["apply", "production", "--component", "web", "--drive", "d1", "--json"],
   );
-  assert.deepEqual(timberArgs(dispatch({ kind: "environment", environment: "production" })), [
-    "apply",
-    "production",
-    "--drive",
-    "d1",
-    "--json",
-  ]);
+  assert.deepEqual(
+    timberArgs(dispatch({ kind: "environment", environment: "production", channel: undefined })),
+    ["apply", "production", "--drive", "d1", "--json"],
+  );
+});
+
+test("an apply of a bolt's channel names the channel after the component", () => {
+  assert.deepEqual(
+    timberArgs(
+      dispatch(
+        { kind: "environment", environment: "preview", channel: "alpha/flume-reads-its-store" },
+        "site",
+      ),
+    ),
+    [
+      "apply",
+      "preview",
+      "--component",
+      "site",
+      "--channel",
+      "alpha/flume-reads-its-store",
+      "--drive",
+      "d1",
+      "--json",
+    ],
+  );
 });
 
 test("an after channel runs a follow of its component, and names no channel", () => {
@@ -111,7 +133,7 @@ test("timber runs in the run's folders, with none of the action's inputs", () =>
 
 test("an apply answered ok succeeds, its result timber's answer", () => {
   const stdout = printed({ answer: "ok", value: { report }, drive: "d1" });
-  assert.deepEqual(readApply({ code: 0, stdout, stderr: "" }), {
+  assert.deepEqual(readCommand("apply", { code: 0, stdout, stderr: "" }), {
     answer: "ok",
     result: stdout.trim(),
     failed: undefined,
@@ -119,22 +141,62 @@ test("an apply answered ok succeeds, its result timber's answer", () => {
 });
 
 test("an apply answered absent fails, carrying timber's words", (t) => {
-  const outcome = readApply({ code: 4, stdout: printed(absent), stderr: "" });
+  const outcome = readCommand("apply", { code: 4, stdout: printed(absent), stderr: "" });
   assert.equal(outcome.answer, "absent");
   t.assert.snapshot(outcome.failed);
 });
 
 test("an apply answered refused fails, carrying what the source said", (t) => {
-  const outcome = readApply({ code: 1, stdout: printed(refused), stderr: "" });
+  const outcome = readCommand("apply", { code: 1, stdout: printed(refused), stderr: "" });
   assert.equal(outcome.answer, "refused");
   t.assert.snapshot(outcome.failed);
 });
 
 test("a timber that crashed fails, naming its exit code and its standard error", (t) => {
-  const outcome = readApply({
+  const outcome = readCommand("apply", {
     code: 101,
     stdout: "",
     stderr: "thread 'main' panicked at src/main.rs\n",
+  });
+  assert.equal(outcome.answer, undefined);
+  t.assert.snapshot(outcome.failed);
+});
+
+test("the close of a deleted branch names the branch and the drive", () => {
+  assert.deepEqual(closeArgs("bolt/flume-reads-its-store", "d1"), [
+    "close",
+    "--branch",
+    "bolt/flume-reads-its-store",
+    "--drive",
+    "d1",
+    "--json",
+  ]);
+});
+
+test("a close answered ok succeeds, its result timber's answer", () => {
+  const stdout = printed({
+    answer: "ok",
+    value: { branch: "bolt/flume-reads-its-store", closed: [] },
+    drive: "d1",
+  });
+  assert.deepEqual(readCommand("close", { code: 0, stdout, stderr: "" }), {
+    answer: "ok",
+    result: stdout.trim(),
+    failed: undefined,
+  });
+});
+
+test("a close answered refused fails, carrying timber's words", (t) => {
+  const outcome = readCommand("close", { code: 1, stdout: printed(refused), stderr: "" });
+  assert.equal(outcome.answer, "refused");
+  t.assert.snapshot(outcome.failed);
+});
+
+test("a close that exits 2 with no answer fails, naming 2 and its standard error", (t) => {
+  const outcome = readCommand("close", {
+    code: 2,
+    stdout: "",
+    stderr: "error: unrecognized subcommand 'close'\n",
   });
   assert.equal(outcome.answer, undefined);
   t.assert.snapshot(outcome.failed);
@@ -359,15 +421,18 @@ const verified = (revision: unknown) =>
 
 test("status's read names the dispatched component where the dispatch names one", () => {
   assert.deepEqual(
-    statusArgs(dispatch({ kind: "environment", environment: "staging" }, "control-plane")),
+    statusArgs(
+      dispatch(
+        { kind: "environment", environment: "staging", channel: undefined },
+        "control-plane",
+      ),
+    ),
     ["status", "--component", "control-plane", "--drive", "d1", "--json"],
   );
-  assert.deepEqual(statusArgs(dispatch({ kind: "environment", environment: "staging" })), [
-    "status",
-    "--drive",
-    "d1",
-    "--json",
-  ]);
+  assert.deepEqual(
+    statusArgs(dispatch({ kind: "environment", environment: "staging", channel: undefined })),
+    ["status", "--drive", "d1", "--json"],
+  );
 });
 
 test("verify's read names the version and its component", () => {
@@ -385,10 +450,13 @@ test("status names the version the installation of the dispatched component shou
     installation("staging", "web", at("0.9.0")),
     installation("staging", "control-plane", at("1.2.0")),
   ]);
-  assert.deepEqual(readShould({ code: 0, stdout, stderr: "" }, "staging", "control-plane"), {
-    ok: true,
-    value: { component: "control-plane", version: "1.2.0" },
-  });
+  assert.deepEqual(
+    readShould({ code: 0, stdout, stderr: "" }, "staging", "control-plane", undefined),
+    {
+      ok: true,
+      value: { component: "control-plane", version: "1.2.0" },
+    },
+  );
 });
 
 test("status names the component of the one installation where the dispatch names none", () => {
@@ -396,7 +464,7 @@ test("status names the component of the one installation where the dispatch name
     installation("production", "control-plane", at("1.1.0")),
     installation("staging", "control-plane", at("1.2.0")),
   ]);
-  assert.deepEqual(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined), {
+  assert.deepEqual(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined, undefined), {
     ok: true,
     value: { component: "control-plane", version: "1.2.0" },
   });
@@ -404,13 +472,18 @@ test("status names the component of the one installation where the dispatch name
 
 test("a status that printed no answer names none, naming its exit code and its standard error", (t) => {
   t.assert.snapshot(
-    readShould({ code: 3, stdout: "", stderr: "store unreadable\n" }, "staging", undefined),
+    readShould(
+      { code: 3, stdout: "", stderr: "store unreadable\n" },
+      "staging",
+      undefined,
+      undefined,
+    ),
   );
 });
 
 test("a status answered refused names none, in timber's words", (t) => {
   t.assert.snapshot(
-    readShould({ code: 1, stdout: printed(refused), stderr: "" }, "staging", undefined),
+    readShould({ code: 1, stdout: printed(refused), stderr: "" }, "staging", undefined, undefined),
   );
 });
 
@@ -419,12 +492,14 @@ test("a status whose installations are unreadable names none, in timber's words"
     answer: "unreadable",
     unreadable: { source: { seam: "policy", profile: "policy.toml" }, what: "policy.toml" },
   });
-  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined));
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined, undefined));
 });
 
 test("a status with no installation of the environment's name names none", (t) => {
   const stdout = statusOf([installation("production", "control-plane", at("1.1.0"))]);
-  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", "control-plane"));
+  t.assert.snapshot(
+    readShould({ code: 0, stdout, stderr: "" }, "staging", "control-plane", undefined),
+  );
 });
 
 test("a status with two installations of the environment's name names none, naming their components", (t) => {
@@ -432,19 +507,54 @@ test("a status with two installations of the environment's name names none, nami
     installation("staging", "web", at("0.9.0")),
     installation("staging", "control-plane", at("1.2.0")),
   ]);
-  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined));
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined, undefined));
 });
 
 test("a status whose installation should run nothing, its channel empty, names none", (t) => {
   const stdout = statusOf([
     installation("staging", "control-plane", { answer: "ok", value: { state: "empty" } }),
   ]);
-  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined));
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined, undefined));
 });
 
 test("a status that cannot say what the installation should run names none, in timber's words", (t) => {
   const stdout = statusOf([installation("staging", "control-plane", absent)]);
-  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined));
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "staging", undefined, undefined));
+});
+
+// An installation of a pattern, named once for each channel that it follows.
+const onChannel = (name: string, component: string, channel: string, should: unknown) => ({
+  ...installation(name, component, should),
+  channel,
+});
+
+test("status names the version of the installation of the dispatched channel", () => {
+  const stdout = statusOf([
+    onChannel("preview", "site", "alpha/a", at("0.31.0-bolt.a.1")),
+    onChannel("preview", "site", "alpha/b", at("0.31.0-bolt.b.4")),
+  ]);
+  const found = readInstallation({ code: 0, stdout, stderr: "" }, "preview", "site", "alpha/b");
+  assert.deepEqual(found, {
+    ok: true,
+    value: {
+      wanted: "preview of site for alpha/b",
+      should: { ok: true, value: { component: "site", version: "0.31.0-bolt.b.4" } },
+      setup: { ok: true, value: [] },
+    },
+  });
+});
+
+test("a status with no installation of the dispatched channel names none, naming the channel", (t) => {
+  const stdout = statusOf([onChannel("preview", "site", "alpha/a", at("0.31.0-bolt.a.1"))]);
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "preview", "site", "alpha/b"));
+});
+
+test("a status with two installations of one name and no channel dispatched names none, naming their components", (t) => {
+  const stdout = statusOf([
+    onChannel("preview", "site", "alpha/a", at("0.31.0-bolt.a.1")),
+    onChannel("preview", "site", "alpha/b", at("0.31.0-bolt.b.4")),
+  ]);
+  t.assert.snapshot(readShould({ code: 0, stdout, stderr: "" }, "preview", undefined, undefined));
 });
 
 // The installation's setup, `setup` beside `applied_by`, in the forms a
@@ -452,14 +562,14 @@ test("a status that cannot say what the installation should run names none, in t
 const withSetup = (setup: unknown, should: unknown = at("1.2.0")) =>
   statusOf([{ ...installation("staging", "control-plane", should), setup }]);
 const setupOf = (stdout: string) => {
-  const found = readInstallation({ code: 0, stdout, stderr: "" }, "staging", undefined);
+  const found = readInstallation({ code: 0, stdout, stderr: "" }, "staging", undefined, undefined);
   assert.equal(found.ok, true);
   return found.ok ? found.value.setup : undefined;
 };
 
 test("an installation whose status leaves setup out names no setup, as timber 0.19.0 answers", () => {
   const stdout = statusOf([installation("staging", "control-plane", at("1.2.0"))]);
-  const found = readInstallation({ code: 0, stdout, stderr: "" }, "staging", undefined);
+  const found = readInstallation({ code: 0, stdout, stderr: "" }, "staging", undefined, undefined);
   assert.deepEqual(found, {
     ok: true,
     value: {
@@ -504,7 +614,7 @@ test('a setup of ["proto", 1] is refused, naming the installation and the value'
 
 test("an installation whose channel is empty still names its setup", () => {
   const stdout = withSetup("proto", { answer: "ok", value: { state: "empty" } });
-  const found = readInstallation({ code: 0, stdout, stderr: "" }, "staging", undefined);
+  const found = readInstallation({ code: 0, stdout, stderr: "" }, "staging", undefined, undefined);
   assert.equal(found.ok, true);
   if (!found.ok) return;
   assert.equal(found.value.should.ok, false);

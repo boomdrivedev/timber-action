@@ -162,6 +162,74 @@ test("a checkout that git refuses fails naming checkout, and downloads and runs 
   assert.equal(fake.modeOf(root), undefined);
 });
 
+test("a push on a macOS runner on ARM64, as sluice's pool macos-15 is, installs and runs timber's darwin asset", async () => {
+  const darwin = "timber-aarch64-darwin.tar.gz";
+  const darwinBytes = new TextEncoder().encode("timber 0.18.0 for aarch64 macOS");
+  const answer = left([pushed("d9e0")]);
+  const fake = runner(() => ({ code: 0, stdout: answer, stderr: "" }));
+  fake.setEnv("RUNNER_OS", "macOS");
+  fake.setEnv("RUNNER_ARCH", "ARM64");
+  fake.place(
+    releaseFile,
+    JSON.stringify({
+      timber: "v0.18.0",
+      assets: { [asset]: sha256(bytes), [darwin]: sha256(darwinBytes) },
+    }),
+  );
+  fake.served.set(assetUrl("v0.18.0", darwin), darwinBytes);
+  assert.equal(await runCachePush(fake), 0);
+  assert.deepEqual(
+    fake.actsOf("download").map((each) => each.url),
+    [assetUrl("v0.18.0", darwin)],
+  );
+  assert.deepEqual(
+    fake.actsOf("run").map((ran) => [ran.program, ran.args]),
+    [
+      ["git", ["-C", checkout, "rev-parse", "--show-toplevel"]],
+      ["tar", ["-xzf", `${root}/${darwin}`, "-C", `${root}/bin`, "timber"]],
+      [timber, ["push", "--left", "--json"]],
+    ],
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: answer.trim() });
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+test("a push at the commit that names a fix build installs and runs the fix build's asset", async () => {
+  const fixBuild = "timber-8425f0c";
+  const fixBytes = new TextEncoder().encode("timber's fix build of main 8425f0c");
+  const answer = left([pushed("d9e0")]);
+  const fake = runner(() => ({ code: 0, stdout: answer, stderr: "" }));
+  fake.place(
+    releaseFile,
+    JSON.stringify({ timber: fixBuild, assets: { [asset]: sha256(fixBytes) } }),
+  );
+  fake.served.set(assetUrl(fixBuild, asset), fixBytes);
+  assert.equal(await runCachePush(fake), 0);
+  assert.deepEqual(
+    fake.actsOf("download").map((each) => each.url),
+    [
+      "https://github.com/boomdrivedev/timber/releases/download/timber-8425f0c/timber-x86_64-linux.tar.gz",
+    ],
+  );
+  assert.deepEqual(
+    fake.actsOf("run").map((ran) => ran.program),
+    ["git", "tar", timber],
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: answer.trim() });
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+test("a push on a macOS runner on X64 is refused before any download, file or process", async () => {
+  const fake = runner(() => assert.fail("timber ran"));
+  fake.setEnv("RUNNER_OS", "macOS");
+  fake.setEnv("RUNNER_ARCH", "X64");
+  assert.equal(await runCachePush(fake), 1);
+  assert.deepEqual(fake.acts, []);
+  assert.deepEqual(fake.printed, [
+    "::error::timber-action runs on Linux on X64 or ARM64, or macOS on ARM64, the runners timber publishes an archive for, and this runner is macOS on X64",
+  ]);
+});
+
 test("an asset whose digest differs is neither extracted nor run", async () => {
   const fake = runner(() => assert.fail("timber ran"));
   fake.served.set(assetUrl("v0.18.0", asset), new TextEncoder().encode("another timber"));

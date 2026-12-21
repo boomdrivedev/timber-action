@@ -12,7 +12,8 @@ with the remote `origin`, every branch, every tag and sluice's records
 under `refs/sluice/`, and SHALL check out the run's commit. The job runs
 no step but the action's (`timber-runs-in-a-ci-job-by-its-own-action`),
 so the action takes nothing from an earlier checkout. Every timber
-command but an environment's apply SHALL run at the run's commit.
+command but an environment's apply SHALL run at the run's commit; an
+environment's apply SHALL run on its version's own files.
 
 #### Scenario: A repository that sluice lands
 
@@ -59,14 +60,20 @@ and writable by the runner's user alone.
 
 For a dispatch that names an environment, the action SHALL run
 `timber apply <environment> --drive <drive> --json` once, with
-`--component <component>` where the dispatch names one. Before it, the
-action SHALL run `timber status` and `timber verify` alone, which move
-no channel and sign nothing, and SHALL run no other timber command.
+`--component <component>` where the dispatch names one, and
+`--channel <channel>` where it names one. Before it, the action SHALL
+run `timber status` and `timber verify` alone, which move no channel and
+sign nothing, and SHALL run no other timber command.
 
 #### Scenario: An environment of one component
 
 - **WHEN** the dispatch names `drive` `d1`, `component` `web` and `environment` `production`
 - **THEN** timber is run once as `timber apply production --component web --drive d1 --json`, after `timber status` and at most one `timber verify`, and no other timber command is run
+
+#### Scenario: A bolt's preview
+
+- **WHEN** the dispatch names `drive` `d1`, `component` `site`, `environment` `preview` and `channel` `alpha/flume-reads-its-store`
+- **THEN** timber is run once as `timber apply preview --component site --channel alpha/flume-reads-its-store --drive d1 --json`, after `timber status` and at most one `timber verify`
 
 ### Requirement: The step's outputs are timber's answer
 
@@ -96,15 +103,30 @@ exit code and its standard error.
 - **WHEN** timber exits 101 and prints no JSON
 - **THEN** the step fails naming 101 and timber's standard error
 
+### Requirement: An apply runs on its version's own files
+
+An environment's apply SHALL run in the checkout at the revision of the
+version it applies, the head of the channel that its installation
+follows, which `timber apply` reads, with no change to a tracked file,
+and not at the run's commit, the ref the job was dispatched on
+(`every-live-stage-is-applied-the-same-way`). An adapter that applies a
+version only at its revision, as timber's `alchemy` does, takes it.
+
+#### Scenario: Production behind main's head
+
+- **WHEN** the dispatch runs on main's head `h`, and `stable`, which the installation `production` of `control-plane` follows, names `1.2.0`, landed at `r1` before `h`
+- **THEN** timber's apply runs in a checkout at `r1`, holding `r1`'s files and no change to a tracked file, and an adapter that applies only at the version's revision takes it
+
 ### Requirement: An apply runs at the revision of the version it applies
 
 For a dispatch that names an environment, the action SHALL run
 `timber status --drive <drive> --json`, with `--component` where the
 dispatch names one, and read the version that the one installation of
-the environment's name should run. It SHALL then run `timber verify
-<version> --component <component> --json` for that installation's
-component, check out the revision that verify names, detached, and run
-the apply there.
+the environment's name, of the dispatched channel where the dispatch
+names one, should run. It SHALL then run `timber verify <version>
+--component <component> --json` for that installation's component,
+check out the revision that verify names, detached, and run the apply
+there.
 
 #### Scenario: Staging behind the default branch
 
@@ -116,13 +138,19 @@ the apply there.
 - **WHEN** the dispatch names no component, and status names one installation `staging`, of the component `control-plane`
 - **THEN** verify is run with `--component control-plane`, and the apply with no `--component`, as the dispatch named none
 
+#### Scenario: One bolt's channel of a pattern
+
+- **WHEN** the dispatch names `environment` `preview`, `component` `site` and `channel` `alpha/b`, and status names the installation `preview` of `site` twice, for the channel `alpha/a` at `0.31.0-bolt.a.1` and for `alpha/b` at `0.31.0-bolt.b.4`
+- **THEN** verify is run as `verify 0.31.0-bolt.b.4 --component site --json`, and the apply runs at the revision it names
+
 ### Requirement: A read that names no revision leaves the run's commit
 
 Where status does not answer ok, names no installation of the
-environment's name or more than one, or names no version that it should
-run, or where verify does not answer ok or names no revision, the
-action SHALL print why and run the apply in the checkout at the run's
-commit. The reads SHALL set no output and fail nothing of their own.
+environment's name, of the dispatched channel where the dispatch names
+one, or more than one, or names no version that it should run, or where
+verify does not answer ok or names no revision, the action SHALL print
+why and run the apply in the checkout at the run's commit. The reads
+SHALL set no output and fail nothing of their own.
 
 #### Scenario: An empty channel
 
@@ -138,6 +166,11 @@ commit. The reads SHALL set no output and fail nothing of their own.
 
 - **WHEN** status says `staging` should run `1.2.0`, and verify of `1.2.0` answers refused
 - **THEN** the log carries verify's words, and timber's apply runs at the run's commit
+
+#### Scenario: A channel that status names for no installation
+
+- **WHEN** the dispatch names `environment` `preview` and `channel` `alpha/b`, and status names the installation `preview` for the channel `alpha/a` alone
+- **THEN** no verify runs, the log names `preview` and `alpha/b`, and timber's apply runs at the run's commit with `--channel alpha/b`
 
 ### Requirement: A revision that cannot be checked out fails the step
 

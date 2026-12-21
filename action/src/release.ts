@@ -1,13 +1,16 @@
 // The release file, action/release.json: the actions' pin of timber on
 // main (pin). It names the one timber release that each action of the tree
 // installs, by its tag on github.com/boomdrivedev/timber, and the SHA-256
-// of each of its Linux assets, at each commit that main lands
-// (action-release). The tag is a version's, v<x.y.z>, or a stuck
+// of each asset of it that the action installs, at each commit that main
+// lands (action-release). The tag is a version's, v<x.y.z>, or a stuck
 // release's fix build's, timber-<commit>, the prerelease that the commit
 // naming it pins
 // (a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build). The
-// reader is main's, which takes both forms. A file that names v0.0.0 and
-// no digest names no release, and installs nothing (timber-install).
+// shape is sluice-action's, which owns it: at ae218a1 its
+// action/release.json names the tag, and its action/src/release.ts
+// downloads from it (a-rule-two-tools-apply-has-one-owner). A file that
+// names v0.0.0 and no digest names no release, and installs nothing
+// (timber-install).
 
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
