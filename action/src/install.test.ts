@@ -52,6 +52,25 @@ test("an asset whose digest matches is extracted into the run's bin/, a version'
   }
 });
 
+test("a fix build's darwin asset is downloaded from its prerelease's tag, and extracted as a Linux one is", async () => {
+  const darwin = "timber-aarch64-darwin.tar.gz";
+  const fake = runner("timber-e6edd1c");
+  fake.served.set(assetUrl("timber-e6edd1c", darwin), bytes);
+  const fix: Release = { timber: "timber-e6edd1c", assets: { [darwin]: sha256(bytes) } };
+  const installed = await install(fake, fix, darwin, "/run");
+  assert.deepEqual(installed, { ok: true, value: "/run/bin/timber" });
+  assert.deepEqual(fake.actsOf("download"), [
+    {
+      kind: "download",
+      url: "https://github.com/boomdrivedev/timber/releases/download/timber-e6edd1c/timber-aarch64-darwin.tar.gz",
+    },
+  ]);
+  assert.deepEqual(
+    fake.actsOf("run").map((ran) => [ran.program, ...ran.args]),
+    [["tar", "-xzf", `/run/${darwin}`, "-C", "/run/bin", "timber"]],
+  );
+});
+
 test("an asset whose digest differs is refused, naming the release's tag, and nothing is extracted", async (t) => {
   for (const tag of [version, fixBuild]) {
     const fake = runner(tag);

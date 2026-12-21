@@ -51,4 +51,9 @@ in the change that brings the package that needs it.
 
 Stage by pathspec and commit the paths you wrote: `git add <paths>`, then
 `git commit -m "<subject>" -- <paths>`. Never `-a`, never `add .`.
-Conventional Commits subjects, scope the part of the tree touched.
+Conventional Commits subjects, scope the part of the tree touched. A
+commit's type names the action's next version (CONTRIBUTING.md): one
+that removes an action's input, makes one required or adds a required
+input is breaking (`!`), one that moves the pin to another timber or adds
+an input with a default is a `feat`, a fix of the action's run is a
+`fix`, and any other makes a prerelease.

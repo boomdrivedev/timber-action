@@ -114,13 +114,18 @@ holds for the root action.
 
 #### Scenario: A fix build on an x86_64 runner
 
-- **WHEN** the release file names timber `timber-8425f0c`, and the runner is Linux on X64
-- **THEN** the push downloads `timber-x86_64-linux.tar.gz` of the prerelease `timber-8425f0c` of `boomdrivedev/timber`, checks its digest, and runs that asset's `timber`
+- **WHEN** the release file names `timber-e6edd1c`, and the runner is Linux on X64
+- **THEN** the push downloads `timber-x86_64-linux.tar.gz` of the prerelease `timber-e6edd1c` of `boomdrivedev/timber`, checks its digest, and runs that asset's `timber`
+
+#### Scenario: The push action used at a commit from before the pin
+
+- **WHEN** a job uses `boomdrivedev/timber-action/push@b086a8d76c96fe191a9bb26cb4c61a6ac793c6b3`, whose release file names `0.0.0`
+- **THEN** the step fails saying the tree names no timber release, and nothing is downloaded or written
 
 #### Scenario: The push action used at main
 
-- **WHEN** a job uses `boomdrivedev/timber-action/push@main` while main's release file names `v0.0.0`
-- **THEN** the step fails saying the tree names no timber release, and nothing is downloaded or written
+- **WHEN** a job uses `boomdrivedev/timber-action/push@main`
+- **THEN** the push installs the timber that the commit's `action/release.json` names, checked by the digests of that file
 
 ### Requirement: The checkout is a git checkout
 
