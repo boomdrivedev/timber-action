@@ -1,19 +1,17 @@
-// The release file, action/release.json, which names the timber release
-// that this tree of the action installs, by its tag on
-// github.com/boomdrivedev/timber, and the SHA-256 of each asset of it that
-// the action installs. The tag is a version's, v<x.y.z>, or a stuck
+// The release file, action/release.json: the actions' pin of timber on
+// main (pin). It names the one timber release that each action of the tree
+// installs, by its tag on github.com/boomdrivedev/timber, and the SHA-256
+// of each asset the action installs, the two Linux archives and the macOS
+// one, as machine.ts names them, at each commit that main lands
+// (action-release). The tag is a version's, v<x.y.z>, or a stuck
 // release's fix build's, timber-<commit>, the prerelease that the commit
 // naming it pins
 // (a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build). The
 // shape is sluice-action's, which owns it: at ae218a1 its
 // action/release.json names the tag, and its action/src/release.ts
-// downloads from it (a-rule-two-tools-apply-has-one-owner). Main's names
-// v0.0.0 and no digest, which names no release
-// (no-file-of-a-tree-carries-a-version), while no stuck release's fix
-// build is named. The commit that names a fix build lands on main, and
-// main's file names the fix build until a commit puts v0.0.0 back after
-// the release that names timber's next version. Only a release commit off
-// main, or the commit that names a fix build, names a timber release.
+// downloads from it (a-rule-two-tools-apply-has-one-owner). A file that
+// names v0.0.0 and no digest names no release, and installs nothing
+// (timber-install).
 
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
@@ -32,7 +30,7 @@ export const releaseFile: string = join(import.meta.dirname, "..", "release.json
 export const versionTagForm = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 /** A fix build's tag, `timber-<commit>`, the commit as 7 to 40 lowercase hexadecimal digits. */
 export const fixBuildTagForm = /^timber-[0-9a-f]{7,40}$/;
-/** The tag that names no release, main's while no fix build is named. */
+/** The tag that names no release. */
 export const noRelease = "v0.0.0";
 
 const digest = /^[0-9a-f]{64}$/;

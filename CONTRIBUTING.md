@@ -20,6 +20,23 @@ Apache-2.0 license, shall be dual licensed as above, without any
 additional terms or conditions. You keep the copyright in your
 contribution, and you sign no agreement.
 
+## Type each commit by what it does to a caller
+
+Each landing that changes an action's metadata or `action/**` is a
+version of the action. timber's publish names it from the Conventional
+Commits since the newest release, under `cliff.toml`, so each commit's
+type decides how far the version moves for a job that uses `@v1`:
+
+- A commit that removes an input of either action, makes one required or
+  adds a required input is breaking, written `<type>(<scope>)!:`. It
+  moves the major.
+- A commit that moves the pin, `action/release.json`, to another timber
+  release is a `feat`, and so is one that adds an input with a default.
+  Each moves the minor.
+- A commit that fixes the action's run is a `fix`. It moves the patch.
+- Any other commit, such as `build`, `ci`, `docs`, `refactor`, `test` or
+  `chore`, makes a prerelease and no draft.
+
 ## Sign off each commit
 
 Each commit of a contribution carries a `Signed-off-by:` line with its

@@ -349,11 +349,10 @@ output, and fails naming timber's exit code and its standard error.
 
 timber reads each channel from the drive's timber store, and records each
 publish and each move there. A job reaches the store by its own identity.
-The timber release that this action installs does not reach the drive's
-store from a job. So status names no version, and an apply runs at the
-run's commit, finds the channel empty and answers `absent`. A push's run
-pushes the version's artifacts and its tag to the registry, and keeps its publish's and its follows' records in the run's
-own store, which ends with the run: the drive's channels do not move.
+The timber release that this action installs, `timber-e6edd1c`, carries
+timber's sync of the drive's store by the job's identity (`6bd0536e`). So
+the publish and the follows of a push's run move the drive's channels,
+and a dispatched apply reads the channel's head that a push's run wrote.
 
 ## Runners
 
@@ -361,140 +360,165 @@ Each action runs on Linux on X64 or ARM64, and on macOS on ARM64, such
 as GitHub's `macos-15`: the runners timber publishes an archive for. It
 refuses any other runner, macOS on X64 among them, before it downloads
 anything. It runs with the runner's own Node 24, `git` and `tar`. It
-installs the timber release that its own release names, from the archive
-for the runner's machine, checked against the SHA-256 that the release
-recorded, into a folder of the run, and puts nothing on the job's
-`PATH`.
+installs the timber release that its pin, `action/release.json`, names,
+from the archive for the runner's machine, checked against the SHA-256
+that the pin records, into a folder of the run, and puts nothing on the
+job's `PATH`. A pin that names no archive for the runner's machine is
+refused before anything is downloaded.
 
 Each such runner, Linux with glibc or macOS, gets proto `0.63.1` from
 the pins of `action/setups.json`, for an installation that names it: the
 action downloads proto's release asset for the runner's machine, checks
 its SHA-256 against the pin's, and extracts it with the runner's `tar`,
 and on Linux its `xz`, into the run's folder, where `proto install` puts
-the version's tools too. The action installs no Nix and no devenv, runs no `proto
-setup`, and leaves the job's `PATH` as it was: the run removes its folder,
-with proto and every tool it installed.
+the version's tools too. The action installs no Nix and no devenv, runs
+no `proto setup`, and leaves the job's `PATH` as it was: the run removes
+its folder, with proto and every tool it installed.
 
 ## Releases
 
-A release names one timber release. One release commit releases both
-actions, `boomdrivedev/timber-action` and `boomdrivedev/timber-action/push`,
-and each installs the timber release that its one release file names. A
-maintainer of
-`boomdrivedev/timber-action` starts the `release` workflow from main,
-with the timber version it installs:
-
-```console
-gh workflow run release.yml --ref main -f timber=0.18.0
-```
-
-The workflow offers timber `0.18.0` alone. timber's main after
-`1fe3b667` changed its store's schema v1 in place, and production's
-cloud refuses it. A release names a later timber only once a timber
-release writes the cloud's timber store v3 and boomdrive-planner says so.
-timber `0.18.0` does not carry timber's sync of the drive's store by the
-job's identity (`6bd0536e`). On it, an apply answers `absent`, and a
-push's run pushes the version's artifacts and its tag. Its publish and
-its follows reach the drive's store only with a timber release that
-carries the sync.
-
-The workflow refuses to run off main. `action/scripts/release.ts`
-takes timber's version, `0.18.0`, as the release's tag `v0.18.0`, and
-downloads `timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz`
-and `timber-aarch64-darwin.tar.gz` from that tag. It refuses a timber
-release that is not a version `<major>.<minor>.<patch>` or a tag, and a
-release that lacks any of the three. It writes the tag and the SHA-256 of
-each asset into `action/release.json`, and the action's version into
-`action/package.json`, in a release commit off main,
-`chore(release): v<x.y.z>`:
+`action/release.json` is the pin of timber that both actions install:
+one timber release, by its tag on `boomdrivedev/timber`, and the SHA-256
+of its `timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz` and
+`timber-aarch64-darwin.tar.gz`, on main and at each commit that main
+lands. The tag is a version's,
+`v<x.y.z>`, or a stuck release's fix build's, `timber-<commit>`, the
+GitHub prerelease of that commit. A job that uses `@main`, a version's
+tag or a landed commit installs the timber release that the file names
+there, from
+`https://github.com/boomdrivedev/timber/releases/download/<tag>/<asset>`,
+checked by its digests. A file that names `v0.0.0` names no release. The
+file's shape is sluice-action's: one shape for both actions.
 
 ```json
 {
-  "timber": "v0.18.0",
+  "timber": "timber-e6edd1c",
   "assets": {
-    "timber-x86_64-linux.tar.gz": "f3f599c2…",
-    "timber-aarch64-linux.tar.gz": "546c6e54…",
-    "timber-aarch64-darwin.tar.gz": "5798f573…"
+    "timber-x86_64-linux.tar.gz": "819848ed…",
+    "timber-aarch64-linux.tar.gz": "b72b106e…",
+    "timber-aarch64-darwin.tar.gz": "9316a897…"
   }
 }
 ```
 
-The action downloads each asset from the tag that the file names,
-`https://github.com/boomdrivedev/timber/releases/download/<tag>/<asset>`,
-and extracts none whose SHA-256 differs from the file's. Main's file
-names `v0.0.0` and no digest, which names no release, so a job that uses
-`@main` installs nothing, except while it names a stuck release's fix
-build. The file's shape is sluice-action's: one shape for both actions.
+The pin names timber's fix build `timber-e6edd1c`, built at timber's
+`e6edd1c`, one GitHub prerelease with an archive for each system timber
+runs on (`every-family-tool-has-a-command-line-for-each-system-and-a-site`).
+timber's versions after `v0.19.0` have no GitHub release. `e6edd1c` is
+timber's `09e0fce` with the gate that builds the macOS archive (#253):
+its publish runs no build tool (`a-publish-runs-no-build-tool`), and it
+writes versions 1 to 3 of timber's store from the schema set `a18422e`
+of `boomdrivedev/schemas`, each of which production's cloud speaks
+(`each-tool-offers-only-schema-versions-the-cloud-speaks`).
 
-The version follows the inputs of `action.yml` and of `push/action.yml`
-at the previous release:
+A maintainer moves the pin on a branch:
 
-- The first release is `1.0.0`.
-- An input of either action removed, an input made required, or a
-  required input added moves the major: a caller's `with:` would break.
-- An action that the previous release did not hold breaks no caller.
-- Otherwise, a release that names another timber release moves the minor.
-  A previous release whose file names a version, as `v1.0.0` to `v1.0.2`
-  do, counts as naming that version's tag.
-- Any other release moves the patch.
+```console
+devenv shell -- node action/scripts/pin.ts <timber release>
+```
 
-The workflow pushes the tag `v<x.y.z>`, naming the release commit, and
-makes a draft GitHub release, whose notes name the timber release. Its
-log gives the draft's address. No workflow publishes a release, since
-GitHub's Marketplace lists no release that a workflow publishes.
+The script takes the release's tag, `v<x.y.z>` or `timber-<commit>`, or
+a version `<x.y.z>` as its tag `v<x.y.z>`. It downloads
+`timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz` and
+`timber-aarch64-darwin.tar.gz` from that tag, and refuses a release of
+another form, `v0.0.0`, or a release that lacks any of them, naming
+each. It writes the tag and the SHA-256 of each asset into
+`action/release.json`, and writes no other file and makes no commit. The
+maintainer commits the file as a `feat`, such as
+`feat(action): install timber 0.19.0`, and lands it through sluice. The
+gate's task `action:release` fails where `action/release.json` does not
+name one timber release by its tag with the SHA-256 of each of the
+three assets and no other, or names `v0.0.0`, and where
+`action/package.json` names a version.
+
+Each landing on main that changes `action.yml`, `*/action.yml` or
+`action/**` is a version of the action. On each push of main,
+`.github/workflows/timber.yml` runs timber's action, with the drive and
+the registry from the repository variables `TIMBER_DRIVE` and
+`TIMBER_REGISTRY`. `timber init actions` writes the file from
+`.config/timber.toml`. While timber's releases are stuck, its one step
+names timber-action's commit `180eb24` by its full hash, whose release
+file names timber's fix build `timber-e6edd1c`, and names `registry`,
+which the action at that commit requires. A later commit puts back
+`@v1`, as timber writes it, once `v1` installs a timber release that
+carries
+`timber init actions` and the `draft` key of `github_release`. timber's
+publish names the version under `cliff.toml`, from the Conventional
+Commits since the newest tag `v<x.y.z>` that the landed commit reaches,
+and pushes the tag `v<x.y.z>` on the commit that main landed. No file of
+the tree carries the version, and no workflow makes a release commit.
+Each commit's type decides how far the version moves:
+
+- A breaking commit, `<type>(<scope>)!:`, moves the major: one that
+  removes an input of either action, makes one required or adds a
+  required input, since a caller's `with:` would break.
+- A `feat` moves the minor: one that moves the pin to another timber
+  release, or adds an input with a default.
+- A `fix` of the action's run moves the patch.
+- Any other commit makes a prerelease of the next patch.
+
+beta takes each release version, and stable waits for a person's
+approval. When beta moves to a version, the cloud dispatches
+`timber.yml` for the installation `github` of `.config/timber.toml`,
+which follows beta, the person's choice on card
+`req_c55cb4cfed7a4c6181e8`, GitHub releases from beta. It departs from
+the accepted
+`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`,
+whose installation follows stable.
+Its apply of timber's `github_release` target, with `draft = true`,
+makes the tag's GitHub release as a draft, with the version's notes,
+and sets the major tag `v<x>` to the version's commit. beta takes no
+prerelease, so a prerelease gets no draft. A move of beta back moves
+`v<x>` back, a move of stable moves no tag, and a version of another
+major leaves `v<x>` where it is. Every other tag
+stays where timber's publish put it. No workflow publishes a release,
+since GitHub's Marketplace lists no release that a workflow publishes.
+
+The job reads the GitHub environment `github`, whose secret
+`TIMBER_CREDENTIALS` holds the line `timber-action-releases=<token>`, a
+token that writes the repository's releases, tags and workflows. The
+job's own token cannot hold the workflows permission, so it cannot move
+`v<x>` to a commit whose workflow files differ.
 
 A maintainer with two-factor authentication opens the draft and
 publishes it from its page, with "Publish this Action to the GitHub
-Marketplace" chosen. That publish lists the release in the Marketplace.
-A release published without the Marketplace is listed by editing it and
-choosing the Marketplace.
+Marketplace" chosen. That publish lists the release in the Marketplace,
+and moves no tag. A release published without the Marketplace is listed
+by editing it and choosing the Marketplace.
 
-The publish starts the `major-tag` workflow. It moves the major tag
-`v<x>` to the release's commit where the release is the newest published
-release of major `x`, and leaves `v<x>` where it is otherwise. A draft
-does not count, and a release of another major does not count. Every
-other tag stays where it is.
-
-A draft that is not wanted is deleted with its tag, since the next
-release counts from the newest tag:
+A draft that is not wanted is deleted, and its tag stays:
 
 ```console
-gh release delete v<x.y.z> --cleanup-tag
+gh release delete v<x.y.z>
 ```
+
+The maintainer then moves beta back, and the next apply sets `v<x>`
+back.
 
 The first listing waits on the owner of `boomdrivedev`. The owner
 accepts GitHub's Marketplace Developer Agreement, then publishes the
 first draft with the Marketplace chosen and Deployment as the primary
 category.
 
-To roll a release back, move `v<x>` back to the previous release's
-commit by hand.
+To roll a release back, move beta back to the previous release.
 
 ### A stuck release's fix build
 
 Where a release of timber is stuck, its fix's commit is built on a host
 and put on a GitHub prerelease of `boomdrivedev/timber` whose tag names
-the commit, such as `timber-8425f0c`. A commit of timber-action names
-that tag, and each workflow that the stuck release stops uses the action
-at that commit by its full hash. The release script writes that commit's
-file:
+the commit, such as `timber-e6edd1c`. The pin moves to that tag as to any
+timber release, by a commit that lands through the gate:
 
 ```console
-node action/scripts/release.ts timber-8425f0c
+devenv shell -- node action/scripts/pin.ts timber-e6edd1c
 ```
 
-It downloads each asset from the prerelease, writes the tag and the
-SHA-256 of each asset that the prerelease holds into
-`action/release.json`, and writes nothing else: that commit is no
-release, and names no version. An asset that answers 404 is one the fix
-build lacks, and the script names it; the action at that commit refuses
-the runner that takes it, before any download. Any other failed download
-refuses the fix build, and writes nothing.
-
-That commit lands on main through the gate, so main's file names the fix
-build from then on. Once a release of the action names timber's next
-version, a commit through the gate puts `v0.0.0` and no digest back in
-main's file.
+A fix build holds each of the three archives, as a version's release
+does. The script refuses a fix build that lacks any of them, naming
+each, and writes nothing. Each workflow that the stuck
+release stops uses the action at a commit whose pin names the fix build,
+by its full hash, as `timber.yml` does. Once timber's next version has a
+release, the pin moves to its tag.
 
 ## License
 
