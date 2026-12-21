@@ -6,8 +6,6 @@ import { test } from "node:test";
 import { digestsOf, pinFindings, renderRelease, timberTag } from "./version.ts";
 
 const bytes = (text: string) => ({ ok: true as const, bytes: new TextEncoder().encode(text) });
-const notFound = { ok: false as const, answer: "404 Not Found" };
-const digest = (text: string) => createHash("sha256").update(text).digest("hex");
 
 test("the pin's timber release is a tag: a version's, the version as its tag, or a fix build's", () => {
   assert.deepEqual(timberTag("v0.18.0"), { ok: true, value: "v0.18.0" });
@@ -33,103 +31,56 @@ test("a timber release of another form, or v0.0.0, is refused", (t) => {
   }
 });
 
-test("a version's release that lacks a Linux asset is refused, naming it", (t) => {
+test("a timber release that lacks a Linux asset is refused, naming it", (t) => {
   const refused = digestsOf("v0.13.0", {
     "timber-x86_64-linux.tar.gz": bytes("x86_64"),
-    "timber-aarch64-linux.tar.gz": notFound,
+    "timber-aarch64-linux.tar.gz": { ok: false, answer: "404 Not Found" },
     "timber-aarch64-darwin.tar.gz": bytes("darwin"),
   });
   assert.equal(refused.ok, false);
   t.assert.snapshot(refused);
 });
 
-test("a version's release that lacks the darwin asset is refused, naming it", (t) => {
-  const refused = digestsOf("v0.13.0", {
+test("a timber release that lacks the darwin asset is refused, naming it", (t) => {
+  const refused = digestsOf("timber-09e0fce", {
     "timber-x86_64-linux.tar.gz": bytes("x86_64"),
     "timber-aarch64-linux.tar.gz": bytes("aarch64"),
-    "timber-aarch64-darwin.tar.gz": notFound,
+    "timber-aarch64-darwin.tar.gz": { ok: false, answer: "404 Not Found" },
   });
   assert.equal(refused.ok, false);
   t.assert.snapshot(refused);
 });
 
-test("a version's release that lacks two assets is refused, naming each", (t) => {
+test("a timber release that lacks two assets is refused, naming each", (t) => {
   const refused = digestsOf("v0.13.0", {
     "timber-x86_64-linux.tar.gz": bytes("x86_64"),
-    "timber-aarch64-linux.tar.gz": notFound,
-    "timber-aarch64-darwin.tar.gz": notFound,
+    "timber-aarch64-linux.tar.gz": { ok: false, answer: "404 Not Found" },
+    "timber-aarch64-darwin.tar.gz": { ok: false, answer: "404 Not Found" },
   });
   assert.equal(refused.ok, false);
   t.assert.snapshot(refused);
 });
 
-test("a version's release with each of the three assets gives each digest", () => {
-  const digests = digestsOf("v0.18.0", {
+test("a timber release with each of the three assets gives each digest", () => {
+  const digests = digestsOf("timber-e6edd1c", {
     "timber-x86_64-linux.tar.gz": bytes("x86_64"),
     "timber-aarch64-linux.tar.gz": bytes("aarch64"),
     "timber-aarch64-darwin.tar.gz": bytes("darwin"),
   });
-  assert.deepEqual(digests, {
-    ok: true,
-    value: {
-      "timber-x86_64-linux.tar.gz": digest("x86_64"),
-      "timber-aarch64-linux.tar.gz": digest("aarch64"),
-      "timber-aarch64-darwin.tar.gz": digest("darwin"),
-    },
+  assert.ok(digests.ok);
+  assert.deepEqual(digests.value, {
+    "timber-x86_64-linux.tar.gz": createHash("sha256").update("x86_64").digest("hex"),
+    "timber-aarch64-linux.tar.gz": createHash("sha256").update("aarch64").digest("hex"),
+    "timber-aarch64-darwin.tar.gz": createHash("sha256").update("darwin").digest("hex"),
   });
 });
 
-test("a fix build gives the digest of each archive it holds, and leaves out the darwin one where it answers 404", () => {
-  const digests = digestsOf("timber-09e0fce", {
-    "timber-x86_64-linux.tar.gz": bytes("x86_64"),
-    "timber-aarch64-linux.tar.gz": bytes("aarch64"),
-    "timber-aarch64-darwin.tar.gz": notFound,
-  });
-  assert.deepEqual(digests, {
-    ok: true,
-    value: {
-      "timber-x86_64-linux.tar.gz": digest("x86_64"),
-      "timber-aarch64-linux.tar.gz": digest("aarch64"),
-    },
-  });
-});
-
-test("a fix build that lacks a Linux archive, that has no prerelease, or whose download fails other than 404, is refused", (t) => {
-  const noArm64 = digestsOf("timber-09e0fce", {
-    "timber-x86_64-linux.tar.gz": bytes("x86_64"),
-    "timber-aarch64-linux.tar.gz": notFound,
-    "timber-aarch64-darwin.tar.gz": bytes("darwin"),
-  });
-  const none = digestsOf("timber-0000000", {
-    "timber-x86_64-linux.tar.gz": notFound,
-    "timber-aarch64-linux.tar.gz": notFound,
-    "timber-aarch64-darwin.tar.gz": notFound,
-  });
-  const failed = digestsOf("timber-09e0fce", {
-    "timber-x86_64-linux.tar.gz": bytes("x86_64"),
-    "timber-aarch64-linux.tar.gz": { ok: false, answer: "503 Service Unavailable" },
-    "timber-aarch64-darwin.tar.gz": notFound,
-  });
-  for (const refused of [noArm64, none, failed]) assert.equal(refused.ok, false);
-  t.assert.snapshot({ noArm64, none, failed });
-});
-
-test("the pin's release file, a version's with each of the three assets", (t) => {
+test("the pin's release file", (t) => {
   t.assert.snapshot(
-    renderRelease("v0.18.0", {
+    renderRelease("timber-e6edd1c", {
       "timber-x86_64-linux.tar.gz": "a".repeat(64),
       "timber-aarch64-linux.tar.gz": "b".repeat(64),
       "timber-aarch64-darwin.tar.gz": "c".repeat(64),
-    }),
-    { serializers: [(text: unknown) => String(text)] },
-  );
-});
-
-test("the pin's release file, a fix build's with the archives it holds", (t) => {
-  t.assert.snapshot(
-    renderRelease("timber-09e0fce", {
-      "timber-x86_64-linux.tar.gz": "a".repeat(64),
-      "timber-aarch64-linux.tar.gz": "b".repeat(64),
     }),
     { serializers: [(text: unknown) => String(text)] },
   );
@@ -141,6 +92,7 @@ const mainManifest = readFileSync(join(action, "package.json"), "utf8");
 const x64 = "timber-x86_64-linux.tar.gz";
 const arm64 = "timber-aarch64-linux.tar.gz";
 const darwin = "timber-aarch64-darwin.tar.gz";
+const each = { [x64]: "a".repeat(64), [arm64]: "b".repeat(64), [darwin]: "c".repeat(64) };
 const pin = (assets: Record<string, string>, timber = "v0.18.0") =>
   JSON.stringify({ timber, assets });
 
@@ -151,46 +103,28 @@ const pins: { case: string; release: string | undefined; manifest: string }[] = 
   { case: "a release file that is not JSON", release: "{", manifest: mainManifest },
   {
     case: "a timber 0.18.0 that is no tag",
-    release: pin({ [x64]: "a".repeat(64), [arm64]: "b".repeat(64) }, "0.18.0"),
+    release: pin(each, "0.18.0"),
     manifest: mainManifest,
   },
   { case: "a timber v0.0.0 with no digest", release: pin({}, "v0.0.0"), manifest: mainManifest },
   {
-    case: `a version with no digest of ${arm64}`,
+    case: `no digest of ${arm64}`,
     release: pin({ [x64]: "a".repeat(64), [darwin]: "c".repeat(64) }),
     manifest: mainManifest,
   },
   {
-    case: `a version with no digest of ${darwin}`,
+    case: `no digest of ${darwin}`,
     release: pin({ [x64]: "a".repeat(64), [arm64]: "b".repeat(64) }),
     manifest: mainManifest,
   },
   {
-    case: `a fix build with no digest of ${arm64}`,
-    release: pin({ [x64]: "a".repeat(64) }, "timber-09e0fce"),
-    manifest: mainManifest,
-  },
-  {
-    case: `a fix build with the digest of ${darwin}`,
-    release: pin(
-      { [x64]: "a".repeat(64), [arm64]: "b".repeat(64), [darwin]: "c".repeat(64) },
-      "timber-09e0fce",
-    ),
-    manifest: mainManifest,
-  },
-  {
-    case: "an asset the action does not install",
-    release: pin({
-      [x64]: "a".repeat(64),
-      [arm64]: "b".repeat(64),
-      [darwin]: "c".repeat(64),
-      "timber-x86_64-darwin.tar.gz": "d".repeat(64),
-    }),
+    case: "a fourth asset",
+    release: pin({ ...each, "timber-x86_64-darwin.tar.gz": "d".repeat(64) }),
     manifest: mainManifest,
   },
   {
     case: "a digest that is not a SHA-256",
-    release: pin({ [x64]: "a".repeat(64), [arm64]: "ABC", [darwin]: "c".repeat(64) }),
+    release: pin({ ...each, [arm64]: "ABC" }),
     manifest: mainManifest,
   },
   {

@@ -349,7 +349,7 @@ output, and fails naming timber's exit code and its standard error.
 
 timber reads each channel from the drive's timber store, and records each
 publish and each move there. A job reaches the store by its own identity.
-The timber release that this action installs, `timber-09e0fce`, carries
+The timber release that this action installs, `timber-e6edd1c`, carries
 timber's sync of the drive's store by the job's identity (`6bd0536e`). So
 the publish and the follows of a push's run move the drive's channels,
 and a dispatched apply reads the channel's head that a push's run wrote.
@@ -371,42 +371,45 @@ the pins of `action/setups.json`, for an installation that names it: the
 action downloads proto's release asset for the runner's machine, checks
 its SHA-256 against the pin's, and extracts it with the runner's `tar`,
 and on Linux its `xz`, into the run's folder, where `proto install` puts
-the version's tools too. The action installs no Nix and no devenv, runs no `proto
-setup`, and leaves the job's `PATH` as it was: the run removes its folder,
-with proto and every tool it installed.
+the version's tools too. The action installs no Nix and no devenv, runs
+no `proto setup`, and leaves the job's `PATH` as it was: the run removes
+its folder, with proto and every tool it installed.
 
 ## Releases
 
 `action/release.json` is the pin of timber that both actions install:
 one timber release, by its tag on `boomdrivedev/timber`, and the SHA-256
-of its `timber-x86_64-linux.tar.gz` and `timber-aarch64-linux.tar.gz`,
-and of its `timber-aarch64-darwin.tar.gz` where it holds one, on main and
-at each commit that main lands. The tag is a version's, `v<x.y.z>`, whose
-release holds all three, or a stuck release's fix build's,
-`timber-<commit>`, the GitHub prerelease of that commit. A job that uses
-`@main`, a version's tag or a landed commit installs the timber release
-that the file names there, from
+of its `timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz` and
+`timber-aarch64-darwin.tar.gz`, on main and at each commit that main
+lands. The tag is a version's,
+`v<x.y.z>`, or a stuck release's fix build's, `timber-<commit>`, the
+GitHub prerelease of that commit. A job that uses `@main`, a version's
+tag or a landed commit installs the timber release that the file names
+there, from
 `https://github.com/boomdrivedev/timber/releases/download/<tag>/<asset>`,
 checked by its digests. A file that names `v0.0.0` names no release. The
 file's shape is sluice-action's: one shape for both actions.
 
 ```json
 {
-  "timber": "timber-09e0fce",
+  "timber": "timber-e6edd1c",
   "assets": {
-    "timber-x86_64-linux.tar.gz": "677292b3…",
-    "timber-aarch64-linux.tar.gz": "a4480cdb…"
+    "timber-x86_64-linux.tar.gz": "819848ed…",
+    "timber-aarch64-linux.tar.gz": "b72b106e…",
+    "timber-aarch64-darwin.tar.gz": "9316a897…"
   }
 }
 ```
 
-The pin names timber's fix build `timber-09e0fce`, built at timber's
-`09e0fce`, whose publish runs no build tool (`a-publish-runs-no-build-tool`).
-timber's versions after `v0.19.0` have no GitHub release. It writes
-versions 1 to 3 of timber's store from the schema set `a18422e` of
-`boomdrivedev/schemas`, each of which production's cloud speaks
-(`each-tool-offers-only-schema-versions-the-cloud-speaks`). It holds no
-macOS archive, so the action at this pin refuses a macOS runner.
+The pin names timber's fix build `timber-e6edd1c`, built at timber's
+`e6edd1c`, one GitHub prerelease with an archive for each system timber
+runs on (`every-family-tool-has-a-command-line-for-each-system-and-a-site`).
+timber's versions after `v0.19.0` have no GitHub release. `e6edd1c` is
+timber's `09e0fce` with the gate that builds the macOS archive (#253):
+its publish runs no build tool (`a-publish-runs-no-build-tool`), and it
+writes versions 1 to 3 of timber's store from the schema set `a18422e`
+of `boomdrivedev/schemas`, each of which production's cloud speaks
+(`each-tool-offers-only-schema-versions-the-cloud-speaks`).
 
 A maintainer moves the pin on a branch:
 
@@ -415,21 +418,17 @@ devenv shell -- node action/scripts/pin.ts <timber release>
 ```
 
 The script takes the release's tag, `v<x.y.z>` or `timber-<commit>`, or
-a version `<x.y.z>` as its tag `v<x.y.z>`, and refuses a release of
-another form or `v0.0.0` before it downloads anything. It downloads
+a version `<x.y.z>` as its tag `v<x.y.z>`. It downloads
 `timber-x86_64-linux.tar.gz`, `timber-aarch64-linux.tar.gz` and
-`timber-aarch64-darwin.tar.gz` from that tag. It refuses a version's
-release that lacks any of the three, and a fix build that lacks either
-Linux archive; a fix build's macOS archive that answers 404 is one it
-lacks, which the script names, and any other failed download is
-refused. It writes the tag and the SHA-256 of each asset it downloaded
-into `action/release.json`, and writes no other file and makes no
-commit. The maintainer commits the file as a `feat`, such as
+`timber-aarch64-darwin.tar.gz` from that tag, and refuses a release of
+another form, `v0.0.0`, or a release that lacks any of them, naming
+each. It writes the tag and the SHA-256 of each asset into
+`action/release.json`, and writes no other file and makes no commit. The
+maintainer commits the file as a `feat`, such as
 `feat(action): install timber 0.19.0`, and lands it through sluice. The
 gate's task `action:release` fails where `action/release.json` does not
-name one timber release by its tag with the SHA-256 of both Linux
-assets, and of the macOS one for a version's tag, where it names an
-asset the action does not install or `v0.0.0`, and where
+name one timber release by its tag with the SHA-256 of each of the
+three assets and no other, or names `v0.0.0`, and where
 `action/package.json` names a version.
 
 Each landing on main that changes `action.yml`, `*/action.yml` or
@@ -438,10 +437,11 @@ Each landing on main that changes `action.yml`, `*/action.yml` or
 the registry from the repository variables `TIMBER_DRIVE` and
 `TIMBER_REGISTRY`. `timber init actions` writes the file from
 `.config/timber.toml`. While timber's releases are stuck, its one step
-names timber-action's commit `22b24e1` by its full hash, whose release
-file names timber's fix build `timber-09e0fce`, and names `registry`,
-which the action at that commit requires. A later commit puts back `@v1`, as timber
-writes it, once `v1` installs a timber release that carries
+names timber-action's commit `180eb24` by its full hash, whose release
+file names timber's fix build `timber-e6edd1c`, and names `registry`,
+which the action at that commit requires. A later commit puts back
+`@v1`, as timber writes it, once `v1` installs a timber release that
+carries
 `timber init actions` and the `draft` key of `github_release`. timber's
 publish names the version under `cliff.toml`, from the Conventional
 Commits since the newest tag `v<x.y.z>` that the landed commit reaches,
@@ -506,18 +506,16 @@ To roll a release back, move beta back to the previous release.
 
 Where a release of timber is stuck, its fix's commit is built on a host
 and put on a GitHub prerelease of `boomdrivedev/timber` whose tag names
-the commit, such as `timber-09e0fce`. The pin moves to that tag as to any
+the commit, such as `timber-e6edd1c`. The pin moves to that tag as to any
 timber release, by a commit that lands through the gate:
 
 ```console
-devenv shell -- node action/scripts/pin.ts timber-09e0fce
+devenv shell -- node action/scripts/pin.ts timber-e6edd1c
 ```
 
-A fix build holds both Linux archives, and the macOS one where it was
-built for it. A macOS archive that answers 404 is one the fix build
-lacks, and the script names it; the action at that pin refuses the
-runner that takes it, before any download. Any other failed download
-refuses the fix build, and writes nothing. Each workflow that the stuck
+A fix build holds each of the three archives, as a version's release
+does. The script refuses a fix build that lacks any of them, naming
+each, and writes nothing. Each workflow that the stuck
 release stops uses the action at a commit whose pin names the fix build,
 by its full hash, as `timber.yml` does. Once timber's next version has a
 release, the pin moves to its tag.

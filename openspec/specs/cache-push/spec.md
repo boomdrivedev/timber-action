@@ -114,8 +114,8 @@ holds for the root action.
 
 #### Scenario: A fix build on an x86_64 runner
 
-- **WHEN** the release file names `timber-09e0fce`, and the runner is Linux on X64
-- **THEN** the push downloads `timber-x86_64-linux.tar.gz` of the prerelease `timber-09e0fce` of `boomdrivedev/timber`, checks its digest, and runs that asset's `timber`
+- **WHEN** the release file names `timber-e6edd1c`, and the runner is Linux on X64
+- **THEN** the push downloads `timber-x86_64-linux.tar.gz` of the prerelease `timber-e6edd1c` of `boomdrivedev/timber`, checks its digest, and runs that asset's `timber`
 
 #### Scenario: The push action used at a commit from before the pin
 

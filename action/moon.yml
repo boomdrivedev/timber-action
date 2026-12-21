@@ -44,10 +44,11 @@ tasks:
       - 'tsconfig.json'
       - '@group(pins)'
     tags: [check-fast, check-static]
-  # The pin: action/release.json names one timber release by its tag, not
-  # v0.0.0, with the SHA-256 of both Linux assets, and of the macOS one for
-  # a version's tag, and package.json names no version (action-release).
-  # It imports nothing from node_modules, so it depends on no install.
+  # The pin: action/release.json names one timber release with the SHA-256
+  # of each asset machine.ts names, the two Linux archives and the macOS
+  # one, and not v0.0.0, and package.json names no version
+  # (action-release). It imports nothing from node_modules, so it depends
+  # on no install.
   release:
     command: 'node scripts/check-release.ts'
     inputs:

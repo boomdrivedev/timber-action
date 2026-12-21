@@ -23,8 +23,13 @@ names the release SHALL name it by its tag.
 
 #### Scenario: A fix build on an arm64 runner
 
-- **WHEN** the action's release file names `timber-09e0fce`, and the runner is Linux on ARM64
-- **THEN** the action downloads `timber-aarch64-linux.tar.gz` from `https://github.com/boomdrivedev/timber/releases/download/timber-09e0fce/`, and each timber command of the run is that asset's `timber`
+- **WHEN** the action's release file names `timber-e6edd1c`, and the runner is Linux on ARM64
+- **THEN** the action downloads `timber-aarch64-linux.tar.gz` from `https://github.com/boomdrivedev/timber/releases/download/timber-e6edd1c/`, and each timber command of the run is that asset's `timber`
+
+#### Scenario: A fix build on a macOS runner on ARM64
+
+- **WHEN** the action's release file names `timber-e6edd1c`, and the runner is macOS on ARM64
+- **THEN** the action downloads `timber-aarch64-darwin.tar.gz` from `https://github.com/boomdrivedev/timber/releases/download/timber-e6edd1c/`, and each timber command of the run is that asset's `timber`
 
 #### Scenario: A fix build on an x86_64 runner
 
