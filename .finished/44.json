@@ -1,0 +1,44 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 44,
+  "branch": "bolt/timber-actions-release-tags-a-commit-that-main-landed",
+  "head": "03c4093152ed73cab46613594a2e9ed6c6b4fe78",
+  "from": {
+    "agent": "fix/timber-actions-release-tags-a-commit-that-main-landed-2",
+    "worktree": "fix/timber-actions-release-tags-a-commit-that-main-landed-2",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/fix--timber-actions-release-tags-a-commit-that-main-landed-2",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-21T09:33:14Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "conflict": {
+    "paths": [
+      "README.md",
+      "action/moon.yml",
+      "action/scripts/pin.ts",
+      "action/scripts/version.test.ts",
+      "action/scripts/version.test.ts.snapshot",
+      "action/scripts/version.ts",
+      "action/src/cache-run.test.ts",
+      "action/src/install.test.ts",
+      "action/src/release.test.ts",
+      "action/src/release.ts",
+      "openspec/specs/action-release/spec.md",
+      "openspec/specs/installation-setup/spec.md"
+    ],
+    "with": []
+  },
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-21T09:41:02Z"
+  },
+  "drive": "local",
+  "span": "00-2e7302ac425895dfc2be5dd557424682-35b418b42bf44b10-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-21T09:33:17Z"
+  }
+}

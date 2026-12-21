@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 15,
+  "branch": "bolt/timber-actions-release-tags-a-commit-that-main-landed",
+  "head": "6c4d5f16f108e90638ac86a9363ba6efea4b1387",
+  "from": {
+    "agent": "change/timber-actions-release-tags-a-commit-that-main-landed",
+    "worktree": "change/timber-actions-release-tags-a-commit-that-main-landed",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/change--timber-actions-release-tags-a-commit-that-main-landed",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T15:32:27Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "721f0e176c181069f263b3e612275cf6d345793a",
+    "on": "c96c47e040ab2cd2159077307c3cc51f1d4364dd",
+    "submissions": [
+      15
+    ]
+  },
+  "result": "passed",
+  "landed_as": "fe07a778786496cb68a824c5e3ffd2c7aabe80bd",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 22000,
+  "span": "00-59ff6340054f4ceb582ffd7f0045da74-9f7b91c84ad76dc2-01"
+}

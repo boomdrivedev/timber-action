@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/timber-actions-release-tags-a-commit-that-main-landed",
+  "log": "sluice/log@1",
+  "base": "59ecebb4d44a44ec244642bdfb94e75bca7ba7a2",
+  "verified": true,
+  "covered_by": {
+    "at": "59ecebb4d44a44ec244642bdfb94e75bca7ba7a2",
+    "result": "passed",
+    "ran": 4,
+    "replayed": 0
+  },
+  "window": 2,
+  "next_place": 8,
+  "next_candidate": 8,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "59ecebb4d44a44ec244642bdfb94e75bca7ba7a2",
+  "made_from": "main",
+  "kept": "2026-12-21T09:42:13Z"
+}

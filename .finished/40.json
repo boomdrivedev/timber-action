@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 40,
+  "branch": "bolt/timber-actions-release-tags-a-commit-that-main-landed",
+  "head": "7fd2239992f33709ec15b6d29f404c66f0e5363f",
+  "from": {
+    "agent": "chore/timber-actions-release-installs-the-timber-that-needs-no-build-tool",
+    "worktree": "chore/timber-actions-release-installs-the-timber-that-needs-no-build-tool",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/chore--timber-actions-release-installs-the-timber-that-needs-no-build-tool",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-20T07:36:16Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "622feb3f196f0364c82a510e6b06d817769e2298",
+    "on": "60f4a3b7be6c580cb61b9e8482b195d153099791",
+    "submissions": [
+      40
+    ]
+  },
+  "result": "passed",
+  "landed_as": "20ecca0ce9ad54ea97b24024b260b17eb4cef2f1",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 1189000,
+  "span": "00-2537ae95617a6c1ebd83781fb0a1a985-494c7303eeb259e8-01"
+}
