@@ -7,8 +7,11 @@
 // release's fix build's, timber-<commit>, the prerelease that the commit
 // naming it pins
 // (a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build). The
-// reader is main's, which takes both forms. A file that names v0.0.0 and
-// no digest names no release, and installs nothing (timber-install).
+// shape is sluice-action's, which owns it: at ae218a1 its
+// action/release.json names the tag, and its action/src/release.ts
+// downloads from it (a-rule-two-tools-apply-has-one-owner). A file that
+// names v0.0.0 and no digest names no release, and installs nothing
+// (timber-install).
 
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";

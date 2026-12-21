@@ -1,0 +1,1 @@
+{ "event": { "inputs": { "drive": "d1", "component": "site", "environment": "preview", "channel": "alpha/flume-reads-its-store", "after": "" } } }

@@ -58,9 +58,9 @@ tasks:
       - '@group(pins)'
     tags: [check-fast, check-static]
   # The unit tests, which start no process: every `*.test.ts` but the seam
-  # suite's.
+  # suite's and the GitHub job's.
   test:
-    command: 'node --test "src/**/!(*.seam).test.ts" "scripts/**/*.test.ts"'
+    command: 'node --test "src/**/!(*.seam|*.github).test.ts" "scripts/**/*.test.ts"'
     deps: ['install']
     inputs:
       - '@group(sources)'
@@ -81,6 +81,18 @@ tasks:
     deps: ['install']
     inputs:
       - '@group(sources)'
+      - '@group(manifest)'
+      - '@group(pins)'
+    tags: [check-fast]
+  # The GitHub job's suite: the main step over the real profile, with real
+  # git and tar, in a job that a fake GitHub on 127.0.0.1 serves, a scratch
+  # repository and timber's asset, with a stand-in timber.
+  test-github:
+    command: 'node --test "src/**/*.github.test.ts"'
+    deps: ['install']
+    inputs:
+      - '@group(sources)'
+      - 'setups.json'
       - '@group(manifest)'
       - '@group(pins)'
     tags: [check-fast]

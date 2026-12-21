@@ -1,0 +1,19 @@
+# Tasks
+
+## 1. The runner's machine
+
+- [x] 1.1 In `action/src/machine.ts`, hold the runners as one table, Linux on X64, Linux on ARM64 and macOS on ARM64, each with its timber asset, and make `assetFor` answer the row that `RUNNER_OS` and `RUNNER_ARCH` name, refusing any other runner naming its system and machine (`timber-install`, "The runner's machine picks the asset"; design decision 1). Its comment cites `a-timber-release-runs-on-a-runner-with-no-nix` and `a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`. In `action/src/machine.test.ts`, test that macOS on ARM64 takes `timber-aarch64-darwin.tar.gz`, and that macOS on X64 is refused among the other runners. Update the snapshots with `devenv shell -- node --test --test-update-snapshots action/src/machine.test.ts`, and read each. Check that `devenv shell -- moon run action:test action:typecheck` passes.
+- [x] 1.2 In `action/src/setup.ts`, map each timber asset to proto's asset for the same runner, `proto_cli-aarch64-apple-darwin.tar.xz` for the darwin asset; in `action/src/setup-pins.ts`, require that asset's SHA-256 too; and in `action/setups.json`, pin it at `8bfde4c862381eeb6e82d0858bb6215732cbd1e384e4eae45da8fa08095e0ffd` (`installation-setup`, "proto is installed from the release the action pins", "The setups' pins name proto's release with its digests"; design decision 3). In `action/src/setup.test.ts`, test that the darwin asset downloads and extracts proto's darwin asset; in `action/src/setup-pins.test.ts`, test pins that name no darwin asset; give `action/src/run.test.ts`'s pins the darwin asset. Check that `devenv shell -- moon run action:test action:typecheck` passes.
+- [x] 1.3 In `action/src/cache-run.test.ts`, test that a push on a macOS runner on ARM64 downloads, checks and runs `timber-aarch64-darwin.tar.gz`, and that one on macOS on X64 is refused before any download, file or process (`cache-push`, "Every refusal of the push comes before its first act", "The push installs timber as the root action does"). Check that `devenv shell -- moon run action:test` passes.
+
+## 2. A release pins the darwin archive
+
+- [x] 2.1 In `action/scripts/version.ts`, download, digest and write each asset of the machine's table in its order, and refuse a timber release that lacks any of them, naming each; in `action/scripts/release.ts`, download each; and say so in the comments of both and of `action/src/release.ts` (`action-release`, "A release names one timber release", "A timber release without each asset the action installs makes no release"; design decision 2). In `action/scripts/version.test.ts`, test a release written with all three digests, and one refused where the darwin archive is missing; in `action/src/release.test.ts`, read a release file that names all three. Update the snapshots with `devenv shell -- node --test --test-update-snapshots action/scripts/version.test.ts`, and read each. Check that `devenv shell -- moon run action:test action:typecheck` passes.
+
+## 3. The README
+
+- [x] 3.1 In `README.md`, say under Runners that each action runs on Linux on X64 or ARM64 and on macOS on ARM64, the runners timber publishes an archive for, and refuses any other; that proto's asset follows the runner; and under Releases that a release downloads and pins the three archives, refusing a timber release that lacks any. In `.github/workflows/release.yml`, say so in the header comment alone. No task reads Markdown, so read the README against `machine.ts`, `setups.json` and `version.ts` by hand, and check that `devenv shell -- moon run :format` changes nothing.
+
+## 4. The checks
+
+- [x] 4.1 Run `devenv shell -- moon run ':#check-static'` and `devenv shell -- moon run action:test`, and check that both pass. Check that `devenv shell -- openspec validate a-macos-arm64-runner-takes-timbers-darwin-archive --strict` says the change is valid.

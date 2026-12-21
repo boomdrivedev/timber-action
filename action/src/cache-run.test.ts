@@ -194,6 +194,31 @@ test("a push on a macOS runner on ARM64, as sluice's pool macos-15 is, installs 
   assert.equal(fake.modeOf(root), undefined);
 });
 
+test("a push at the commit that names a fix build installs and runs the fix build's asset", async () => {
+  const fixBuild = "timber-8425f0c";
+  const fixBytes = new TextEncoder().encode("timber's fix build of main 8425f0c");
+  const answer = left([pushed("d9e0")]);
+  const fake = runner(() => ({ code: 0, stdout: answer, stderr: "" }));
+  fake.place(
+    releaseFile,
+    JSON.stringify({ timber: fixBuild, assets: { [asset]: sha256(fixBytes) } }),
+  );
+  fake.served.set(assetUrl(fixBuild, asset), fixBytes);
+  assert.equal(await runCachePush(fake), 0);
+  assert.deepEqual(
+    fake.actsOf("download").map((each) => each.url),
+    [
+      "https://github.com/boomdrivedev/timber/releases/download/timber-8425f0c/timber-x86_64-linux.tar.gz",
+    ],
+  );
+  assert.deepEqual(
+    fake.actsOf("run").map((ran) => ran.program),
+    ["git", "tar", timber],
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: answer.trim() });
+  assert.equal(fake.modeOf(root), undefined);
+});
+
 test("a push on a macOS runner on X64 is refused before any download, file or process", async () => {
   const fake = runner(() => assert.fail("timber ran"));
   fake.setEnv("RUNNER_OS", "macOS");

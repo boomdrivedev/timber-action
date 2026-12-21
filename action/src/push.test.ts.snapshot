@@ -1,36 +1,89 @@
 exports[`the push's table of cases 1`] = `
 {
-  "case": "a-push-of-a-tag",
+  "case": "a-push-of-a-bolts-branch",
   "answer": {
-    "ok": false,
-    "words": "timber-action publishes a push of the default branch main alone, and this push is of refs/tags/v1.0.0"
+    "ok": true,
+    "value": {
+      "kind": "branch",
+      "branch": "bolt/flume-reads-its-store"
+    }
   }
 }
 `;
 
 exports[`the push's table of cases 2`] = `
 {
-  "case": "a-push-of-another-branch",
+  "case": "a-push-of-a-tag",
   "answer": {
     "ok": false,
-    "words": "timber-action publishes a push of the default branch main alone, and this push is of refs/heads/feature"
+    "words": "timber-action publishes a push of a branch, refs/heads/<branch>, and this push is of refs/tags/v1.0.0"
   }
 }
 `;
 
 exports[`the push's table of cases 3`] = `
 {
-  "case": "a-push-of-the-default-branch",
+  "case": "a-push-of-another-branch",
   "answer": {
     "ok": true,
     "value": {
-      "branch": "main"
+      "kind": "branch",
+      "branch": "feature"
     }
   }
 }
 `;
 
 exports[`the push's table of cases 4`] = `
+{
+  "case": "a-push-of-the-default-branch",
+  "answer": {
+    "ok": true,
+    "value": {
+      "kind": "branch",
+      "branch": "main"
+    }
+  }
+}
+`;
+
+exports[`the push's table of cases 5`] = `
+{
+  "case": "a-push-that-deleted-a-tag",
+  "answer": {
+    "ok": true,
+    "value": {
+      "kind": "nothing",
+      "words": "timber-action publishes nothing for this push: it deleted refs/tags/v1.0.0, and a deleted ref publishes nothing"
+    }
+  }
+}
+`;
+
+exports[`the push's table of cases 6`] = `
+{
+  "case": "a-push-that-deleted-its-branch",
+  "answer": {
+    "ok": true,
+    "value": {
+      "kind": "nothing",
+      "words": "timber-action publishes nothing for this push: it deleted refs/heads/bolt/flume-reads-its-store, and a deleted ref publishes nothing"
+    }
+  }
+}
+`;
+
+exports[`the push's table of cases 7`] = `
+{
+  "case": "a-ref-of-no-branch",
+  "answer": {
+    "ok": false,
+    "words": "timber-action publishes a push of a branch, refs/heads/<branch>, and this push is of refs/heads/"
+  }
+}
+`;
+
+exports[`the push's table of cases 8`] = `
 {
   "case": "event-file-not-json",
   "answer": {
@@ -40,12 +93,12 @@ exports[`the push's table of cases 4`] = `
 }
 `;
 
-exports[`the push's table of cases 5`] = `
+exports[`the push's table of cases 9`] = `
 {
-  "case": "no-default-branch",
+  "case": "no-ref",
   "answer": {
     "ok": false,
-    "words": "the push's event file names no default branch: its repository.default_branch is empty or not given"
+    "words": "the push's event file names no ref: its ref is empty or not given"
   }
 }
 `;

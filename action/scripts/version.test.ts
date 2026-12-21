@@ -11,10 +11,22 @@ test("the pin's timber release is a tag: a version's, the version as its tag, or
   assert.deepEqual(timberTag("v0.18.0"), { ok: true, value: "v0.18.0" });
   assert.deepEqual(timberTag("0.18.0"), { ok: true, value: "v0.18.0" });
   assert.deepEqual(timberTag("timber-09e0fce"), { ok: true, value: "timber-09e0fce" });
+  const full = "timber-09e0fceff2c3f40183b7f33409f7201ec5072c39";
+  assert.deepEqual(timberTag(full), { ok: true, value: full });
 });
 
 test("a timber release of another form, or v0.0.0, is refused", (t) => {
-  for (const given of ["0.18", "release-0.18.0", "timber-09E0FCE", "v0.0.0", "0.0.0"]) {
+  for (const given of [
+    "",
+    "0.18",
+    "v0.18",
+    "release-0.18.0",
+    "v0.18.0-rc.1",
+    "sluice-09e0fce",
+    "timber-09E0FCE",
+    "v0.0.0",
+    "0.0.0",
+  ]) {
     t.assert.snapshot({ given, answer: timberTag(given) });
   }
 });

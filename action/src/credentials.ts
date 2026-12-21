@@ -1,8 +1,15 @@
 // The input credentials: one credential on each line, as <name>=<value>.
 // The name is the text before the first =, of letters, digits, - and _.
 // The value is the rest of the line, without its line ending. A blank line
-// is skipped. A refusal names the line's number, and the name where the
-// line has one, and never a value.
+// is skipped. A line with no value, <name>=, names no credential for the
+// run: GitHub gives each run only its own environment's secrets, so one
+// step lists every environment's credentials, and a credential with no
+// value is an error only where the installation being applied names it,
+// which timber's apply refuses (a-targets-credential-is-a-file-the-host-names).
+// Such a line is answered apart, by its name and its number, for the log.
+// A line with no =, no name or a name of another form, and two lines of
+// one name whatever their values, are refused. A refusal names the line's
+// number, and the name where the line has one, and never a value.
 
 import { join } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
@@ -14,11 +21,26 @@ export interface Credential {
   readonly value: string;
 }
 
+/** A line that gave its name no value: the name, and the line's number. */
+export interface NoValue {
+  readonly name: string;
+  readonly line: number;
+}
+
+/** What the credentials input names: each credential with a value, and apart each name with none. */
+export interface Credentials {
+  /** Each credential whose line gave a value, in their lines' order. */
+  readonly credentials: Credential[];
+  /** Each name whose line gave no value, in their lines' order. */
+  readonly noValue: NoValue[];
+}
+
 const name = /^[A-Za-z0-9_-]+$/;
 
 /** Reads the credentials input as the runner gives it, untrimmed. */
-export function readCredentials(text: string): Checked<Credential[]> {
+export function readCredentials(text: string): Checked<Credentials> {
   const credentials: Credential[] = [];
+  const noValue: NoValue[] = [];
   const lineOf = new Map<string, number>();
   const lines = text.split("\n");
   for (const [index, raw] of lines.entries()) {
@@ -41,17 +63,20 @@ export function readCredentials(text: string): Checked<Credential[]> {
         `line ${number} of the input credentials names ${JSON.stringify(named)}, which is not a name of letters, digits, - and _`,
       );
     }
-    if (value === "") {
-      return refuse(`line ${number} of the input credentials gives ${named} no value`);
-    }
     const before = lineOf.get(named);
     if (before !== undefined) {
       return refuse(`lines ${before} and ${number} of the input credentials both name ${named}`);
     }
     lineOf.set(named, number);
-    credentials.push({ name: named, value });
+    if (value === "") noValue.push({ name: named, line: number });
+    else credentials.push({ name: named, value });
   }
-  return accept(credentials);
+  return accept({ credentials, noValue });
+}
+
+/** The log's line for a name whose line gave no value: its name and its line's number, and no value. */
+export function noValueWords({ name, line }: NoValue): string {
+  return `line ${line} of the input credentials gives ${name} no value, so this run names no credential ${name}, and timber's apply refuses it where the installation it applies names it`;
 }
 
 /**

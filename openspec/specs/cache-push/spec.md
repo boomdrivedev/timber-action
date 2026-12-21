@@ -96,7 +96,7 @@ name what it refuses, and SHALL never print the password's value.
 
 ### Requirement: The push installs timber as the root action does
 
-The push action SHALL install the timber release that the action's
+The push action SHALL install the timber release whose tag the action's
 release file names, from its asset for the runner's machine, only where
 the asset's SHA-256 equals the release file's, into a folder of its own
 run, and SHALL put nothing on the job's `PATH`, as `timber-install`

@@ -1,5 +1,15 @@
 exports[`a timber release of another form, or v0.0.0, is refused 1`] = `
 {
+  "given": "",
+  "answer": {
+    "ok": false,
+    "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"\\""
+  }
+}
+`;
+
+exports[`a timber release of another form, or v0.0.0, is refused 2`] = `
+{
   "given": "0.18",
   "answer": {
     "ok": false,
@@ -8,7 +18,17 @@ exports[`a timber release of another form, or v0.0.0, is refused 1`] = `
 }
 `;
 
-exports[`a timber release of another form, or v0.0.0, is refused 2`] = `
+exports[`a timber release of another form, or v0.0.0, is refused 3`] = `
+{
+  "given": "v0.18",
+  "answer": {
+    "ok": false,
+    "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"v0.18\\""
+  }
+}
+`;
+
+exports[`a timber release of another form, or v0.0.0, is refused 4`] = `
 {
   "given": "release-0.18.0",
   "answer": {
@@ -18,7 +38,27 @@ exports[`a timber release of another form, or v0.0.0, is refused 2`] = `
 }
 `;
 
-exports[`a timber release of another form, or v0.0.0, is refused 3`] = `
+exports[`a timber release of another form, or v0.0.0, is refused 5`] = `
+{
+  "given": "v0.18.0-rc.1",
+  "answer": {
+    "ok": false,
+    "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"v0.18.0-rc.1\\""
+  }
+}
+`;
+
+exports[`a timber release of another form, or v0.0.0, is refused 6`] = `
+{
+  "given": "sluice-09e0fce",
+  "answer": {
+    "ok": false,
+    "words": "the timber release is not a version <major>.<minor>.<patch>, its tag v<major>.<minor>.<patch>, or a fix build's tag timber-<commit> of 7 to 40 lowercase hexadecimal digits: \\"sluice-09e0fce\\""
+  }
+}
+`;
+
+exports[`a timber release of another form, or v0.0.0, is refused 7`] = `
 {
   "given": "timber-09E0FCE",
   "answer": {
@@ -28,7 +68,7 @@ exports[`a timber release of another form, or v0.0.0, is refused 3`] = `
 }
 `;
 
-exports[`a timber release of another form, or v0.0.0, is refused 4`] = `
+exports[`a timber release of another form, or v0.0.0, is refused 8`] = `
 {
   "given": "v0.0.0",
   "answer": {
@@ -38,7 +78,7 @@ exports[`a timber release of another form, or v0.0.0, is refused 4`] = `
 }
 `;
 
-exports[`a timber release of another form, or v0.0.0, is refused 5`] = `
+exports[`a timber release of another form, or v0.0.0, is refused 9`] = `
 {
   "given": "0.0.0",
   "answer": {

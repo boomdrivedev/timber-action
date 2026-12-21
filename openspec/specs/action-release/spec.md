@@ -1,7 +1,7 @@
 # action-release Specification
 
 ## Purpose
-Makes each release of the action. A release names one timber release and the digest of each of its Linux assets. Its version and its major tag move only as the rules for a caller's `uses:` and `with:` allow.
+Makes each release of the action. A release names one timber release and the digest of each of its assets that the action installs. Its version and its major tag move only as the rules for a caller's `uses:` and `with:` allow.
 
 ## Requirements
 
@@ -191,6 +191,16 @@ missing. It SHALL write nothing.
 
 - **WHEN** the pin is moved to timber `v0.19.0`, whose release has no `timber-aarch64-linux.tar.gz`
 - **THEN** the move fails naming `timber-aarch64-linux.tar.gz`, and `action/release.json` is unchanged
+
+#### Scenario: A version with no darwin asset
+
+- **WHEN** the pin is moved to timber `v0.19.0`, whose release carries both Linux assets and no `timber-aarch64-darwin.tar.gz`
+- **THEN** the move fails naming `v0.19.0` and `timber-aarch64-darwin.tar.gz`, and `action/release.json` is unchanged
+
+#### Scenario: A fix build with no prerelease
+
+- **WHEN** the pin is moved to `timber-0000000`, which has no prerelease
+- **THEN** the move fails naming each of the three assets and its 404, and `action/release.json` is unchanged
 
 #### Scenario: A version of another form
 

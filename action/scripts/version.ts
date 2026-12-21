@@ -13,6 +13,7 @@ import { type Asset, assets } from "../src/machine.ts";
 import { isTag, noRelease, readRelease } from "../src/release.ts";
 import type { Fetched } from "../src/system.ts";
 
+/** A version as a person gives it, `<major>.<minor>.<patch>`, with no `v`. */
 const semver = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 
 /**
