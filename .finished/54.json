@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 54,
+  "branch": "bolt/timbers-actions-checks-of-specs-and-format",
+  "head": "53b8d9af760ed22781ffc59fd7b8254b37e01489",
+  "from": {
+    "agent": "chore/timber-action-runs-check-openspec-and-checks-its-format-in-a-copy",
+    "worktree": "chore/timber-action-runs-check-openspec-and-checks-its-format-in-a-copy",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/chore--timber-action-runs-check-openspec-and-checks-its-format-in-a-copy",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T17:17:45Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "3693623252469314a585c779b865f7553af9eb5f",
+    "on": "0acd55b7c8bd74d16759a229a80875c47653c49b",
+    "submissions": [
+      54
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e57dcf68c4fcac6d9e3aa93f0f6a144e5bf17c1e",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 22000,
+  "span": "00-26e967b610da335a8a70d09e47373f7b-a2b1afdf92d31c01-01"
+}

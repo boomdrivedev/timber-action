@@ -1,0 +1,18 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/timbers-actions-checks-of-specs-and-format",
+  "log": "sluice/log@1",
+  "base": "e57dcf68c4fcac6d9e3aa93f0f6a144e5bf17c1e",
+  "verified": false,
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "e57dcf68c4fcac6d9e3aa93f0f6a144e5bf17c1e",
+  "made_from": "main",
+  "kept": "2026-12-22T17:18:26Z"
+}
