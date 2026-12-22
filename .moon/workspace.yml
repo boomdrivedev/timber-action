@@ -1,5 +1,5 @@
-# check-static is the tag every branch's gate requires; check-fast adds the
-# tests, which people and agents run by hand.
+# Every branch's gate requires the tags check-static and check-openspec;
+# check-fast adds the tests, which people and agents run by hand.
 #
 # A task whose inputs match a run that passed on this host, in any worktree,
 # replays from .moon/cache/outputs, so a task's inputs name everything it reads.
