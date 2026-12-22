@@ -310,11 +310,11 @@ commit (`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`).
 
 `.github/workflows/timber.yml` SHALL be the workflow `timber init
 actions` writes from the policy: one job, `timber`, whose one step is
-timber's action, run on each push of `main` and on the cloud's dispatch.
-While timber's releases are stuck, the step SHALL name timber-action's
-commit `180eb24fe957c45a96aac51b806f612c736c0033`, which installs
-timber's fix build `timber-e6edd1c`, and `registry` from the variable
-`TIMBER_REGISTRY`; no other line SHALL differ from timber's file.
+timber's action at `@v1`, run on each push of `main` and on the cloud's
+dispatch. The step SHALL name `registry` from the variable
+`TIMBER_REGISTRY`, which `v1` requires, and `credentials` from the secret
+`TIMBER_CREDENTIALS` alone, with no token of the job. But for these two
+inputs and the comments on them, the file SHALL be timber's.
 
 #### Scenario: A landing that changes the action
 
@@ -324,7 +324,7 @@ timber's fix build `timber-e6edd1c`, and `registry` from the variable
 #### Scenario: The job's one step
 
 - **WHEN** `.github/workflows/timber.yml` is read
-- **THEN** `timber` holds the one step `uses: boomdrivedev/timber-action@180eb24fe957c45a96aac51b806f612c736c0033`, no other workflow is under `.github/workflows`, and no job installs timber or runs a timber command
+- **THEN** `timber` holds the one step `uses: boomdrivedev/timber-action@v1`, the other workflows under `.github/workflows` are `sluice.yml` and `sluice-pr.yml` alone, as `sluice init actions` writes them, and no job installs timber or runs a timber command
 
 #### Scenario: The beta's dispatch
 
@@ -336,7 +336,7 @@ timber's fix build `timber-e6edd1c`, and `registry` from the variable
 - **WHEN** `stable` moves to `1.3.0`
 - **THEN** the cloud dispatches no apply of the installation `github`, which follows `beta`, and `v1` stays where `beta`'s apply set it
 
-#### Scenario: Timber's file but two lines
+#### Scenario: Timber's file but two inputs
 
-- **WHEN** `timber init actions` writes the workflow from the policy at main's landed head, and the two lines are put back to `uses: boomdrivedev/timber-action@v1` with no `registry`
-- **THEN** the file is the same, byte for byte
+- **WHEN** `timber init actions` writes the workflow from the policy at main's landed head, and `registry`, `credentials` and the comments on them are taken out of both files
+- **THEN** the two files are the same, byte for byte

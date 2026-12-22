@@ -34,11 +34,11 @@ jobs:
       id-token: write
       packages: write
     steps:
-      # The hash and `registry`, which the action at that commit requires, are not
-      # as timber writes them: v1 installs a timber with no `draft` key, and this
-      # commit installs the fix build timber-e6edd1c. Once v1 installs a release
-      # that has the key, `timber init actions --force` writes `@v1` again.
-      - uses: boomdrivedev/timber-action@180eb24fe957c45a96aac51b806f612c736c0033
+      # Two inputs are not as timber writes them. The action's v1 requires
+      # `registry`. `credentials` is the stored token alone, where timber adds the
+      # job's own, which cannot move `v<major>` to a commit whose workflow files
+      # differ.
+      - uses: boomdrivedev/timber-action@v1
         with:
           registry: ${{ vars.TIMBER_REGISTRY }}
           drive: ${{ vars.TIMBER_DRIVE }}
