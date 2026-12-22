@@ -65,13 +65,11 @@ export async function runCachePush(system: System): Promise<number> {
       renderStoreBindings(inputs.value.registry.address),
       0o600,
     );
-    await writeDockerConfig(
-      system,
-      run.docker,
-      inputs.value.registry.host,
-      inputs.value.username,
-      inputs.value.password,
-    );
+    await writeDockerConfig(system, run.docker, {
+      host: inputs.value.registry.host,
+      username: inputs.value.username,
+      password: inputs.value.password,
+    });
     await system.makeFolder(run.state, 0o700);
     await system.makeFolder(run.data, 0o700);
 

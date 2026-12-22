@@ -3,10 +3,12 @@
 // the inputs and the event first, and a target of nothing, a push that
 // deleted its ref or a deleted tag, prints its words and ends there with
 // no act. Otherwise every other refusal before the first act, then the
-// run's folder, the masks, a line for each credential with no value, which
-// names no credential for the run, timber, the checkout at the run's
-// commit, the credentials with values, timber's bindings and the
-// registry's login, and then the target's run: a dispatch's one command; a
+// masks and the sign-in to the cloud for the run's drive, whose answer
+// names the run's one registry (cloud-sign-in), the run's folder, a line
+// for each credential with no value, which names no credential for the
+// run, timber, the checkout at the run's commit, the credentials with
+// values, timber's bindings and the registry's login, and then the
+// target's run: a dispatch's one command; a
 // push's publish of its branch and the follow of each version it named on
 // that branch; or a deleted branch's one close. Their answers are the
 // step's outputs, and the folder is removed whatever the answer. An
@@ -38,6 +40,7 @@ import { type Asset, assetFor } from "./machine.ts";
 import { readRelease, releaseFile } from "./release.ts";
 import { checkSetups, installPins, installProto, type Setup, setupVariables } from "./setup.ts";
 import { readSetupPins, type SetupPins, setupPinsFile } from "./setup-pins.ts";
+import { signIn } from "./sign-in.ts";
 import type { Ran, System } from "./system.ts";
 import {
   closeArgs,
@@ -101,11 +104,21 @@ export async function run(system: System): Promise<number> {
   if (output === "")
     return fail("the runner gives no GITHUB_OUTPUT, the file a step's outputs go in");
 
+  // The sign-in names the run's one registry, before anything is
+  // downloaded, written or run.
+  askMasks(system, credentials.value.credentials, [inputs.value.password, inputs.value.token]);
+  const drive = target.kind === "dispatch" ? target.dispatch.drive : target.drive;
+  const signedIn = await signIn(system, env, drive);
+  if (!signedIn.ok) return fail(signedIn.words);
+  const { registry, hosted } = signedIn.value;
+  system.print(
+    `timber-action takes the registry ${registry.address}, which the sign-in of the drive ${drive} names`,
+  );
+
   const folder = await makeRunFolder(system);
   if (!folder.ok) return fail(folder.words);
   const run = folder.value;
   try {
-    askMasks(system, credentials.value.credentials, [inputs.value.password, inputs.value.token]);
     for (const each of credentials.value.noValue) system.print(noValueWords(each));
     const timber = await install(system, release.value, asset.value, run.root);
     if (!timber.ok) return fail(timber.words);
@@ -116,7 +129,7 @@ export async function run(system: System): Promise<number> {
     await system.writeFile(
       join(run.config, "timber", "config.toml"),
       renderBindings({
-        registry: inputs.value.registry.address,
+        registry: registry.address,
         signer: inputs.value.signer,
         credentials: files,
       }),
@@ -125,9 +138,13 @@ export async function run(system: System): Promise<number> {
     await writeDockerConfig(
       system,
       run.docker,
-      inputs.value.registry.host,
-      inputs.value.username,
-      inputs.value.password,
+      hosted
+        ? undefined
+        : {
+            host: registry.host,
+            username: inputs.value.username,
+            password: inputs.value.password,
+          },
     );
     await system.makeFolder(run.state, 0o700);
     await system.makeFolder(run.data, 0o700);
