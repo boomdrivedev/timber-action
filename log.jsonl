@@ -1,0 +1,24 @@
+{"schema":"sluice/log@1","at":"2026-12-22T21:15:42Z","event":"submitted","id":58,"head":"8ecd3e7f6d97e92b79eb49b46748a8cc71de4904"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:15:45Z","event":"took","by":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:15:48Z","event":"opened","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","run":0}
+{"schema":"sluice/log@1","at":"2026-12-22T21:15:48Z","event":"testing","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","submissions":[58],"place":""}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:00Z","event":"claimed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:00Z","event":"testing","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","submissions":[58],"place":"sluice/try/bolt/timbers-action-checks-and-publishes-through-both-actions/1"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:23Z","event":"running","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","run":0}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"replayed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","task":"action:lint","hash":"eba29db2e8916d02b2c2efec59706deeeb7771d777036d9ecac1084ab38d3a50","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"replayed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","task":"action:release","hash":"cb094bfb9eeb722ec2b3517ae6c71f50b982f007e166798f0b4d9c4e72f5e333","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"replayed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","task":"action:typecheck","hash":"2598b1bfb3d50ca08463e8801d774eec57471ff0dc46f2b24c1bfeeca016022c","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"replayed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","task":"root:format","hash":"c31dd52e5a01b2679953bb8fc7f783ac2abdf5456e99b35b32e2d814751f2c75","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"replayed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","task":"root:licenses","hash":"323e8b5bef233877e63423dd9a4a597d3c65e352ded29b2db7c0521c9305aa23","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"replayed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","task":"root:lint","hash":"3b2d5d96826b52e6c629d78f5b26b745b27b5752d25a0e8c22097aa45497c376","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"replayed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","task":"root:lint-actions","hash":"bbaf192d1e0cfd32563eb02dc87b970fcae21746bb1412185447c3dc79f7865a","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"replayed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","task":"root:lint-shellcheck","hash":"8de6ba79bd0c45a985ce6e5dcd55a9691da36376a72ea9a0d1306b7d1d3e70a2","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"replayed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","task":"root:openspec","hash":"bb4c7be72f56b8d44ee9ca8c4de9e2c89721ef5ba098bd7f69b425bcf447acc2","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"detail","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","detail":{"took_ms":894,"estimate_ms":3818,"changed":["CLAUDE.md","openspec/specs/action-release/spec.md",".github/workflows/sluice-pr.yml",".github/workflows/sluice.yml","README.md",".config/sluice.toml",".github/workflows/timber.yml","treefmt.nix"]}}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"ended","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","run":0}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"result","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","result":"passed"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:27Z","event":"landing","ids":[58],"from":"718876ae721f8c6209904008ac6031ba06469adb","to":"9327bc6e0bcb6fc01053aa20e18fff7f7acf3f00"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:45Z","event":"released","place":"sluice/try/bolt/timbers-action-checks-and-publishes-through-both-actions/1"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:45Z","event":"closed","combination":"cc3385789dca6d8ee51d0d5fb7c400021ea5eb73","run":0}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:49Z","event":"landed","ids":[58],"to":"9327bc6e0bcb6fc01053aa20e18fff7f7acf3f00"}
+{"schema":"sluice/log@1","at":"2026-12-22T21:20:51Z","event":"pending","id":58,"notification":"58:landed","why":"no session recorded"}

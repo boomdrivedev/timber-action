@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 58,
+  "branch": "bolt/timbers-action-checks-and-publishes-through-both-actions",
+  "head": "8ecd3e7f6d97e92b79eb49b46748a8cc71de4904",
+  "from": {
+    "agent": "chore/timbers-action-uses-both-actions-for-its-own-merges",
+    "worktree": "chore/timbers-action-uses-both-actions-for-its-own-merges",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/chore--timbers-action-uses-both-actions-for-its-own-merges",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T21:15:42Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "cc3385789dca6d8ee51d0d5fb7c400021ea5eb73",
+    "on": "718876ae721f8c6209904008ac6031ba06469adb",
+    "submissions": [
+      58
+    ]
+  },
+  "result": "passed",
+  "landed_as": "9327bc6e0bcb6fc01053aa20e18fff7f7acf3f00",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 293000,
+  "span": "00-ca6c320ffd6cdbc08d93dbb43c438edf-d7d4d90e5a75065a-01"
+}
