@@ -436,13 +436,10 @@ Each landing on main that changes `action.yml`, `*/action.yml` or
 `.github/workflows/timber.yml` runs timber's action, with the drive and
 the registry from the repository variables `TIMBER_DRIVE` and
 `TIMBER_REGISTRY`. `timber init actions` writes the file from
-`.config/timber.toml`. While timber's releases are stuck, its one step
-names timber-action's commit `180eb24` by its full hash, whose release
-file names timber's fix build `timber-e6edd1c`, and names `registry`,
-which the action at that commit requires. A later commit puts back
-`@v1`, as timber writes it, once `v1` installs a timber release that
-carries
-`timber init actions` and the `draft` key of `github_release`. timber's
+`.config/timber.toml`. Its one step names the action as `@v1`, as timber
+writes it. Two of its inputs differ from timber's file: `registry`, which
+`v1` requires, and `credentials`, which holds the stored token below and
+not the job's own. timber's
 publish names the version under `cliff.toml`, from the Conventional
 Commits since the newest tag `v<x.y.z>` that the landed commit reaches,
 and pushes the tag `v<x.y.z>` on the commit that main landed. No file of
@@ -517,7 +514,7 @@ A fix build holds each of the three archives, as a version's release
 does. The script refuses a fix build that lacks any of them, naming
 each, and writes nothing. Each workflow that the stuck
 release stops uses the action at a commit whose pin names the fix build,
-by its full hash, as `timber.yml` does. Once timber's next version has a
+by its full hash. Once timber's next version has a
 release, the pin moves to its tag.
 
 ## License
