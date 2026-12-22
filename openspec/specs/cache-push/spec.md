@@ -37,9 +37,8 @@ refused naming `checkout` and its value.
 ### Requirement: The push's registry names a host and a root
 
 `registry` SHALL be a registry's host followed by a root's path,
-`<host>/<root>`, as timber's `[store] registry` reads it and as the root
-action reads its own `registry` (`run-inputs`). Any other value SHALL be
-refused naming `registry` and its value.
+`<host>/<root>`, as timber's `[store] registry` reads it. Any other value
+SHALL be refused naming `registry` and its value.
 
 #### Scenario: A host alone
 
