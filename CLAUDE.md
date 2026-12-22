@@ -40,8 +40,14 @@ with `root:licenses`, the licence of each package that a tracked
 `check-openspec`, the root's `openspec`: plugin-openspec's program
 `check-openspec`, pinned in `devenv.yaml`, over the specs and each open
 change, validated as it would archive:
-`devenv shell -- moon run ':#check-static' ':#check-openspec'`. Run
-every repository tool through the shell, `devenv shell -- <command>`.
+`devenv shell -- moon run ':#check-static' ':#check-openspec'`. A
+merge runs both in the pool `forge` alone, on GitHub's runner through
+sluice's action, so each merge proves that action. `sluice.yml` and `sluice-pr.yml` are what
+`sluice init actions --force` writes from `.config/sluice.toml`, whose
+`[pools.forge]` names the action's version in `action`. A broken version
+named there stops this repository's own merges, so it takes a new one
+only after another repository has had a signed run with it. Run every
+repository tool through the shell, `devenv shell -- <command>`.
 
 ## Licence
 
