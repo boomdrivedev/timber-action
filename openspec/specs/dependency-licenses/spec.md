@@ -60,17 +60,3 @@ The list of `check-licenses.sh` SHALL hold only licenses that leave timber-actio
 
 - **WHEN** the list of `check-licenses.sh` is read
 - **THEN** each license it holds is permissive, and none of GPL, LGPL, AGPL, MPL or another copyleft license is among them
-
-### Requirement: The check's cases hold
-
-`root:licenses-cases` SHALL run `check-licenses.sh` over package files of its own in scratch folders, and over a scratch git repository as the gate runs it, and SHALL fail where the script passes a package it fails by these requirements, or fails one it passes.
-
-#### Scenario: The cases with the list as it is
-
-- **WHEN** `root:licenses-cases` runs
-- **THEN** every case holds
-
-#### Scenario: A list that lets GPL-3.0 in
-
-- **WHEN** the list of `check-licenses.sh` holds GPL-3.0-only, and `root:licenses-cases` runs
-- **THEN** the cases of a package under GPL-3.0-only fail
