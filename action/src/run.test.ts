@@ -1319,3 +1319,21 @@ test("status, verify, apply, publish, follow and close each run for the run's dr
     ["close", "d1"],
   ]);
 });
+
+test("a step that gives registry is refused on a dispatch, a push and a delete before anything is sent, downloaded, written or run", async () => {
+  const none = () => assert.fail("timber ran");
+  for (const [fake, registry] of [
+    [runner({ drive: "d1", environment: "production" }, none), ""],
+    [pusher(none), "ghcr.io/acme/timber"],
+    [deleter(none), ""],
+  ] as const) {
+    fake.setEnv("INPUT_REGISTRY", registry);
+    assert.equal(await run(fake), 1);
+    assert.deepEqual(fake.acts, []);
+    assert.equal(fake.printed.length, 1);
+    assert.match(
+      fake.printed[0] ?? "",
+      /^::error::the input registry is gone.*signs in.*remove it/,
+    );
+  }
+});
