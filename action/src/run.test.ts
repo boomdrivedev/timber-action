@@ -1294,3 +1294,29 @@ test("a deleted tag signs in to nothing", async () => {
   assert.equal(await run(fake), 0);
   assert.deepEqual(fake.acts, []);
 });
+
+test("status, verify, apply, publish, follow and close each run for the run's drive", async () => {
+  const applies = withSetup("proto");
+  const publishes = pusher((args) =>
+    args[0] === "publish"
+      ? ok(published([version("web", "0.2.0")]))
+      : ok(followed("web", { beta: "ok" })),
+  );
+  const closes = deleter(() =>
+    ok(printed({ answer: "ok", value: { branch: bolt, closed: [] }, drive: "d1" })),
+  );
+  const drives: [string | undefined, string | undefined][] = [];
+  for (const fake of [applies, publishes, closes]) {
+    fake.setEnv("TIMBER_DRIVE", "d2");
+    assert.equal(await run(fake), 0);
+    for (const ran of timberRuns(fake)) drives.push([ran.args[0], ran.env.TIMBER_DRIVE]);
+  }
+  assert.deepEqual(drives, [
+    ["status", "d1"],
+    ["verify", "d1"],
+    ["apply", "d1"],
+    ["publish", "d1"],
+    ["follow", "d1"],
+    ["close", "d1"],
+  ]);
+});

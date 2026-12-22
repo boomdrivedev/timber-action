@@ -152,7 +152,7 @@ export async function run(system: System): Promise<number> {
     const timberRun: TimberRun = async (args, how = {}) => {
       system.print(`timber ${args.join(" ")}`);
       const ran = await system.run(timber.value, args, {
-        env: timberEnv(how.env ?? env, run),
+        env: timberEnv(how.env ?? env, run, drive),
         cwd: run.checkout,
       });
       if (ran.stdout !== "" && how.read !== true) system.print(ran.stdout.replace(/\n$/, ""));
@@ -190,7 +190,7 @@ export async function run(system: System): Promise<number> {
 /**
  * Runs timber once with the arguments, printing its command line, its
  * standard error and, for any command but a read, its answer. timber runs
- * with the setup's variables where they are given, else the runner's, its
+ * for the run's drive, with the setup's variables where they are given, else the runner's, its
  * folders the run's over either.
  */
 type TimberRun = (
