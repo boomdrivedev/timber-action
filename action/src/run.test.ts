@@ -27,6 +27,23 @@ const pins = {
   },
 };
 
+const tokenUrl = "https://token.actions.example/x?audience=https%3A%2F%2Fapp.timber.dev";
+const tradeUrl = "https://app.timber.dev/ci/v2/sync-token";
+
+/** Has the cloud answer the runner's one sign-in with this registry of the drive's account. */
+function signsInTo(fake: FakeSystem, registry: unknown): void {
+  const answer = {
+    token: "sync-token",
+    store: "timber_d1",
+    expires_at: "2026-12-22T10:00:00Z",
+    registry,
+  };
+  fake.answers.set(tokenUrl, [
+    { ok: true, status: 200, text: JSON.stringify({ value: "id-token" }) },
+  ]);
+  fake.answers.set(tradeUrl, [{ ok: true, status: 200, text: JSON.stringify(answer) }]);
+}
+
 /** A runner whose step is the action, dispatched with these inputs, and whose timber answers so. */
 function runner(
   inputs: Record<string, string>,
@@ -47,7 +64,6 @@ function runner(
     RUNNER_ARCH: "X64",
     ACTIONS_ID_TOKEN_REQUEST_URL: "https://token.actions.example/x",
     ACTIONS_ID_TOKEN_REQUEST_TOKEN: "id-bearer",
-    INPUT_REGISTRY: "ghcr.io/acme/timber",
     INPUT_SIGNER: "main",
     "INPUT_REGISTRY-USERNAME": "octocat",
     "INPUT_REGISTRY-PASSWORD": "ghs_password",
@@ -62,6 +78,7 @@ function runner(
     JSON.stringify({ timber: "v0.18.0", assets: { [asset]: sha256(bytes) } }),
   );
   fake.place(setupPinsFile, JSON.stringify(pins));
+  signsInTo(fake, { name: "ghcr.io/acme-inc", path: "shop", hosted: false });
   fake.served.set(assetUrl("v0.18.0", asset), bytes);
   fake.served.set(protoUrl("0.63.1", protoAsset), protoBytes);
   fake.programs.set("tar", (args, _options, system) => {
@@ -1195,4 +1212,128 @@ test("a dispatch of a channel that status names for no installation applies at t
     ),
   );
   assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+// The sign-in to the cloud, which names the run's one registry (cloud-sign-in).
+
+/** The bindings and the Docker configuration that the run's timber found, read as it ran. */
+function reading(make: (answers: () => Ran) => FakeSystem) {
+  const found = { bindings: "", docker: "" };
+  const fake: FakeSystem = make(() => {
+    found.bindings = fake.text(`${root}/config/timber/config.toml`) ?? "";
+    found.docker = fake.text(`${root}/docker/config.json`) ?? "";
+    return ok(published([unchanged("web")]));
+  });
+  return { fake, found };
+}
+
+test("the sign-in's registry is the one the bindings and the login name", async () => {
+  const { fake, found } = reading(pusher);
+  fake.setEnv("TIMBER_REGISTRY", "ghcr.io/other/timber");
+  signsInTo(fake, { name: "registry.example.com/acme-inc", path: "shop", hosted: false });
+  assert.equal(await run(fake), 0);
+  assert.match(found.bindings, /^registry = "registry\.example\.com\/acme-inc\/shop"$/m);
+  const auth = Buffer.from("octocat:ghs_password").toString("base64");
+  assert.deepEqual(JSON.parse(found.docker), { auths: { "registry.example.com": { auth } } });
+  assert.ok(fake.printed.some((line) => line.includes("registry.example.com/acme-inc/shop")));
+  // One sign-in, for the push's drive, before the first download, file or process.
+  assert.deepEqual(
+    fake.acts.slice(0, 3).map((act) => act.kind),
+    ["send", "send", "folder"],
+  );
+  assert.deepEqual(
+    fake.actsOf("send").map((each) => [each.url, each.body]),
+    [
+      [tokenUrl, undefined],
+      [tradeUrl, '{"store":"timber_d1"}'],
+    ],
+  );
+  // Neither token is in a file, a program or the log but its mask.
+  const kept = JSON.stringify(fake.acts.filter((act) => act.kind !== "send"));
+  for (const token of ["id-token", "sync-token"]) {
+    assert.ok(!kept.includes(token) && !found.bindings.includes(token));
+    assert.ok(!found.docker.includes(token));
+    assert.deepEqual(
+      fake.printed.filter((line) => line.includes(token)),
+      [`::add-mask::${token}`],
+    );
+  }
+});
+
+test("a hosted registry gets no login", async () => {
+  const { fake, found } = reading(pusher);
+  signsInTo(fake, { name: "registry.timber.dev/acme", path: "shop", hosted: true });
+  assert.equal(await run(fake), 0);
+  assert.match(found.bindings, /^registry = "registry\.timber\.dev\/acme\/shop"$/m);
+  assert.deepEqual(JSON.parse(found.docker), { auths: {} });
+});
+
+test("an account that names no registry is refused before any download, file or process", async () => {
+  const none = () => assert.fail("timber ran");
+  for (const fake of [
+    runner({ drive: "d1", environment: "production" }, none),
+    pusher(none),
+    deleter(none),
+  ]) {
+    signsInTo(fake, null);
+    assert.equal(await run(fake), 1);
+    assert.deepEqual(
+      fake.acts.map((act) => act.kind),
+      ["send", "send"],
+    );
+    assert.deepEqual(outputs(fake), {});
+    const failure = fake.printed.at(-1) ?? "";
+    assert.match(failure, /^::error::the account of the drive d1 names no registry/);
+    assert.ok(failure.includes("https://app.timber.dev"));
+  }
+});
+
+test("a deleted tag signs in to nothing", async () => {
+  const fake = deleter(() => assert.fail("timber ran"), "v0.2.0", "tag");
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(fake.acts, []);
+});
+
+test("status, verify, apply, publish, follow and close each run for the run's drive", async () => {
+  const applies = withSetup("proto");
+  const publishes = pusher((args) =>
+    args[0] === "publish"
+      ? ok(published([version("web", "0.2.0")]))
+      : ok(followed("web", { beta: "ok" })),
+  );
+  const closes = deleter(() =>
+    ok(printed({ answer: "ok", value: { branch: bolt, closed: [] }, drive: "d1" })),
+  );
+  const drives: [string | undefined, string | undefined][] = [];
+  for (const fake of [applies, publishes, closes]) {
+    fake.setEnv("TIMBER_DRIVE", "d2");
+    assert.equal(await run(fake), 0);
+    for (const ran of timberRuns(fake)) drives.push([ran.args[0], ran.env.TIMBER_DRIVE]);
+  }
+  assert.deepEqual(drives, [
+    ["status", "d1"],
+    ["verify", "d1"],
+    ["apply", "d1"],
+    ["publish", "d1"],
+    ["follow", "d1"],
+    ["close", "d1"],
+  ]);
+});
+
+test("a step that gives registry is refused on a dispatch, a push and a delete before anything is sent, downloaded, written or run", async () => {
+  const none = () => assert.fail("timber ran");
+  for (const [fake, registry] of [
+    [runner({ drive: "d1", environment: "production" }, none), ""],
+    [pusher(none), "ghcr.io/acme/timber"],
+    [deleter(none), ""],
+  ] as const) {
+    fake.setEnv("INPUT_REGISTRY", registry);
+    assert.equal(await run(fake), 1);
+    assert.deepEqual(fake.acts, []);
+    assert.equal(fake.printed.length, 1);
+    assert.match(
+      fake.printed[0] ?? "",
+      /^::error::the input registry is gone.*signs in.*remove it/,
+    );
+  }
 });

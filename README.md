@@ -23,15 +23,17 @@ on:
       environment: {}
       channel: {}
       after: {}
+      start: {}
 permissions: {}
 jobs:
   timber:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment:
       name: ${{ inputs.environment }}
       deployment: false
     concurrency:
-      group: timber-${{ inputs.environment || inputs.after || github.ref }}-${{ inputs.channel }}
+      group: timber-${{ inputs.environment || inputs.after || (github.event_name == 'delete' && format('refs/heads/{0}', github.event.ref)) || github.ref }}-${{ inputs.channel }}-${{ inputs.component }}
       cancel-in-progress: false
     permissions:
       contents: write
@@ -39,22 +41,24 @@ jobs:
       id-token: write
       packages: write
     steps:
-      - uses: boomdrivedev/timber-action@v1
+      - uses: boomdrivedev/timber-action@v2
         with:
-          registry: ${{ vars.TIMBER_REGISTRY }}
           drive: ${{ vars.TIMBER_DRIVE }}
           credentials: ${{ secrets.TIMBER_CREDENTIALS }}
 ```
 
-`timber init actions` writes this file from the repository's policy. The
-step's `registry` is the one line that timber's file lacks: this major of
-the action requires it, so add it to the file that timber writes.
+`timber init actions` writes this file from the repository's policy.
+Where the file that it writes names `@v1`, name `@v2`: `v1` requires an
+input `registry`, which timber's file does not give.
 
-The workflow reads two variables of the repository: `TIMBER_REGISTRY`,
-the registry timber's store is in, as `<host>/<root>`, such as
-`ghcr.io/acme/timber`, and `TIMBER_DRIVE`, the drive's id. The step's
-`credentials` is the environment's one secret, `TIMBER_CREDENTIALS`
-([Credentials](#credentials)).
+The workflow reads one variable of the repository, `TIMBER_DRIVE`, the
+drive's id. The step's `credentials` is the environment's one secret,
+`TIMBER_CREDENTIALS` ([Credentials](#credentials)).
+
+The workflow names no registry. The job learns it when it signs in to
+timber's cloud: an owner names one registry in the account's settings,
+for all the account's drives, and each drive has its own path in it
+([The drive's store](#the-drives-store)).
 
 The job needs no other step. The action installs timber and the setup
 that the installation names, checks out the repository, and runs
@@ -68,9 +72,9 @@ follows its after channel.
   push each version's tag to it, with the action's `token`.
 - `deployments: write` is held as timber writes it. This release of the
   action makes no deployment record, so it leaves the grant unused.
-- `id-token: write` lets timber reach the drive's store, and sign each
-  publish, move, close and environment's report with the job's own
-  identity.
+- `id-token: write` lets the action sign in to timber's cloud, and lets
+  timber reach the drive's store, and sign each publish, move, close and
+  environment's report with the job's own identity.
 - `packages: write` lets the default login push the version's artifacts
   to `ghcr.io`.
 - The job's GitHub environment is the dispatch's `environment`, so a run
@@ -79,10 +83,15 @@ follows its after channel.
 - `deployment: false` keeps GitHub from recording each run of the job as
   a deployment. GitHub fails the job where its environment holds a custom
   deployment protection rule.
+- `timeout-minutes: 60` ends a job that runs for longer than an hour.
 - The concurrency group is the dispatch's `environment`, else its
-  `after`, else the run's ref, with the dispatch's `channel`, and cancels
-  no run in progress. So each environment runs one apply of a channel at
-  a time, each after channel one follow, and each branch one publish.
+  `after`, else the deleted branch on a deletion, else the run's ref,
+  with the dispatch's `channel` and its `component`, and cancels no run
+  in progress. So each environment runs one apply of a channel at a time,
+  each component one follow of an after channel, and each branch one
+  publish. A deletion runs from the default branch, so the group names
+  the deleted branch: its close waits for that branch's last publish, and
+  no run of `main` waits for the close.
 
 ## A checks job's push
 
@@ -103,16 +112,19 @@ jobs:
       - uses: boomdrivedev/sluice-action@v1
         id: sluice
       # sluice: your own steps, after the checks, in $SLUICE_CHECKOUT
-      - uses: boomdrivedev/timber-action/push@v1
+      - uses: boomdrivedev/timber-action/push@v2
         with:
           checkout: ${{ steps.sluice.outputs.checkout }}
           registry: ghcr.io/acme/timber
       # sluice: end of your own steps
 ```
 
-Name your own registry in `registry`, the one that the timber workflow
-names by `TIMBER_REGISTRY`. The push needs no other step: it installs timber, logs in to the
-registry, and pushes what the checks' run left in the checkout.
+Name your drive's registry in `registry`: the registry that the account's
+settings name, then the drive's path in it, as the timber workflow's log
+names it. The push does not sign in to the cloud, so it takes the
+registry as an input. The push needs no other step: it installs timber,
+logs in to the registry, and pushes what the checks' run left in the
+checkout.
 
 - `packages: write` lets the job's own token write the repository's cache
   entries to `ghcr.io`. The push signs nothing, so the job needs no
@@ -162,6 +174,7 @@ The action reads what to do from the dispatch's inputs, not from its own:
 | `environment` | The environment to apply: the action runs `timber apply <environment>`. |
 | `channel` | With `environment`, the channel that the environment's installation follows for this apply, such as `alpha/flume-reads-its-store` for the installation that follows `alpha/*`: the action runs `timber apply <environment> --channel <channel>`. Refused with `after`, since a follow takes no channel. |
 | `after` | The channel that an `after` makes: the action runs `timber follow` for its component. |
+| `start` | The start of the apply, which the cloud's dispatch may name. This release of the action does not read it. |
 
 A dispatch names exactly one of `environment` and `after`, and names
 `channel` only with `environment`. An empty input counts as not named.
@@ -280,7 +293,6 @@ or runs anything.
 
 | Input | Default | |
 |---|---|---|
-| `registry` | | Required. The registry timber's store is in, as `<host>/<root>`, such as `ghcr.io/acme/timber`. |
 | `signer` | `main` | The signer that the policy names for this job's reports and moves. |
 | `drive` | | The drive a push publishes to, and a deleted branch is closed in, by its id, of letters, digits, `-` and `_`. Required on a push and on a deleted branch. A dispatch names its drive itself, and `drive`, where given, names the same. |
 | `credentials` | | One credential on each line, as `<name>=<value>`. A line with no value names no credential for the run. |
@@ -320,15 +332,34 @@ then refuses it, naming it.
 
 ### Another registry
 
-A registry that takes a username and a password gets them from the job's
-secrets:
+The account's owner names the registry once, in the account's settings,
+and no step names it. The run logs in to that registry's host. By
+default it logs in as the run's actor with the job's own token, which
+`ghcr.io` takes. A registry that takes another username and password gets
+them from the job's secrets:
 
 ```yaml
         with:
-          registry: registry.example.com/acme/timber
           registry-username: ${{ secrets.REGISTRY_USERNAME }}
           registry-password: ${{ secrets.REGISTRY_PASSWORD }}
 ```
+
+The cloud's own registry, `registry.timber.dev`, takes no login from the
+action, which uses neither input there.
+
+### From `v1` to `v2`
+
+`v2` takes no input `registry`. To move a caller of `v1`:
+
+1. Name the registry in the account's settings, at
+   `https://app.timber.dev`.
+2. Remove `registry` from the step, and name
+   `boomdrivedev/timber-action@v2`. A step that still gives `registry`,
+   empty or not, is refused.
+3. Remove the variable `TIMBER_REGISTRY` once no workflow reads it. The
+   action reads no such variable.
+
+The push action keeps its input `registry` in `v2`.
 
 ## Outputs
 
@@ -346,6 +377,25 @@ publish or a deleted branch's close prints no answer, the action sets no
 output, and fails naming timber's exit code and its standard error.
 
 ## The drive's store
+
+Before it downloads anything, the run signs in to timber's cloud once,
+with the job's GitHub identity token, for the drive that it publishes to
+or applies from. The answer names the registry of the drive's account and
+the drive's path in it, such as `ghcr.io/acme-inc` and `shop`. The run's
+one registry is the two together, `ghcr.io/acme-inc/shop`: the log names
+it, and every timber command of the run is for that drive.
+
+Where the account names no registry, the job has none to publish to or
+read from. The step fails naming the drive, before it downloads, writes
+or runs anything. An owner names a registry in the account's settings,
+and then the job runs again.
+
+Where the cloud refuses the sign-in, the step fails with the cloud's own
+words. A cloud that is busy or not reached is asked three times in all.
+
+The job's variable `TIMBER_CLOUD`, set in the job's `env`, names another
+cloud than `https://app.timber.dev`, by its `https` address, for the
+action and for timber alike.
 
 timber reads each channel from the drive's timber store, and records each
 publish and each move there. A job reaches the store by its own identity.
@@ -433,16 +483,15 @@ three assets and no other, or names `v0.0.0`, and where
 
 Each landing on main that changes `action.yml`, `*/action.yml` or
 `action/**` is a version of the action. On each push of main,
-`.github/workflows/timber.yml` runs timber's action, with the drive and
-the registry from the repository variables `TIMBER_DRIVE` and
-`TIMBER_REGISTRY`. `timber init actions` writes the file from
-`.config/timber.toml`. While timber's releases are stuck, its one step
-names timber-action's commit `180eb24` by its full hash, whose release
-file names timber's fix build `timber-e6edd1c`, and names `registry`,
-which the action at that commit requires. A later commit puts back
-`@v1`, as timber writes it, once `v1` installs a timber release that
-carries
-`timber init actions` and the `draft` key of `github_release`. timber's
+`.github/workflows/timber.yml` runs timber's action, with the drive from
+its one variable, `TIMBER_DRIVE`, and the registry from the job's sign-in.
+`timber init actions` writes the file from `.config/timber.toml`. While
+timber's releases are stuck, its one step names timber-action's commit
+`b88205d` by its full hash, which takes no `registry` and whose release
+file names timber's fix build `timber-e6edd1c`. A later commit names the
+action's major again, as timber writes it, once a major that takes no
+`registry` installs a timber release that carries `timber init actions`
+and the `draft` key of `github_release`. timber's
 publish names the version under `cliff.toml`, from the Conventional
 Commits since the newest tag `v<x.y.z>` that the landed commit reaches,
 and pushes the tag `v<x.y.z>` on the commit that main landed. No file of

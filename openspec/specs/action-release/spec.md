@@ -44,14 +44,8 @@ SHALL be marked breaking.
 
 timber's publish SHALL push the tag `v<version>`, naming the commit that
 main landed (`a-versions-tag-names-the-commit-that-main-landed`).
-`v<major>` SHALL name the version of that major that `beta` holds: the
-apply of the `github_release` installation on `beta` SHALL set it to the
-version's commit, a move of `beta` back SHALL move it back, and a
-version of another major SHALL leave it where it is (the person's card `req_c55cb4cfed7a4c6181e8`, GitHub releases from beta,
-which departs from the accepted
-`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`,
-whose installation follows `stable`).
-No other tag SHALL move. Main SHALL reach `v1.0.0`.
+`v<major>` SHALL name the version of that major that `beta` holds. No
+other tag SHALL move.
 
 #### Scenario: A minor release made
 
@@ -94,10 +88,7 @@ timber's `github_release` installation on `beta` SHALL make the GitHub
 release of each version that `beta` takes as a draft, with the version's
 notes and no asset, in the apply that sets `v<major>`. It SHALL make
 none for a version that `beta` has not taken, so none for a prerelease,
-which beta does not take. No workflow SHALL publish a release, and no
-job SHALL make one by a step of its own: a maintainer's publish of the
-draft only lists it in the Marketplace (`marketplace-action`, and
-the person's card `req_c55cb4cfed7a4c6181e8`).
+which beta does not take.
 
 #### Scenario: Release notes
 
@@ -130,13 +121,9 @@ the person's card `req_c55cb4cfed7a4c6181e8`).
 `github.com/boomdrivedev/timber`, a version's `v<major>.<minor>.<patch>`
 or a stuck release's fix build's `timber-<commit>`
 (`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`), and
-the SHA-256 of `timber-x86_64-linux.tar.gz`, of
-`timber-aarch64-linux.tar.gz` and of `timber-aarch64-darwin.tar.gz` of
-that timber release, the asset of each runner the action takes, on main
-and at each commit that main lands. Each action of the tree SHALL
-install the timber release that the file names at its commit. The file
-is the actions' pin of timber, never the action's version
-(`no-file-of-a-tree-carries-a-version`).
+the SHA-256 of its `timber-x86_64-linux.tar.gz`,
+`timber-aarch64-linux.tar.gz` and `timber-aarch64-darwin.tar.gz`, on main
+and at each commit that main lands.
 
 #### Scenario: Main's release file
 
@@ -255,12 +242,7 @@ failure SHALL name the file and what is wrong.
 
 `.config/timber.toml` SHALL declare one component, `timber-action`, with
 the tag prefix `v` and no outputs. Its paths SHALL be `action.yml`,
-`*/action.yml` and `action/**`. Its signer `main` SHALL be the workflow
-identity of `.github/workflows/timber.yml` on `main`, which claims
-provenance and promotions. The policy SHALL install `github_release` on
-`beta`, applied by `github-actions`, with no asset, `draft = true` and
-the credential `timber-action-releases` (the person's card
-`req_c55cb4cfed7a4c6181e8`, GitHub releases from beta).
+`*/action.yml` and `action/**`.
 
 #### Scenario: A landing of the README alone
 
@@ -290,15 +272,87 @@ commit (`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`).
 - **WHEN** timber's publish names a version of `timber-action`
 - **THEN** it commits nothing to the tree, and the version's tag names the commit that main landed
 
-### Requirement: Main's publish job publishes each landing
+### Requirement: Each action installs the timber that the file names
+
+Each action of the tree SHALL install the timber release that
+`action/release.json` names at its commit. The file is the actions' pin
+of timber, never the action's version
+(`no-file-of-a-tree-carries-a-version`).
+
+#### Scenario: The two actions at one commit
+
+- **WHEN** a job runs the root's action and another runs `push/action.yml`, both at one commit
+- **THEN** each installs the timber release that the file names at that commit
+
+### Requirement: The major tag follows beta
+
+The apply of the `github_release` installation on `beta` SHALL set
+`v<major>` to the version's commit. A move of `beta` back SHALL move it
+back, and a version of another major SHALL leave it where it is (the
+person's card `req_c55cb4cfed7a4c6181e8`, GitHub releases from beta,
+which departs from the accepted
+`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`,
+whose installation follows `stable`).
+
+#### Scenario: A version of the next major
+
+- **WHEN** `beta` moves from `1.3.0` to `2.0.0`
+- **THEN** the apply sets `v2` to `v2.0.0`'s commit, and `v1` still names `v1.3.0`'s
+
+### Requirement: Main reaches the first release
+
+Main SHALL reach `v1.0.0`, so timber's publish counts each version from
+a tag of the action's own.
+
+#### Scenario: The first tag
+
+- **WHEN** main's history is read
+- **THEN** the commit that `v1.0.0` names is in it
+
+### Requirement: No workflow publishes a release
+
+No workflow SHALL publish a release, and no job SHALL make one by a step
+of its own: a maintainer's publish of the draft only lists it in the
+Marketplace (`marketplace-action`, and the person's card
+`req_c55cb4cfed7a4c6181e8`).
+
+#### Scenario: The workflows
+
+- **WHEN** the workflows under `.github/workflows` are read
+- **THEN** none publishes a release, and none holds a step that makes one beside timber's action
+
+### Requirement: The policy's signer is main's workflow
+
+The policy's signer `main` SHALL be the workflow identity of
+`.github/workflows/timber.yml` on `main`, which claims provenance and
+promotions.
+
+#### Scenario: The signer
+
+- **WHEN** `.config/timber.toml` is read
+- **THEN** its signer `main` names `.github/workflows/timber.yml@refs/heads/main`, with the kinds `provenance` and `promotion`
+
+### Requirement: The policy installs the draft on beta
+
+The policy SHALL install `github_release` on `beta`, applied by
+`github-actions`, with no asset, `draft = true` and the credential
+`timber-action-releases` (the person's card `req_c55cb4cfed7a4c6181e8`,
+GitHub releases from beta).
+
+#### Scenario: A version that beta takes
+
+- **WHEN** `beta` takes `1.3.0`
+- **THEN** the installation's apply runs in GitHub Actions, and makes its release a draft with no asset
+
+### Requirement: Main's one timber workflow publishes each landing
 
 `.github/workflows/timber.yml` SHALL be the workflow `timber init
 actions` writes from the policy: one job, `timber`, whose one step is
 timber's action, run on each push of `main` and on the cloud's dispatch.
-While timber's releases are stuck, the step SHALL name timber-action's
-commit `180eb24fe957c45a96aac51b806f612c736c0033`, which installs
-timber's fix build `timber-e6edd1c`, and `registry` from the variable
-`TIMBER_REGISTRY`; no other line SHALL differ from timber's file.
+While timber's releases are stuck, the step SHALL name, by its full hash,
+a commit of timber-action's main that takes no input `registry` and
+installs timber's fix build. No other line SHALL differ from timber's
+file, and no line SHALL read the variable `TIMBER_REGISTRY`.
 
 #### Scenario: A landing that changes the action
 
@@ -308,7 +362,7 @@ timber's fix build `timber-e6edd1c`, and `registry` from the variable
 #### Scenario: The job's one step
 
 - **WHEN** `.github/workflows/timber.yml` is read
-- **THEN** `timber` holds the one step `uses: boomdrivedev/timber-action@180eb24fe957c45a96aac51b806f612c736c0033`, no other workflow is under `.github/workflows`, and no job installs timber or runs a timber command
+- **THEN** `timber` holds the one step `uses: boomdrivedev/timber-action@<commit>`, whose `action.yml` at that commit declares no `registry`, the step gives `drive` and `credentials` alone, no other workflow is under `.github/workflows`, and no job installs timber or runs a timber command
 
 #### Scenario: The beta's dispatch
 
@@ -320,7 +374,7 @@ timber's fix build `timber-e6edd1c`, and `registry` from the variable
 - **WHEN** `stable` moves to `1.3.0`
 - **THEN** the cloud dispatches no apply of the installation `github`, which follows `beta`, and `v1` stays where `beta`'s apply set it
 
-#### Scenario: Timber's file but two lines
+#### Scenario: Timber's file but one line
 
-- **WHEN** `timber init actions` writes the workflow from the policy at main's landed head, and the two lines are put back to `uses: boomdrivedev/timber-action@v1` with no `registry`
+- **WHEN** `timber init actions` writes the workflow from the policy at main's landed head, and the step's `uses:` line, with the comment above it, is put back to `uses: boomdrivedev/timber-action@v1`
 - **THEN** the file is the same, byte for byte

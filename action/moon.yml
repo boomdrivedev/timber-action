@@ -69,6 +69,7 @@ tasks:
       - 'scripts/**/*.snapshot'
       - '/action.yml'
       - '/push/action.yml'
+      - '/README.md'
       - 'release.json'
       - 'setups.json'
       - '@group(manifest)'
@@ -96,3 +97,27 @@ tasks:
       - '@group(manifest)'
       - '@group(pins)'
     tags: [check-fast]
+  # The proof of the sign-in on staging: it pushes the README's workflow,
+  # its action at this checkout's commit, to the repository registered with
+  # a staging drive that the host names in devenv.local.nix
+  # (env.TIMBER_TOOLS_SIGN_IN_REPOSITORY, as `<owner>/<name>`), beside the
+  # drive's registry as the sign-in names it
+  # (env.TIMBER_TOOLS_SIGN_IN_REGISTRY, as `<name>/<path>`) and a token's
+  # file (env.TIMBER_TOOLS_SIGN_IN_TOKEN), and passes only where the push's
+  # publish names that registry. It refuses to run, naming each setting the
+  # host does not name, before anything reaches GitHub. Its token is a file
+  # a person makes, so it runs under a tag of its own that no gate
+  # requires, by hand with `moon run action:sign-in-registry`, uncached, so
+  # each run reaches GitHub (no-gate-check-needs-a-persons-sign-in). It
+  # imports nothing from node_modules, so it depends on no install.
+  sign-in-registry:
+    command: 'node scripts/sign-in-registry.ts'
+    inputs:
+      - '@group(sources)'
+      - '/README.md'
+      - '$TIMBER_TOOLS_SIGN_IN_REPOSITORY'
+      - '$TIMBER_TOOLS_SIGN_IN_REGISTRY'
+      - '$TIMBER_TOOLS_SIGN_IN_TOKEN'
+      - '@group(pins)'
+    options: {cache: false}
+    tags: [check-sign-in-registry]

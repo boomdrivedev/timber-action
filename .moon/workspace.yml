@@ -17,6 +17,8 @@
 #                 timber, check-release.ts), test (the unit tests) and
 #                 test-seam (the seam suite), and install (npm ci),
 #                 untagged, which typecheck and the tests depend on
+#                 (sign-in-registry, tagged check-sign-in-registry
+#                 alone, is the proof on staging, which a person runs)
 # A task whose inputs are identical to a run that passed on this host, in
 # any worktree, replays from .moon/cache/outputs (a link into the git
 # common dir, made by devenv.nix), so every task's inputs name everything

@@ -17,7 +17,6 @@ export interface Registry {
 }
 
 export interface Inputs {
-  readonly registry: Registry;
   readonly signer: string;
   readonly username: string;
   readonly password: string;
@@ -41,8 +40,17 @@ const word = /^[^\s\p{Cc}]+$/u;
 // A drive's id: letters, digits, - and _.
 const driveId = /^[A-Za-z0-9_-]+$/;
 
-/** Reads the inputs, after the identity token's presence. */
+/**
+ * Reads the inputs, after the identity token's presence. A step that still
+ * gives registry, empty or not, is refused first: action.yml declares no
+ * such input, so the runner sets its variable only where a step gives it.
+ */
 export function readInputs(env: Readonly<Record<string, string>>): Checked<Inputs> {
+  if (env[inputVariable("registry")] !== undefined) {
+    return refuse(
+      "the input registry is gone, since a job learns its registry from the cloud when it signs in: remove it from the step, and name the registry once, in the account's settings",
+    );
+  }
   for (const name of ["ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN"]) {
     if ((env[name] ?? "") === "") {
       return refuse(
@@ -50,8 +58,6 @@ export function readInputs(env: Readonly<Record<string, string>>): Checked<Input
       );
     }
   }
-  const registry = readRegistry(input(env, "registry"));
-  if (!registry.ok) return registry;
   const signer = input(env, "signer");
   if (!word.test(signer)) {
     return refuse(
@@ -71,7 +77,6 @@ export function readInputs(env: Readonly<Record<string, string>>): Checked<Input
     );
   }
   return accept({
-    registry: registry.value,
     signer,
     username,
     password,
@@ -80,14 +85,13 @@ export function readInputs(env: Readonly<Record<string, string>>): Checked<Input
   });
 }
 
-/** A registry's host followed by a root's path, as timber's `[store] registry` reads it. */
-export function readRegistry(address: string): Checked<Registry> {
-  const refused = (why: string) =>
-    refuse<Registry>(
-      `the input registry is not a registry's host followed by a root's path, <host>/<root>: ${JSON.stringify(address)} ${why}`,
-    );
-  if (address === "")
-    return refuse("the input registry is empty, and names the registry timber's store is in");
+/**
+ * A registry's host followed by a root's path, as timber's `[store]
+ * registry` reads it; refused in the caller's words, which take what is
+ * wrong with the address.
+ */
+export function readRegistry(address: string, words: (why: string) => string): Checked<Registry> {
+  const refused = (why: string) => refuse<Registry>(words(why));
   const slash = address.indexOf("/");
   if (slash < 0) return refused("holds no /");
   const host = address.slice(0, slash);

@@ -6,7 +6,11 @@ import { FakeSystem } from "./system.fake.ts";
 test("the run's Docker configuration logs in to the registry's host alone, with mode 0600", async () => {
   const fake = new FakeSystem();
   fake.placeFolder("/run");
-  const path = await writeDockerConfig(fake, "/run/docker", "ghcr.io", "octocat", "ghs_token");
+  const path = await writeDockerConfig(fake, "/run/docker", {
+    host: "ghcr.io",
+    username: "octocat",
+    password: "ghs_token",
+  });
   assert.equal(path, "/run/docker/config.json");
   assert.equal(fake.modeOf("/run/docker"), 0o700);
   assert.equal(fake.modeOf(path), 0o600);

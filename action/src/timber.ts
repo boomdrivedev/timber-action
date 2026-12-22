@@ -101,10 +101,14 @@ export function withoutInputs(runner: Readonly<Record<string, string>>): Record<
  * The environment timber runs in: the runner's, without the action's own
  * inputs, which hold the credentials, the password and the token, and
  * with timber's configuration, state, data and Docker folders the run's.
+ * Where the run has a drive, TIMBER_DRIVE names it over the runner's, so
+ * `timber verify`, which takes no --drive, reads the version in the store
+ * that the drive's record of it names.
  */
 export function timberEnv(
   runner: Readonly<Record<string, string>>,
   folder: RunFolder,
+  drive?: string,
 ): Record<string, string> {
   return {
     ...withoutInputs(runner),
@@ -112,6 +116,7 @@ export function timberEnv(
     XDG_STATE_HOME: folder.state,
     XDG_DATA_HOME: folder.data,
     DOCKER_CONFIG: folder.docker,
+    ...(drive === undefined ? {} : { TIMBER_DRIVE: drive }),
   };
 }
 
