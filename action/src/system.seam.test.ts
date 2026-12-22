@@ -22,6 +22,8 @@ interface Profile {
   readonly echo: { readonly program: string; readonly args: readonly string[] };
   /** Addresses that serve the suite's bytes, redirect to them, and answer 404. */
   readonly addresses: { readonly found: string; readonly moved: string; readonly missing: string };
+  /** Addresses of requests: one that answers 403 with the request's method, bearer and body, one that redirects to it, and one with no server. */
+  readonly requests: { readonly echoed: string; readonly moved: string; readonly none: string };
   setEnv(name: string, value: string): void;
   modeOf(path: string): Promise<number | undefined>;
   close(): Promise<void>;
@@ -49,6 +51,18 @@ async function realProfile(): Promise<Profile> {
     } else if (request.url === "/moved") {
       response.writeHead(302, { location: "/asset" });
       response.end();
+    } else if (request.url === "/echoed") {
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk: Buffer) => chunks.push(chunk));
+      request.on("end", () => {
+        response.writeHead(403);
+        response.end(
+          `${request.method} ${request.headers.authorization} ${Buffer.concat(chunks).toString("utf8")}`,
+        );
+      });
+    } else if (request.url === "/moved-request") {
+      response.writeHead(307, { location: "/echoed" });
+      response.end("moved");
     } else {
       response.writeHead(404, "Not Found");
       response.end();
@@ -56,12 +70,22 @@ async function realProfile(): Promise<Profile> {
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  // A port that a server held and let go, so nothing listens on it.
+  const gone = createServer();
+  await new Promise<void>((resolve) => gone.listen(0, "127.0.0.1", resolve));
+  const closed = (gone.address() as AddressInfo).port;
+  await new Promise<void>((resolve) => gone.close(() => resolve()));
   const set: string[] = [];
   return {
     system: new NodeSystem(),
     scratch: join(scratch, "space"),
     echo: { program: process.execPath, args: [script] },
     addresses: { found: `${origin}/asset`, moved: `${origin}/moved`, missing: `${origin}/missing` },
+    requests: {
+      echoed: `${origin}/echoed`,
+      moved: `${origin}/moved-request`,
+      none: `http://127.0.0.1:${closed}`,
+    },
     setEnv(name, value) {
       process.env[name] = value;
       set.push(name);
@@ -98,11 +122,19 @@ async function fakeProfile(): Promise<Profile> {
   const origin = "http://127.0.0.1:1";
   fake.served.set(`${origin}/asset`, served);
   fake.served.set(`${origin}/moved`, served);
+  const requests = {
+    echoed: `${origin}/echoed`,
+    moved: `${origin}/moved-request`,
+    none: "http://127.0.0.1:2",
+  };
+  fake.answers.set(requests.echoed, [{ ok: true, status: 403, text: "POST Bearer b1 {}" }]);
+  fake.answers.set(requests.moved, [{ ok: true, status: 307, text: "moved" }]);
   return {
     system: fake,
     scratch: "/scratch/space",
     echo: { program: "/bin/echo-seam", args: [] },
     addresses: { found: `${origin}/asset`, moved: `${origin}/moved`, missing: `${origin}/missing` },
+    requests,
     setEnv: (name, value) => fake.setEnv(name, value),
     modeOf: async (path) => fake.modeOf(path),
     close: async () => {},
@@ -168,6 +200,30 @@ for (const [name, make] of [
       const fetched = await system.download(profile.addresses.missing);
       assert.equal(fetched.ok, false);
       assert.match(fetched.ok ? "" : fetched.answer, /^404\b/);
+    });
+
+    const request = { method: "POST", headers: { authorization: "Bearer b1" }, body: "{}" };
+
+    test("a send answers the status and the text, whatever the status", async () => {
+      assert.deepEqual(await system.send(profile.requests.echoed, request), {
+        ok: true,
+        status: 403,
+        text: "POST Bearer b1 {}",
+      });
+    });
+
+    test("a send follows no redirect", async () => {
+      assert.deepEqual(await system.send(profile.requests.moved, request), {
+        ok: true,
+        status: 307,
+        text: "moved",
+      });
+    });
+
+    test("a send to no server answers its words", async () => {
+      const sent = await system.send(profile.requests.none, request);
+      assert.equal(sent.ok, false);
+      assert.match(sent.ok ? "" : sent.words, /fetch failed: ./);
     });
 
     test("a file is written with its mode, over a file of another mode", async () => {

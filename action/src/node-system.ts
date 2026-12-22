@@ -4,7 +4,11 @@ import { spawn } from "node:child_process";
 import { constants } from "node:os";
 import { appendFile, chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Fetched, Ran, RunOptions, System } from "./system.ts";
+import { setTimeout as sleep } from "node:timers/promises";
+import type { Fetched, Ran, RunOptions, SendOptions, Sent, System } from "./system.ts";
+
+/** How long one request may take, in milliseconds. */
+const within = 20_000;
 
 export class NodeSystem implements System {
   environment(): Readonly<Record<string, string>> {
@@ -41,6 +45,25 @@ export class NodeSystem implements System {
     } catch (error) {
       return { ok: false, answer: wordsOf(error) };
     }
+  }
+
+  async send(url: string, options: SendOptions): Promise<Sent> {
+    try {
+      const response = await fetch(url, {
+        method: options.method,
+        headers: options.headers,
+        ...(options.body === undefined ? {} : { body: options.body }),
+        redirect: "manual",
+        signal: AbortSignal.timeout(within),
+      });
+      return { ok: true, status: response.status, text: await response.text() };
+    } catch (error) {
+      return { ok: false, words: wordsOf(error) };
+    }
+  }
+
+  async wait(milliseconds: number): Promise<void> {
+    await sleep(milliseconds);
   }
 
   run(program: string, args: readonly string[], options: RunOptions): Promise<Ran> {

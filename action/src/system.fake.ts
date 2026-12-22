@@ -1,15 +1,24 @@
 // The fake profile of the seam, which the unit tests use: a runner in
 // memory. It keeps every file and folder in a table, answers each download
-// from the bytes it serves, and runs each program by the handler given for
+// from the bytes it serves, answers each request from the queue of its
+// address, and runs each program by the handler given for
 // it. It records each act, so a test sees what a run did, in order. The
 // seam suite, system.seam.test.ts, proves it against the real profile.
 
 import { dirname } from "node:path";
-import type { Fetched, Ran, RunOptions, System } from "./system.ts";
+import type { Fetched, Ran, RunOptions, SendOptions, Sent, System } from "./system.ts";
 
 /** One act of a run on the runner, in the order it happened. */
 export type Act =
   | { readonly kind: "download"; readonly url: string }
+  | {
+      readonly kind: "send";
+      readonly url: string;
+      readonly method: string;
+      readonly headers: Readonly<Record<string, string>>;
+      readonly body: string | undefined;
+    }
+  | { readonly kind: "wait"; readonly milliseconds: number }
   | {
       readonly kind: "run";
       readonly program: string;
@@ -40,6 +49,8 @@ export class FakeSystem implements System {
   readonly files = new Map<string, File>();
   readonly folders = new Map<string, number>();
   readonly served = new Map<string, Uint8Array>();
+  /** The answers of each address, which its requests take in turn. An address with none left is no server. */
+  readonly answers = new Map<string, Sent[]>();
   readonly programs = new Map<string, Program>();
   private readonly env: Record<string, string>;
   private unique = 0;
@@ -87,6 +98,18 @@ export class FakeSystem implements System {
     const bytes = this.served.get(url);
     if (bytes === undefined) return { ok: false, answer: "404 Not Found" };
     return { ok: true, bytes: new Uint8Array(bytes) };
+  }
+
+  async send(url: string, options: SendOptions): Promise<Sent> {
+    const { method, headers, body } = options;
+    this.acts.push({ kind: "send", url, method, headers: { ...headers }, body });
+    return (
+      this.answers.get(url)?.shift() ?? { ok: false, words: `fetch failed: no server at ${url}` }
+    );
+  }
+
+  async wait(milliseconds: number): Promise<void> {
+    this.acts.push({ kind: "wait", milliseconds });
   }
 
   async run(program: string, args: readonly string[], options: RunOptions): Promise<Ran> {
