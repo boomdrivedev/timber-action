@@ -1,0 +1,22 @@
+{"schema":"sluice/log@1","at":"2026-12-22T09:35:43Z","event":"submitted","id":50,"head":"9d70d1c32a6d830ab4d0c4f58a56a1f46986a761"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:35:44Z","event":"took","by":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:35:48Z","event":"opened","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","run":0}
+{"schema":"sluice/log@1","at":"2026-12-22T09:35:48Z","event":"claimed","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","host":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:35:48Z","event":"testing","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","submissions":[50],"place":"sluice/try/bolt/timber-actions-tree-holds-no-dead-tooling/1"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:03Z","event":"running","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","run":0}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"replayed","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","task":"action:lint","hash":"e1c423f12e94085e9c8d2e92fb031a5afd95c6d6650541a6b4d8c0fcd06545ee","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"replayed","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","task":"action:release","hash":"e35bacbed9b84b2e095f961b57a37bb7595cbd25778b43f6a1aba747cf565e15","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"replayed","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","task":"action:typecheck","hash":"bcc13333060020cd3e19434b759fc5a3c1355d0eefc481ba2e14413055ad6ade","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"replayed","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","task":"root:format","hash":"4de2bc1d9ff094e928ac70a82ed8afa00c419d51bc799376272f4e92d426f5f8","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"replayed","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","task":"root:licenses","hash":"848ef6b7ab72d8920b5e677b09a9b0dc03014c3f39fcd0e51090f9cfefa33da2","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"replayed","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","task":"root:lint","hash":"40fcba9d724debb59433f37f7a944de951753b722e9e057c28f4f2d51a1c45a6","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"replayed","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","task":"root:lint-actions","hash":"7860e5ca89eb66bb382059648fbe51cc8b0f6595e0abbc763fbebc742f52b55f","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"replayed","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","task":"root:lint-shellcheck","hash":"04c6e7e4248e67b5706d4ab89856ff23227ba5c7659f0b0dc47d6218d839abc6","outcome":"pass"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"detail","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","detail":{"took_ms":501,"estimate_ms":1760,"changed":["check-licenses-cases.sh","devenv.nix",".moon/workspace.yml","action/moon.yml","moon.yml",".github/workflows/timber.yml",".config/sluice.toml",".prototools",".config/flume.toml","openspec/specs/dependency-licenses/spec.md",".moon/toolchains.yml",".config/timber.toml"]}}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"ended","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","run":0}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"result","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","result":"passed"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:06Z","event":"landing","ids":[50],"from":"80a7b3ab2dbf9746b7fea6bd0ac36c1e24b8348b","to":"915a9f14fc177094aa982eeaf28e7a9e206bddba"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:11Z","event":"released","place":"sluice/try/bolt/timber-actions-tree-holds-no-dead-tooling/1"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:11Z","event":"closed","combination":"249147ae9716b26040f525b8ac27f96b87eff5d1","run":0}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:15Z","event":"landed","ids":[50],"to":"915a9f14fc177094aa982eeaf28e7a9e206bddba"}
+{"schema":"sluice/log@1","at":"2026-12-22T09:36:16Z","event":"pending","id":50,"notification":"50:landed","why":"no session recorded"}
