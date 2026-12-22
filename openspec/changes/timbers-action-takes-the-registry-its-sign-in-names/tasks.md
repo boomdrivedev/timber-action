@@ -7,7 +7,7 @@ the moon task `action:test`, or of `action:test-seam` or
 ## 1. The sign-in
 
 - [x] 1.1 Add `send` and `wait` to `System` in `action/src/system.ts`, to `NodeSystem` and to `FakeSystem`, as design decision 4 says. The fake answers `send` from a queue for each address, and records each `send` and `wait` as an act. Add to `system.seam.test.ts`, for both profiles, "a send answers the status and the text, whatever the status", "a send follows no redirect" and "a send to no server answers its words". Done when `devenv shell -- node --test --test-name-pattern="a send" action/src/system.seam.test.ts`, tests of `action:test-seam`, passes.
-- [ ] 1.2 Add `action/src/sign-in.ts` with `signIn`, as design decisions 1, 4 and 5 say, and let `readRegistry` in `inputs.ts` take the caller's words with the push's words unchanged. Add `action/src/sign-in.test.ts` with one test for each scenario of the `cloud-sign-in` requirements on the address, the answer, the account with no registry, the answer of no form, the cloud's refusal, the busy cloud and the tokens in memory. Done when `devenv shell -- node --test action/src/sign-in.test.ts` passes.
+- [x] 1.2 Add `action/src/sign-in.ts` with `signIn`, as design decisions 1, 4 and 5 say, and let `readRegistry` in `inputs.ts` take the caller's words with the push's words unchanged. Add `action/src/sign-in.test.ts` with one test for each scenario of the `cloud-sign-in` requirements on the address, the answer, the account with no registry, the answer of no form, the cloud's refusal, the busy cloud and the tokens in memory. Done when `devenv shell -- node --test action/src/sign-in.test.ts` passes.
 
 ## 2. The run
 

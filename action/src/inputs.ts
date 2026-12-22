@@ -50,7 +50,7 @@ export function readInputs(env: Readonly<Record<string, string>>): Checked<Input
       );
     }
   }
-  const registry = readRegistry(input(env, "registry"));
+  const registry = readRegistryInput(env);
   if (!registry.ok) return registry;
   const signer = input(env, "signer");
   if (!word.test(signer)) {
@@ -80,14 +80,25 @@ export function readInputs(env: Readonly<Record<string, string>>): Checked<Input
   });
 }
 
-/** A registry's host followed by a root's path, as timber's `[store] registry` reads it. */
-export function readRegistry(address: string): Checked<Registry> {
-  const refused = (why: string) =>
-    refuse<Registry>(
-      `the input registry is not a registry's host followed by a root's path, <host>/<root>: ${JSON.stringify(address)} ${why}`,
-    );
+/** The input registry, refused in the words of an input. */
+export function readRegistryInput(env: Readonly<Record<string, string>>): Checked<Registry> {
+  const address = input(env, "registry");
   if (address === "")
     return refuse("the input registry is empty, and names the registry timber's store is in");
+  return readRegistry(
+    address,
+    (why) =>
+      `the input registry is not a registry's host followed by a root's path, <host>/<root>: ${JSON.stringify(address)} ${why}`,
+  );
+}
+
+/**
+ * A registry's host followed by a root's path, as timber's `[store]
+ * registry` reads it; refused in the caller's words, which take what is
+ * wrong with the address.
+ */
+export function readRegistry(address: string, words: (why: string) => string): Checked<Registry> {
+  const refused = (why: string) => refuse<Registry>(words(why));
   const slash = address.indexOf("/");
   if (slash < 0) return refused("holds no /");
   const host = address.slice(0, slash);
