@@ -1,41 +1,19 @@
-# timber-action's gate: sluice gates every merge into a bolt and onto main
-# on the checks moon tags, in timber-action's devenv shell. Every branch
-# requires the tasks tagged check-static alone, each project's format,
-# lint and typecheck, for the projects a candidate affects: no test, and
-# no build, runs in any gate of a boomdrive kit. The user, 2026-12-03,
-# through afterthought-design and boomdrive-design: "We still want Crew,
-# Flume, and Sluice running but we do not want the slow tests running
-# anywhere." The check-fast tag stays on its tasks for agents and people
-# to run by hand. main and the bolts live on GitHub: every round fetches
-# them from origin and forms on what it holds, and a landing is a leased
-# push as the host's [forge] app. crew makes each bolt there with
-# `sluice branch create`.
 [tests]
 runner = "moon"
 toolchain = ["devenv", "print-dev-env"]
 
-# The one signer whose runs the gates count: deneb, where the sessions run
-# and submit, signing as sessions with its own key, as sluice's own policy
-# names it. A branch whose policy takes pull requests names its signers,
-# so main's pull requests are taken in.
+# deneb, where the sessions run and submit.
 [signers.sessions]
 ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxTLpPrka3ei69M/ sluice deneb"
 
-# Where each check may run (a-policy-lists-where-a-check-may-run). The
-# person, 2026-12-20: "Cheap on the host; Linux and heavy tests on GitHub's
-# pool". Every check here is cheap, format, lint, typecheck and the
-# action's node tests, and runs on the hosts. No check needs Linux or
-# builds a binary, an archive or an end-to-end tier, and no check is a Nix
-# check, so the policy names no pool and lists none here.
+# A key names a check as a branch requires it, or a tag.
 [place]
 "#check-static" = ["hosts"]
 "#check-fast" = ["hosts"]
 
-# A bolt requires the same output tasks as main
-# (a-bolts-merge-builds-the-same-files-as-a-merge-into-main): main requires
-# #check-static alone, which builds no file, so the two lists are the same.
+# The same list as main's, so a bolt's merge checks what main's does.
 [branches."bolt/*"]
-required = ["#check-static"]
+require = ["#check-static"]
 parallel = 2
 batch = false
 flaky = "fail"
@@ -44,7 +22,7 @@ remote = "origin"
 trust = ["sessions"]
 
 [branches.main]
-required = ["#check-static"]
+require = ["#check-static"]
 parallel = 2
 batch = true
 flaky = "fail"
