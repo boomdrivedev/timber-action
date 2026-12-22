@@ -23,15 +23,17 @@ on:
       environment: {}
       channel: {}
       after: {}
+      start: {}
 permissions: {}
 jobs:
   timber:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment:
       name: ${{ inputs.environment }}
       deployment: false
     concurrency:
-      group: timber-${{ inputs.environment || inputs.after || github.ref }}-${{ inputs.channel }}
+      group: timber-${{ inputs.environment || inputs.after || (github.event_name == 'delete' && format('refs/heads/{0}', github.event.ref)) || github.ref }}-${{ inputs.channel }}-${{ inputs.component }}
       cancel-in-progress: false
     permissions:
       contents: write
@@ -39,22 +41,24 @@ jobs:
       id-token: write
       packages: write
     steps:
-      - uses: boomdrivedev/timber-action@v1
+      - uses: boomdrivedev/timber-action@v2
         with:
-          registry: ${{ vars.TIMBER_REGISTRY }}
           drive: ${{ vars.TIMBER_DRIVE }}
           credentials: ${{ secrets.TIMBER_CREDENTIALS }}
 ```
 
-`timber init actions` writes this file from the repository's policy. The
-step's `registry` is the one line that timber's file lacks: this major of
-the action requires it, so add it to the file that timber writes.
+`timber init actions` writes this file from the repository's policy.
+Where the file that it writes names `@v1`, name `@v2`: `v1` requires an
+input `registry`, which timber's file does not give.
 
-The workflow reads two variables of the repository: `TIMBER_REGISTRY`,
-the registry timber's store is in, as `<host>/<root>`, such as
-`ghcr.io/acme/timber`, and `TIMBER_DRIVE`, the drive's id. The step's
-`credentials` is the environment's one secret, `TIMBER_CREDENTIALS`
-([Credentials](#credentials)).
+The workflow reads one variable of the repository, `TIMBER_DRIVE`, the
+drive's id. The step's `credentials` is the environment's one secret,
+`TIMBER_CREDENTIALS` ([Credentials](#credentials)).
+
+The workflow names no registry. The job learns it when it signs in to
+timber's cloud: an owner names one registry in the account's settings,
+for all the account's drives, and each drive has its own path in it
+([The drive's store](#the-drives-store)).
 
 The job needs no other step. The action installs timber and the setup
 that the installation names, checks out the repository, and runs
@@ -68,9 +72,9 @@ follows its after channel.
   push each version's tag to it, with the action's `token`.
 - `deployments: write` is held as timber writes it. This release of the
   action makes no deployment record, so it leaves the grant unused.
-- `id-token: write` lets timber reach the drive's store, and sign each
-  publish, move, close and environment's report with the job's own
-  identity.
+- `id-token: write` lets the action sign in to timber's cloud, and lets
+  timber reach the drive's store, and sign each publish, move, close and
+  environment's report with the job's own identity.
 - `packages: write` lets the default login push the version's artifacts
   to `ghcr.io`.
 - The job's GitHub environment is the dispatch's `environment`, so a run
@@ -79,10 +83,15 @@ follows its after channel.
 - `deployment: false` keeps GitHub from recording each run of the job as
   a deployment. GitHub fails the job where its environment holds a custom
   deployment protection rule.
+- `timeout-minutes: 60` ends a job that runs for longer than an hour.
 - The concurrency group is the dispatch's `environment`, else its
-  `after`, else the run's ref, with the dispatch's `channel`, and cancels
-  no run in progress. So each environment runs one apply of a channel at
-  a time, each after channel one follow, and each branch one publish.
+  `after`, else the deleted branch on a deletion, else the run's ref,
+  with the dispatch's `channel` and its `component`, and cancels no run
+  in progress. So each environment runs one apply of a channel at a time,
+  each component one follow of an after channel, and each branch one
+  publish. A deletion runs from the default branch, so the group names
+  the deleted branch: its close waits for that branch's last publish, and
+  no run of `main` waits for the close.
 
 ## A checks job's push
 
@@ -103,16 +112,19 @@ jobs:
       - uses: boomdrivedev/sluice-action@v1
         id: sluice
       # sluice: your own steps, after the checks, in $SLUICE_CHECKOUT
-      - uses: boomdrivedev/timber-action/push@v1
+      - uses: boomdrivedev/timber-action/push@v2
         with:
           checkout: ${{ steps.sluice.outputs.checkout }}
           registry: ghcr.io/acme/timber
       # sluice: end of your own steps
 ```
 
-Name your own registry in `registry`, the one that the timber workflow
-names by `TIMBER_REGISTRY`. The push needs no other step: it installs timber, logs in to the
-registry, and pushes what the checks' run left in the checkout.
+Name your drive's registry in `registry`: the registry that the account's
+settings name, then the drive's path in it, as the timber workflow's log
+names it. The push does not sign in to the cloud, so it takes the
+registry as an input. The push needs no other step: it installs timber,
+logs in to the registry, and pushes what the checks' run left in the
+checkout.
 
 - `packages: write` lets the job's own token write the repository's cache
   entries to `ghcr.io`. The push signs nothing, so the job needs no
@@ -162,6 +174,7 @@ The action reads what to do from the dispatch's inputs, not from its own:
 | `environment` | The environment to apply: the action runs `timber apply <environment>`. |
 | `channel` | With `environment`, the channel that the environment's installation follows for this apply, such as `alpha/flume-reads-its-store` for the installation that follows `alpha/*`: the action runs `timber apply <environment> --channel <channel>`. Refused with `after`, since a follow takes no channel. |
 | `after` | The channel that an `after` makes: the action runs `timber follow` for its component. |
+| `start` | The start of the apply, which the cloud's dispatch may name. This release of the action does not read it. |
 
 A dispatch names exactly one of `environment` and `after`, and names
 `channel` only with `environment`. An empty input counts as not named.

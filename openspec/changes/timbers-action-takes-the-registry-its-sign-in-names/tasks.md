@@ -19,7 +19,7 @@ the moon task `action:test`, or of `action:test-seam` or
 
 ## 3. The README
 
-- [ ] 3.1 Write the README's timber workflow as the `marketplace-action` delta says: the claim's workflow, `@v2`, the inputs `drive` and `credentials` alone, `start`, `timeout-minutes: 60` and the claim's group. Edit the words around it: the one variable `TIMBER_DRIVE`, where the registry comes from, `start`, and the group. The push's step names `@v2`, and its words on `registry` no longer name `TIMBER_REGISTRY`. No moon task reads Markdown. Done when `awk '/yaml$/{f=1;next} f&&/^[^a-z ]{3}$/{exit} f' README.md | devenv shell -- actionlint -` finds no error.
+- [x] 3.1 Write the README's timber workflow as the `marketplace-action` delta says: the claim's workflow, `@v2`, the inputs `drive` and `credentials` alone, `start`, `timeout-minutes: 60` and the claim's group. Edit the words around it: the one variable `TIMBER_DRIVE`, where the registry comes from, `start`, and the group. The push's step names `@v2`, and its words on `registry` no longer name `TIMBER_REGISTRY`. No moon task reads Markdown. Done when `awk '/yaml$/{f=1;next} f&&/^[^a-z ]{3}$/{exit} f' README.md | devenv shell -- actionlint -` finds no error.
 - [ ] 3.2 In the README's Inputs, `registry` goes. "Another registry" says that the owner names the registry in the account's settings, and shows `registry-username` and `registry-password` alone. Add how a caller of `v1` moves to `v2`. "The drive's store" says that the run signs in, what a job of an account with no registry answers, and that `TIMBER_CLOUD` names another cloud. No moon task reads Markdown. Done when `awk '/^## Inputs/,/^## Outputs/' README.md | grep -c '^| .registry. |'` prints 0.
 
 ## 4. The proof on staging
