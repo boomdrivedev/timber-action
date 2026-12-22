@@ -118,7 +118,18 @@ its example, not from its rule. `start` and `timeout-minutes` come from
 the claim. The job's `env` of SecretSpec waits on the change that drops
 `credentials`.
 
-### 8. The proof is a script run by hand
+### 8. Main's own publish proves the change, and a script proves staging
+
+The proof of this change is main's own publish after it lands. The
+timber workflow of timber-action runs the new action with no `registry`,
+and the publish's answer names the store of the registry that the
+sign-in names. boomdrive-ops reads that run. Where it fails, only
+timber-action's own publish is red, and the rollback below puts it right.
+
+The check on staging is a script that a person runs by hand, apart from
+this change and together with timber's own `cli:sign-in-registry`, since
+both read the same three settings. A person makes each thing that the
+settings name: the repository, its staging drive and the token.
 
 `action/scripts/sign-in-registry.ts`, the moon task
 `action:sign-in-registry` with `cache: false`, the one tag
@@ -150,9 +161,11 @@ that this action refuses.
 ### 9. This repository's workflow names a commit of this change
 
 `timber.yml` can name no registry only once a commit of the action takes
-none. sluice lands a branch by a merge, so a commit of this branch stays
-in main, as `180eb24` did. The last task names the commit that the
-staging check passed on.
+none. The step names `b88205d056b361a69aee0bbac12e54a390eab3be`, this
+branch's commit that holds the whole action and its checks. sluice lands
+a branch by a merge, so that commit stays in main, as `180eb24` did, and
+GitHub holds it once the change is on main, before the push's run asks
+for it.
 
 ### 10. No claim goes to Boom
 
@@ -178,10 +191,11 @@ These are construction choices of this action, so they stay here
 
 ## Migration Plan
 
-1. The staging check passes, `timber.yml` names that commit, and the
-   change lands.
+1. `timber.yml` names `b88205d` with no `registry` line, and the change
+   lands.
 2. Main's publish runs the new action with no `registry`, and names the
-   next major.
+   next major. boomdrive-ops reads in its log that the publish's store is
+   the registry that the sign-in names.
 3. Each caller removes `registry` and names `@v2`. The organization's
    `TIMBER_REGISTRY` goes once no workflow reads it.
 

@@ -34,9 +34,10 @@ the sign-in names.
 - This repository's `.github/workflows/timber.yml` names a commit of the
   action that takes no `registry`, and no longer reads the variable
   `TIMBER_REGISTRY`.
-- A check run by hand proves the change on the cloud's test copy,
-  staging: a real job whose publish names the registry that its sign-in
-  names.
+- Main's own publish after the landing proves the change: its answer
+  names the registry that the sign-in names. A check that a person runs
+  by hand, apart from this change, proves the sign-in on the cloud's test
+  copy, staging: a real job whose publish names that registry.
 
 ## Capabilities
 
