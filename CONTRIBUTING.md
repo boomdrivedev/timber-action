@@ -5,7 +5,7 @@ timber-action takes changes from anyone, as pull requests on
 Its checks run in its devenv shell:
 
 ```sh
-devenv shell -- moon run ':#check-static'
+devenv shell -- moon run ':#check-static' ':#check-openspec'
 ```
 
 ## License

@@ -40,23 +40,37 @@ SHALL be marked breaking.
 - **WHEN** the newest release is `1.3.0`, and only `chore(action)` and `test(action)` commits since touch the component
 - **THEN** the version is a prerelease of `1.3.1`
 
-### Requirement: A release is a tag and its major tag
+### Requirement: A release is a tag
 
 timber's publish SHALL push the tag `v<version>`, naming the commit that
-main landed (`a-versions-tag-names-the-commit-that-main-landed`).
-`v<major>` SHALL name the version of that major that `beta` holds: the
-apply of the `github_release` installation on `beta` SHALL set it to the
-version's commit, a move of `beta` back SHALL move it back, and a
-version of another major SHALL leave it where it is (the person's card `req_c55cb4cfed7a4c6181e8`, GitHub releases from beta,
-which departs from the accepted
-`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`,
-whose installation follows `stable`).
-No other tag SHALL move. Main SHALL reach `v1.0.0`.
+main landed (`a-versions-tag-names-the-commit-that-main-landed`). No
+other tag than `v<major>` SHALL move. Main SHALL reach `v1.0.0`.
 
 #### Scenario: A minor release made
 
 - **WHEN** timber's publish names `1.3.0` for a landing while `beta` holds `1.2.3` and `v1` names its commit
 - **THEN** `v1.3.0` names the landed commit, and `v1` still names `1.2.3`'s commit until the installation's apply for `1.3.0`
+
+#### Scenario: A release published under another tag
+
+- **WHEN** a GitHub release is published for the tag `beta`
+- **THEN** no tag moves
+
+#### Scenario: The first publish
+
+- **WHEN** timber's first publish of the action runs
+- **THEN** it counts from `v1.0.0`, which main reaches, and `v1.0.0` still names its release commit
+
+### Requirement: The major tag follows beta
+
+`v<major>` SHALL name the version of that major that `beta` holds: the
+apply of the `github_release` installation on `beta` SHALL set it to the
+version's commit, a move of `beta` back SHALL move it back, and a
+version of another major SHALL leave it where it is (the person's card
+`req_c55cb4cfed7a4c6181e8`, GitHub releases from beta, which departs
+from the accepted
+`a-timber-action-release-is-listed-by-a-maintainers-publish-of-its-draft@d3a5f19da9b7`,
+whose installation follows `stable`).
 
 #### Scenario: A minor release
 
@@ -78,26 +92,13 @@ No other tag SHALL move. Main SHALL reach `v1.0.0`.
 - **WHEN** a maintainer publishes the draft `v1.2.4` while `beta` holds `1.3.0` and `v1` names its commit
 - **THEN** no tag moves, and `v1` still names `v1.3.0`'s commit
 
-#### Scenario: A release published under another tag
-
-- **WHEN** a GitHub release is published for the tag `beta`
-- **THEN** no tag moves
-
-#### Scenario: The first publish
-
-- **WHEN** timber's first publish of the action runs
-- **THEN** it counts from `v1.0.0`, which main reaches, and `v1.0.0` still names its release commit
-
 ### Requirement: A release has a GitHub release
 
 timber's `github_release` installation on `beta` SHALL make the GitHub
 release of each version that `beta` takes as a draft, with the version's
 notes and no asset, in the apply that sets `v<major>`. It SHALL make
 none for a version that `beta` has not taken, so none for a prerelease,
-which beta does not take. No workflow SHALL publish a release, and no
-job SHALL make one by a step of its own: a maintainer's publish of the
-draft only lists it in the Marketplace (`marketplace-action`, and
-the person's card `req_c55cb4cfed7a4c6181e8`).
+which beta does not take.
 
 #### Scenario: Release notes
 
@@ -119,6 +120,13 @@ the person's card `req_c55cb4cfed7a4c6181e8`).
 - **WHEN** the installation's apply runs again for `1.3.0`, whose draft exists
 - **THEN** it makes no second release, and the draft stays a draft
 
+### Requirement: Only a maintainer publishes a release's draft
+
+No workflow SHALL publish a release, and no job SHALL make one by a step
+of its own: a maintainer's publish of the draft only lists it in the
+Marketplace (`marketplace-action`, and the person's card
+`req_c55cb4cfed7a4c6181e8`).
+
 #### Scenario: A release a maintainer published
 
 - **WHEN** a maintainer has published `v1.3.0`'s draft, and the installation's apply runs again for `1.3.0`
@@ -133,15 +141,19 @@ or a stuck release's fix build's `timber-<commit>`
 the SHA-256 of `timber-x86_64-linux.tar.gz`, of
 `timber-aarch64-linux.tar.gz` and of `timber-aarch64-darwin.tar.gz` of
 that timber release, the asset of each runner the action takes, on main
-and at each commit that main lands. Each action of the tree SHALL
-install the timber release that the file names at its commit. The file
-is the actions' pin of timber, never the action's version
-(`no-file-of-a-tree-carries-a-version`).
+and at each commit that main lands.
 
 #### Scenario: Main's release file
 
 - **WHEN** main's `action/release.json` is read once this change lands
 - **THEN** it names `timber-e6edd1c`, with `819848ed94ce654befbaaf2345b8a277a55ab4b4252422d61662157bbc0a139a` for `timber-x86_64-linux.tar.gz`, `b72b106ecceb8cb0b3fed1df3791cbd7163b812d6c07f2078c68aea2cd529b53` for `timber-aarch64-linux.tar.gz` and `9316a89760e14154e77a056161c62531f8741793d1afb0b3e00b76140abe64cc` for `timber-aarch64-darwin.tar.gz`, the SHA-256 of each file that GitHub serves at `releases/download/timber-e6edd1c/`
+
+### Requirement: Each action installs the release file's timber
+
+Each action of the tree SHALL install the timber release that
+`action/release.json` names at its commit. The file is the actions' pin
+of timber, never the action's version
+(`no-file-of-a-tree-carries-a-version`).
 
 #### Scenario: A version and main at one commit
 
@@ -257,10 +269,7 @@ failure SHALL name the file and what is wrong.
 the tag prefix `v` and no outputs. Its paths SHALL be `action.yml`,
 `*/action.yml` and `action/**`. Its signer `main` SHALL be the workflow
 identity of `.github/workflows/timber.yml` on `main`, which claims
-provenance and promotions. The policy SHALL install `github_release` on
-`beta`, applied by `github-actions`, with no asset, `draft = true` and
-the credential `timber-action-releases` (the person's card
-`req_c55cb4cfed7a4c6181e8`, GitHub releases from beta).
+provenance and promotions.
 
 #### Scenario: A landing of the README alone
 
@@ -271,6 +280,13 @@ the credential `timber-action-releases` (the person's card
 
 - **WHEN** a landing changes `action/src/run.ts`
 - **THEN** timber's publish names a version of `timber-action`, under the prefix `v`
+
+### Requirement: The policy installs each version's draft on beta
+
+`.config/timber.toml` SHALL install `github_release` on `beta`, applied
+by `github-actions`, with no asset, `draft = true` and the credential
+`timber-action-releases` (the person's card `req_c55cb4cfed7a4c6181e8`,
+GitHub releases from beta).
 
 #### Scenario: The draft's installation
 
