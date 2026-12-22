@@ -3,8 +3,10 @@
 // the real profile, with real git, in a job that a fake GitHub serves. The
 // fake GitHub, on 127.0.0.1, serves a scratch repository over git's HTTP,
 // as a private repository that answers the action's token alone, and the
-// timber release's asset. timber is a stand-in that answers status and
-// verify as timber does, and whose apply makes the check that timber's
+// timber release's asset; it gives the job its identity token, and stands
+// in for the cloud at TIMBER_CLOUD, whose answer to the sign-in names the
+// registry. timber is a stand-in that answers status and verify as timber
+// does, verify for the drive that TIMBER_DRIVE names alone, and whose apply makes the check that timber's
 // alchemy adapter makes before it runs alchemy (`at_revision = true`, in
 // timber's crates/timber/src/profiles/target/adapter/mod.rs): the
 // checkout's head is the revision the version names, and no tracked file
@@ -59,11 +61,30 @@ function git(folder: string, ...args: string[]): string {
   }).trim();
 }
 
-/** Answers a request as GitHub would: the release's asset, or the repository's files to the action's token alone. */
+/** What GitHub and the cloud answer the job's sign-in, by path, each to its bearer alone. */
+const signIn: Readonly<Record<string, { bearer: string; answer: object }>> = {
+  "/token": { bearer: "Bearer id-bearer", answer: { count: 1, value: "id-token" } },
+  "/ci/v2/sync-token": {
+    bearer: "Bearer id-token",
+    answer: {
+      token: "sync-token",
+      store: "timber_d1",
+      expires_at: "2026-12-22T10:00:00Z",
+      registry: { name: "ghcr.io/acme", path: "shop", hosted: false },
+    },
+  },
+};
+
+/** Answers a request as GitHub would: the job's sign-in, the release's asset, or the repository's files to the action's token alone. */
 async function answer(url: string, header: string | undefined): Promise<Fetched> {
   const path = new URL(url, origin).pathname;
   const bytes = assets.get(path);
   if (bytes !== undefined) return { ok: true, bytes };
+  const signed = signIn[path];
+  if (signed !== undefined) {
+    if (header !== signed.bearer) return { ok: false, answer: "401" };
+    return { ok: true, bytes: new TextEncoder().encode(JSON.stringify(signed.answer)) };
+  }
   if (!path.startsWith(`/${repository}/`)) return { ok: false, answer: "404" };
   if (`AUTHORIZATION: ${header}` !== authorization(token)) return { ok: false, answer: "401" };
   const file = normalize(join(served, path.slice(`/${repository}/`.length)));
@@ -145,6 +166,7 @@ const say = (answer, code) => {
 const git = (...args) => execFileSync("git", ["-C", process.cwd(), ...args], { encoding: "utf8" }).trim();
 const refused = (said) => say({ answer: "refused", refused: { source: { seam: "target", profile: "alchemy" }, what: "version 1.2.0", why: "said", said } }, 1);
 if (command === "status") say(${JSON.stringify(status)}, 0);
+else if (command === "verify" && process.env.TIMBER_DRIVE !== "d1") say({ answer: "absent", absent: { what: "version 1.2.0" } }, 4);
 else if (command === "verify") { const verify = ${JSON.stringify(verify)}; say(verify, verify.answer === "ok" ? 0 : 1); }
 else if (command === "apply") {
   const head = git("rev-parse", "HEAD");
@@ -202,6 +224,7 @@ class Job extends NodeSystem {
       RUNNER_ARCH: "X64",
       ACTIONS_ID_TOKEN_REQUEST_URL: `${origin}/token`,
       ACTIONS_ID_TOKEN_REQUEST_TOKEN: "id-bearer",
+      TIMBER_CLOUD: origin,
       INPUT_REGISTRY: "ghcr.io/acme/timber",
       INPUT_SIGNER: "main",
       "INPUT_REGISTRY-USERNAME": "octocat",
