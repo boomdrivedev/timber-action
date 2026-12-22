@@ -293,7 +293,6 @@ or runs anything.
 
 | Input | Default | |
 |---|---|---|
-| `registry` | | Required. The registry timber's store is in, as `<host>/<root>`, such as `ghcr.io/acme/timber`. |
 | `signer` | `main` | The signer that the policy names for this job's reports and moves. |
 | `drive` | | The drive a push publishes to, and a deleted branch is closed in, by its id, of letters, digits, `-` and `_`. Required on a push and on a deleted branch. A dispatch names its drive itself, and `drive`, where given, names the same. |
 | `credentials` | | One credential on each line, as `<name>=<value>`. A line with no value names no credential for the run. |
@@ -333,15 +332,34 @@ then refuses it, naming it.
 
 ### Another registry
 
-A registry that takes a username and a password gets them from the job's
-secrets:
+The account's owner names the registry once, in the account's settings,
+and no step names it. The run logs in to that registry's host. By
+default it logs in as the run's actor with the job's own token, which
+`ghcr.io` takes. A registry that takes another username and password gets
+them from the job's secrets:
 
 ```yaml
         with:
-          registry: registry.example.com/acme/timber
           registry-username: ${{ secrets.REGISTRY_USERNAME }}
           registry-password: ${{ secrets.REGISTRY_PASSWORD }}
 ```
+
+The cloud's own registry, `registry.timber.dev`, takes no login from the
+action, which uses neither input there.
+
+### From `v1` to `v2`
+
+`v2` takes no input `registry`. To move a caller of `v1`:
+
+1. Name the registry in the account's settings, at
+   `https://app.timber.dev`.
+2. Remove `registry` from the step, and name
+   `boomdrivedev/timber-action@v2`. A step that still gives `registry`,
+   empty or not, is refused.
+3. Remove the variable `TIMBER_REGISTRY` once no workflow reads it. The
+   action reads no such variable.
+
+The push action keeps its input `registry` in `v2`.
 
 ## Outputs
 
@@ -359,6 +377,25 @@ publish or a deleted branch's close prints no answer, the action sets no
 output, and fails naming timber's exit code and its standard error.
 
 ## The drive's store
+
+Before it downloads anything, the run signs in to timber's cloud once,
+with the job's GitHub identity token, for the drive that it publishes to
+or applies from. The answer names the registry of the drive's account and
+the drive's path in it, such as `ghcr.io/acme-inc` and `shop`. The run's
+one registry is the two together, `ghcr.io/acme-inc/shop`: the log names
+it, and every timber command of the run is for that drive.
+
+Where the account names no registry, the job has none to publish to or
+read from. The step fails naming the drive, before it downloads, writes
+or runs anything. An owner names a registry in the account's settings,
+and then the job runs again.
+
+Where the cloud refuses the sign-in, the step fails with the cloud's own
+words. A cloud that is busy or not reached is asked three times in all.
+
+The job's variable `TIMBER_CLOUD`, set in the job's `env`, names another
+cloud than `https://app.timber.dev`, by its `https` address, for the
+action and for timber alike.
 
 timber reads each channel from the drive's timber store, and records each
 publish and each move there. A job reaches the store by its own identity.
