@@ -483,16 +483,15 @@ three assets and no other, or names `v0.0.0`, and where
 
 Each landing on main that changes `action.yml`, `*/action.yml` or
 `action/**` is a version of the action. On each push of main,
-`.github/workflows/timber.yml` runs timber's action, with the drive and
-the registry from the repository variables `TIMBER_DRIVE` and
-`TIMBER_REGISTRY`. `timber init actions` writes the file from
-`.config/timber.toml`. While timber's releases are stuck, its one step
-names timber-action's commit `180eb24` by its full hash, whose release
-file names timber's fix build `timber-e6edd1c`, and names `registry`,
-which the action at that commit requires. A later commit puts back
-`@v1`, as timber writes it, once `v1` installs a timber release that
-carries
-`timber init actions` and the `draft` key of `github_release`. timber's
+`.github/workflows/timber.yml` runs timber's action, with the drive from
+its one variable, `TIMBER_DRIVE`, and the registry from the job's sign-in.
+`timber init actions` writes the file from `.config/timber.toml`. While
+timber's releases are stuck, its one step names timber-action's commit
+`b88205d` by its full hash, which takes no `registry` and whose release
+file names timber's fix build `timber-e6edd1c`. A later commit names the
+action's major again, as timber writes it, once a major that takes no
+`registry` installs a timber release that carries `timber init actions`
+and the `draft` key of `github_release`. timber's
 publish names the version under `cliff.toml`, from the Conventional
 Commits since the newest tag `v<x.y.z>` that the landed commit reaches,
 and pushes the tag `v<x.y.z>` on the commit that main landed. No file of
