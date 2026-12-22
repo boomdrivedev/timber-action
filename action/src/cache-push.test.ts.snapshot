@@ -8,6 +8,35 @@ exports[`the push's inputs' table of cases 1`] = `
 }
 `;
 
+exports[`the push's inputs' table of cases 10`] = `
+{
+  "case": "registry-with-an-empty-part",
+  "answer": {
+    "ok": false,
+    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"ghcr.io/acme//timber\\" has an empty part in its root"
+  }
+}
+`;
+
+exports[`the push's inputs' table of cases 11`] = `
+{
+  "case": "the-fewest-inputs",
+  "answer": {
+    "ok": true,
+    "value": {
+      "checkout": "/w/.git/sluice/.places/p1",
+      "registry": {
+        "host": "ghcr.io",
+        "root": "acme/timber",
+        "address": "ghcr.io/acme/timber"
+      },
+      "username": "octocat",
+      "password": "***"
+    }
+  }
+}
+`;
+
 exports[`the push's inputs' table of cases 2`] = `
 {
   "case": "a-relative-checkout",
@@ -70,19 +99,20 @@ exports[`the push's inputs' table of cases 7`] = `
 
 exports[`the push's inputs' table of cases 8`] = `
 {
-  "case": "the-fewest-inputs",
+  "case": "registry-with-a-scheme",
   "answer": {
-    "ok": true,
-    "value": {
-      "checkout": "/w/.git/sluice/.places/p1",
-      "registry": {
-        "host": "ghcr.io",
-        "root": "acme/timber",
-        "address": "ghcr.io/acme/timber"
-      },
-      "username": "octocat",
-      "password": "***"
-    }
+    "ok": false,
+    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"https://ghcr.io/acme/timber\\" names a scheme"
+  }
+}
+`;
+
+exports[`the push's inputs' table of cases 9`] = `
+{
+  "case": "registry-with-a-space",
+  "answer": {
+    "ok": false,
+    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"ghcr.io/acme timber\\" holds whitespace or a control character"
   }
 }
 `;

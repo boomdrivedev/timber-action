@@ -17,7 +17,6 @@ export interface Registry {
 }
 
 export interface Inputs {
-  readonly registry: Registry;
   readonly signer: string;
   readonly username: string;
   readonly password: string;
@@ -41,8 +40,17 @@ const word = /^[^\s\p{Cc}]+$/u;
 // A drive's id: letters, digits, - and _.
 const driveId = /^[A-Za-z0-9_-]+$/;
 
-/** Reads the inputs, after the identity token's presence. */
+/**
+ * Reads the inputs, after the identity token's presence. A step that still
+ * gives registry, empty or not, is refused first: action.yml declares no
+ * such input, so the runner sets its variable only where a step gives it.
+ */
 export function readInputs(env: Readonly<Record<string, string>>): Checked<Inputs> {
+  if (env[inputVariable("registry")] !== undefined) {
+    return refuse(
+      "the input registry is gone, since a job learns its registry from the cloud when it signs in: remove it from the step, and name the registry once, in the account's settings",
+    );
+  }
   for (const name of ["ACTIONS_ID_TOKEN_REQUEST_URL", "ACTIONS_ID_TOKEN_REQUEST_TOKEN"]) {
     if ((env[name] ?? "") === "") {
       return refuse(
@@ -50,8 +58,6 @@ export function readInputs(env: Readonly<Record<string, string>>): Checked<Input
       );
     }
   }
-  const registry = readRegistryInput(env);
-  if (!registry.ok) return registry;
   const signer = input(env, "signer");
   if (!word.test(signer)) {
     return refuse(
@@ -71,25 +77,12 @@ export function readInputs(env: Readonly<Record<string, string>>): Checked<Input
     );
   }
   return accept({
-    registry: registry.value,
     signer,
     username,
     password,
     token,
     drive: drive === "" ? undefined : drive,
   });
-}
-
-/** The input registry, refused in the words of an input. */
-export function readRegistryInput(env: Readonly<Record<string, string>>): Checked<Registry> {
-  const address = input(env, "registry");
-  if (address === "")
-    return refuse("the input registry is empty, and names the registry timber's store is in");
-  return readRegistry(
-    address,
-    (why) =>
-      `the input registry is not a registry's host followed by a root's path, <host>/<root>: ${JSON.stringify(address)} ${why}`,
-  );
 }
 
 /**

@@ -10,45 +10,10 @@ exports[`the inputs' table of cases 1`] = `
 
 exports[`the inputs' table of cases 10`] = `
 {
-  "case": "registry-with-a-space",
-  "answer": {
-    "ok": false,
-    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"ghcr.io/acme timber\\" holds whitespace or a control character"
-  }
-}
-`;
-
-exports[`the inputs' table of cases 11`] = `
-{
-  "case": "registry-with-an-empty-part",
-  "answer": {
-    "ok": false,
-    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"ghcr.io/acme//timber\\" has an empty part in its root"
-  }
-}
-`;
-
-exports[`the inputs' table of cases 12`] = `
-{
-  "case": "signer-not-one-word",
-  "answer": {
-    "ok": false,
-    "words": "the input signer is not one word: it is empty, or holds whitespace or a control character: \\"the main\\""
-  }
-}
-`;
-
-exports[`the inputs' table of cases 13`] = `
-{
   "case": "the-fewest-inputs",
   "answer": {
     "ok": true,
     "value": {
-      "registry": {
-        "host": "ghcr.io",
-        "root": "acme/timber",
-        "address": "ghcr.io/acme/timber"
-      },
       "signer": "main",
       "username": "octocat",
       "password": "ghs_password",
@@ -64,11 +29,6 @@ exports[`the inputs' table of cases 2`] = `
   "answer": {
     "ok": true,
     "value": {
-      "registry": {
-        "host": "ghcr.io",
-        "root": "acme/timber",
-        "address": "ghcr.io/acme/timber"
-      },
       "signer": "main",
       "username": "octocat",
       "password": "ghs_password",
@@ -111,16 +71,6 @@ exports[`the inputs' table of cases 5`] = `
 
 exports[`the inputs' table of cases 6`] = `
 {
-  "case": "no-registry",
-  "answer": {
-    "ok": false,
-    "words": "the input registry is empty, and names the registry timber's store is in"
-  }
-}
-`;
-
-exports[`the inputs' table of cases 7`] = `
-{
   "case": "no-token",
   "answer": {
     "ok": false,
@@ -129,22 +79,32 @@ exports[`the inputs' table of cases 7`] = `
 }
 `;
 
-exports[`the inputs' table of cases 8`] = `
+exports[`the inputs' table of cases 7`] = `
 {
-  "case": "registry-host-alone",
+  "case": "registry-given-empty",
   "answer": {
     "ok": false,
-    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"ghcr.io\\" holds no /"
+    "words": "the input registry is gone, since a job learns its registry from the cloud when it signs in: remove it from the step, and name the registry once, in the account's settings"
+  }
+}
+`;
+
+exports[`the inputs' table of cases 8`] = `
+{
+  "case": "registry-given",
+  "answer": {
+    "ok": false,
+    "words": "the input registry is gone, since a job learns its registry from the cloud when it signs in: remove it from the step, and name the registry once, in the account's settings"
   }
 }
 `;
 
 exports[`the inputs' table of cases 9`] = `
 {
-  "case": "registry-with-a-scheme",
+  "case": "signer-not-one-word",
   "answer": {
     "ok": false,
-    "words": "the input registry is not a registry's host followed by a root's path, <host>/<root>: \\"https://ghcr.io/acme/timber\\" names a scheme"
+    "words": "the input signer is not one word: it is empty, or holds whitespace or a control character: \\"the main\\""
   }
 }
 `;

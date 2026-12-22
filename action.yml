@@ -8,11 +8,9 @@ branding:
 # A dispatch names the drive, the component, and the environment, with
 # its channel, or the after channel: the action reads them from the event,
 # not from these inputs. A push of a branch publishes to the drive that
-# the input drive names, and a deleted branch is closed in it.
+# the input drive names, and a deleted branch is closed in it. No input
+# names the registry: the job learns it from the cloud when it signs in.
 inputs:
-  registry:
-    description: The registry timber's store is in, as <host>/<root>, such as ghcr.io/acme/timber.
-    required: true
   signer:
     description: The signer of the policy that signs this job's reports and moves, by the job's own identity.
     required: false

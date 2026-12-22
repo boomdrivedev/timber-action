@@ -5,12 +5,13 @@
 // as a private repository that answers the action's token alone, and the
 // timber release's asset; it gives the job its identity token, and stands
 // in for the cloud at TIMBER_CLOUD, whose answer to the sign-in names the
-// registry. timber is a stand-in that answers status and verify as timber
-// does, verify for the drive that TIMBER_DRIVE names alone, and whose apply makes the check that timber's
-// alchemy adapter makes before it runs alchemy (`at_revision = true`, in
-// timber's crates/timber/src/profiles/target/adapter/mod.rs): the
-// checkout's head is the revision the version names, and no tracked file
-// holds a change; otherwise it refuses naming both revisions.
+// registry. timber is a stand-in that answers status and verify as
+// timber does, verify for the drive that TIMBER_DRIVE names alone, and
+// whose apply makes the check that timber's alchemy adapter makes
+// before it runs alchemy (`at_revision = true`, in timber's
+// crates/timber/src/profiles/target/adapter/mod.rs): the checkout's
+// head is the revision the version names, and no tracked file holds a
+// change; otherwise it refuses naming both revisions.
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -225,7 +226,6 @@ class Job extends NodeSystem {
       ACTIONS_ID_TOKEN_REQUEST_URL: `${origin}/token`,
       ACTIONS_ID_TOKEN_REQUEST_TOKEN: "id-bearer",
       TIMBER_CLOUD: origin,
-      INPUT_REGISTRY: "ghcr.io/acme/timber",
       INPUT_SIGNER: "main",
       "INPUT_REGISTRY-USERNAME": "octocat",
       "INPUT_REGISTRY-PASSWORD": "ghs_password",

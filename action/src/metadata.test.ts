@@ -35,6 +35,12 @@ test("the input drive is not required, and defaults to empty", () => {
   assert.equal(inputs.drive?.default, "");
 });
 
+test("the action declares no input registry, and the push still requires its own", () => {
+  assert.equal(Object.hasOwn(metadata.inputs as object, "registry"), false);
+  const inputs = push.inputs as Record<string, Record<string, unknown>>;
+  assert.equal(inputs.registry?.required, true);
+});
+
 test("the branding is layers in orange", () => {
   assert.deepEqual(metadata.branding, { icon: "layers", color: "orange" });
 });

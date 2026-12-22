@@ -64,7 +64,6 @@ function runner(
     RUNNER_ARCH: "X64",
     ACTIONS_ID_TOKEN_REQUEST_URL: "https://token.actions.example/x",
     ACTIONS_ID_TOKEN_REQUEST_TOKEN: "id-bearer",
-    INPUT_REGISTRY: "ghcr.io/acme/timber",
     INPUT_SIGNER: "main",
     "INPUT_REGISTRY-USERNAME": "octocat",
     "INPUT_REGISTRY-PASSWORD": "ghs_password",

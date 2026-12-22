@@ -16,7 +16,7 @@
 import { posix } from "node:path";
 import { accept, type Checked, refuse } from "./checked.ts";
 import type { RunFolder } from "./folder.ts";
-import { input, type Registry, readRegistryInput } from "./inputs.ts";
+import { input, type Registry, readRegistry } from "./inputs.ts";
 import type { Ran } from "./system.ts";
 import { exitKind, type Kind, kinds, reasonWords, timberEnv, worst } from "./timber.ts";
 
@@ -44,7 +44,14 @@ export function readCacheInputs(env: Readonly<Record<string, string>>): Checked<
       `the input checkout is not a folder's absolute path, on one line with no control character: ${JSON.stringify(checkout)}`,
     );
   }
-  const registry = readRegistryInput(env);
+  const address = input(env, "registry");
+  if (address === "")
+    return refuse("the input registry is empty, and names the registry timber's store is in");
+  const registry = readRegistry(
+    address,
+    (why) =>
+      `the input registry is not a registry's host followed by a root's path, <host>/<root>: ${JSON.stringify(address)} ${why}`,
+  );
   if (!registry.ok) return registry;
   const username = input(env, "registry-username");
   if (username === "") return refuse("the input registry-username is empty");
