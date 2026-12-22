@@ -69,6 +69,7 @@ tasks:
       - 'scripts/**/*.snapshot'
       - '/action.yml'
       - '/push/action.yml'
+      - '/README.md'
       - 'release.json'
       - 'setups.json'
       - '@group(manifest)'
