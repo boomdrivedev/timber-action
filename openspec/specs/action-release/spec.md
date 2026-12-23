@@ -146,7 +146,7 @@ and at each commit that main lands.
 #### Scenario: Main's release file
 
 - **WHEN** main's `action/release.json` is read once this change lands
-- **THEN** it names `timber-e6edd1c`, with `819848ed94ce654befbaaf2345b8a277a55ab4b4252422d61662157bbc0a139a` for `timber-x86_64-linux.tar.gz`, `b72b106ecceb8cb0b3fed1df3791cbd7163b812d6c07f2078c68aea2cd529b53` for `timber-aarch64-linux.tar.gz` and `9316a89760e14154e77a056161c62531f8741793d1afb0b3e00b76140abe64cc` for `timber-aarch64-darwin.tar.gz`, the SHA-256 of each file that GitHub serves at `releases/download/timber-e6edd1c/`
+- **THEN** it names `v0.24.6`, with `c415754f6e1e2473c298b1cd7e19e9e51fe7771e5ff82d3e40d9971f8c3c8c04` for `timber-x86_64-linux.tar.gz`, `10eb9bcfcfc7b804ec4d55e6b74256d09a9684b85b8dee9dddde871e4a9b836a` for `timber-aarch64-linux.tar.gz` and `e68a453fcb7aa0a76bc0a0dfa5a458dab517a11a159610c17798cb4b06ab21cb` for `timber-aarch64-darwin.tar.gz`, the SHA-256 of each file that GitHub serves at `releases/download/v0.24.6/`
 
 ### Requirement: Each action installs the release file's timber
 
