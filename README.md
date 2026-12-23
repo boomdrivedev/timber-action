@@ -392,24 +392,18 @@ file's shape is sluice-action's: one shape for both actions.
 
 ```json
 {
-  "timber": "timber-e6edd1c",
+  "timber": "v0.24.6",
   "assets": {
-    "timber-x86_64-linux.tar.gz": "819848ed…",
-    "timber-aarch64-linux.tar.gz": "b72b106e…",
-    "timber-aarch64-darwin.tar.gz": "9316a897…"
+    "timber-x86_64-linux.tar.gz": "c415754f…",
+    "timber-aarch64-linux.tar.gz": "10eb9bcf…",
+    "timber-aarch64-darwin.tar.gz": "e68a453f…"
   }
 }
 ```
 
-The pin names timber's fix build `timber-e6edd1c`, built at timber's
-`e6edd1c`, one GitHub prerelease with an archive for each system timber
-runs on (`every-family-tool-has-a-command-line-for-each-system-and-a-site`).
-timber's versions after `v0.19.0` have no GitHub release. `e6edd1c` is
-timber's `09e0fce` with the gate that builds the macOS archive (#253):
-its publish runs no build tool (`a-publish-runs-no-build-tool`), and it
-writes versions 1 to 3 of timber's store from the schema set `a18422e`
-of `boomdrivedev/schemas`, each of which production's cloud speaks
-(`each-tool-offers-only-schema-versions-the-cloud-speaks`).
+The pin names timber's release `v0.24.6`, built at timber's `a957b9ad`,
+one GitHub release with an archive for each system timber runs on
+(`every-family-tool-has-a-command-line-for-each-system-and-a-site`).
 
 A maintainer moves the pin on a branch:
 
