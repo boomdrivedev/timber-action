@@ -11,17 +11,17 @@ const assets = {
   "timber-aarch64-darwin.tar.gz": digest,
 };
 
-test("main's release file pins timber's fix build timber-e6edd1c, with a SHA-256 for each of its three assets", () => {
+test("main's release file pins timber's release v0.24.6, with a SHA-256 for each of its three assets", () => {
   const read = readRelease(readFileSync(releaseFile, "utf8"));
   assert.ok(read.ok);
-  assert.equal(read.value.timber, "timber-e6edd1c");
+  assert.equal(read.value.timber, "v0.24.6");
   assert.deepEqual(read.value.assets, {
     "timber-x86_64-linux.tar.gz":
-      "819848ed94ce654befbaaf2345b8a277a55ab4b4252422d61662157bbc0a139a",
+      "c415754f6e1e2473c298b1cd7e19e9e51fe7771e5ff82d3e40d9971f8c3c8c04",
     "timber-aarch64-linux.tar.gz":
-      "b72b106ecceb8cb0b3fed1df3791cbd7163b812d6c07f2078c68aea2cd529b53",
+      "10eb9bcfcfc7b804ec4d55e6b74256d09a9684b85b8dee9dddde871e4a9b836a",
     "timber-aarch64-darwin.tar.gz":
-      "9316a89760e14154e77a056161c62531f8741793d1afb0b3e00b76140abe64cc",
+      "e68a453fcb7aa0a76bc0a0dfa5a458dab517a11a159610c17798cb4b06ab21cb",
   });
 });
 
