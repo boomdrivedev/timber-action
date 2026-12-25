@@ -76,7 +76,10 @@ follows its after channel.
   timber reach the drive's store, and sign each publish, move, close and
   environment's report with the job's own identity.
 - `packages: write` lets the default login push the version's artifacts
-  to `ghcr.io`.
+  to `ghcr.io`. Keep it whichever registry the account has: timber also
+  reads each version that was published to `ghcr.io` before the account
+  took another registry, and writes later claims beside it there
+  ([Older versions on GitHub's registry](#older-versions-on-githubs-registry)).
 - The job's GitHub environment is the dispatch's `environment`, so a run
   gets the secrets of that environment alone. A push or a deletion names
   no environment, and gets none of an environment's secrets.
@@ -305,6 +308,7 @@ or runs anything.
 | `registry-username` | `${{ github.actor }}` | The username the run logs in to the registry with. |
 | `registry-password` | `${{ github.token }}` | The password the run logs in to the registry with. |
 | `token` | `${{ github.token }}` | The token the action's checkout, and timber's fetches from it, are authorized with. |
+| `github-token` | `${{ github.token }}` | The job's own token, which the run signs in to `ghcr.io` with where the account's registry is on another host. No step gives it. An empty one is refused. |
 
 ### Credentials
 
@@ -353,6 +357,11 @@ them from the job's secrets:
 The cloud's own registry, `registry.timber.dev`, takes no login from the
 action, which uses neither input there.
 
+Whichever other registry the account has, each job signs in to `ghcr.io`
+too, as the run's actor with the job's own token, for the versions that
+were published there before. No step changes for it
+([Older versions on GitHub's registry](#older-versions-on-githubs-registry)).
+
 ### From `v1` to `v2`
 
 `v2` takes no input `registry`. To move a caller of `v1`:
@@ -364,6 +373,10 @@ action, which uses neither input there.
    empty or not, is refused.
 3. Remove the variable `TIMBER_REGISTRY` once no workflow reads it. The
    action reads no such variable.
+
+Each job of `v2` signs in to `ghcr.io` with its own token, also where the
+account's registry is on another host. No step changes for it, and the
+job keeps `packages: write`.
 
 The push action keeps its input `registry` in `v2`.
 
@@ -415,6 +428,40 @@ The timber release that this action installs, `v0.24.6`, carries
 timber's sync of the drive's store by the job's identity (`6bd0536e`). So
 the publish and the follows of a push's run move the drive's channels,
 and a dispatched apply reads the channel's head that a push's run wrote.
+
+### Older versions on GitHub's registry
+
+A published version stays in the registry that it was published to. An
+account that had its packages on `ghcr.io` and then names another registry
+keeps its older versions on `ghcr.io`, and timber reads them there. So
+each job whose registry is on another host signs in to `ghcr.io` too, as
+the run's actor with the job's own token, and the log says so.
+
+- `timber follow` reaches `ghcr.io` when it moves a channel that has held
+  an older version: it reads the claims of each version in the channel's
+  chain where that version is, and writes a claim that is missing there.
+- `timber verify` and `timber apply` reach it when the environment should
+  run an older version. The apply's report is written beside that version.
+- `timber publish` never does. It writes to the account's registry alone.
+
+The job's own token reads and writes the packages that the workflow's own
+repository publishes from its jobs, where the job grants `packages: write`.
+Another package on `ghcr.io` needs one setting, made once by a person who
+administers the package. This holds for a package that another repository
+published, and for one that no job published, such as one pushed with a
+person's own token. Open the package's settings on GitHub, and under
+"Manage Actions access" add the workflow's repository, with the role
+`Read` to read the package, or `Write` where timber also writes claims to
+it. A public package needs no role to be read.
+
+Where timber fails on something of `ghcr.io` in such a job, the step's
+failure shows timber's words, then one line that says what the job's own
+token reads there and names both remedies.
+
+The action holds no credential of any other registry that the account has
+left. Where older versions are in a registry on a host that is neither
+`ghcr.io` nor the account's registry now, the run has no login there, so
+timber reads them only where that registry serves them to anyone.
 
 ## Runners
 
