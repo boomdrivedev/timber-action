@@ -1,0 +1,12 @@
+{"schema":"sluice/log@1","at":"2026-12-25T01:51:02Z","event":"submitted","id":65,"head":"643afbfc98a6343a09a148b40c328ec3485a3ffb"}
+{"schema":"sluice/log@1","at":"2026-12-25T01:51:03Z","event":"took","by":"deneb"}
+{"schema":"sluice/log@1","at":"2026-12-25T01:51:06Z","event":"opened","combination":"4b00e530719f3885845aa4c5ac047578ce506e39","system":"linux-x64","run":0}
+{"schema":"sluice/log@1","at":"2026-12-25T01:51:06Z","event":"testing","combination":"4b00e530719f3885845aa4c5ac047578ce506e39","submissions":[65],"place":""}
+{"schema":"sluice/log@1","at":"2026-12-25T01:51:12Z","event":"claimed","combination":"4b00e530719f3885845aa4c5ac047578ce506e39","system":"linux-x64","host":"pool/forge/1-4b00e530719f"}
+{"schema":"sluice/log@1","at":"2026-12-25T01:51:20Z","event":"running","combination":"4b00e530719f3885845aa4c5ac047578ce506e39","system":"linux-x64","run":0}
+{"schema":"sluice/log@1","at":"2026-12-25T01:54:02Z","event":"ended","combination":"4b00e530719f3885845aa4c5ac047578ce506e39","system":"linux-x64","run":0}
+{"schema":"sluice/log@1","at":"2026-12-25T01:54:02Z","event":"closed","combination":"4b00e530719f3885845aa4c5ac047578ce506e39","system":"linux-x64","run":0}
+{"schema":"sluice/log@1","at":"2026-12-25T01:54:05Z","event":"result","combination":"4b00e530719f3885845aa4c5ac047578ce506e39","result":"passed"}
+{"schema":"sluice/log@1","at":"2026-12-25T01:54:05Z","event":"landing","ids":[65],"from":"c77a558a8c102c098098c98a2acc7a5147aa7c46","to":"f4da9b4756641e871ee889cf59573ffc5c867c71"}
+{"schema":"sluice/log@1","at":"2026-12-25T01:54:11Z","event":"landed","ids":[65],"to":"f4da9b4756641e871ee889cf59573ffc5c867c71"}
+{"schema":"sluice/log@1","at":"2026-12-25T01:54:12Z","event":"pending","id":65,"notification":"65:landed","why":"no session recorded"}

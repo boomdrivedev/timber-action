@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/timbers-action-reads-the-one-form-of-an-error",
+  "log": "sluice/log@1",
+  "base": "f4da9b4756641e871ee889cf59573ffc5c867c71",
+  "verified": true,
+  "covered_by": {
+    "at": "f4da9b4756641e871ee889cf59573ffc5c867c71",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 0
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "f4da9b4756641e871ee889cf59573ffc5c867c71",
+  "made_from": "main",
+  "kept": "2026-12-25T01:54:12Z",
+  "pool_starts": {
+    "forge": [
+      4
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 65,
+  "branch": "bolt/timbers-action-reads-the-one-form-of-an-error",
+  "head": "643afbfc98a6343a09a148b40c328ec3485a3ffb",
+  "from": {
+    "agent": "change/timbers-action-reads-an-error-of-timber-in-one-form",
+    "worktree": "change/timbers-action-reads-an-error-of-timber-in-one-form",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/change--timbers-action-reads-an-error-of-timber-in-one-form",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-25T01:51:02Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "4b00e530719f3885845aa4c5ac047578ce506e39",
+    "on": "c77a558a8c102c098098c98a2acc7a5147aa7c46",
+    "submissions": [
+      65
+    ]
+  },
+  "result": "passed",
+  "landed_as": "f4da9b4756641e871ee889cf59573ffc5c867c71",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 179000,
+  "span": "00-4923ea76af6a959251ebc9c9e9d1a7a9-6b9d3d20663671a6-01"
+}
