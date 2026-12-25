@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 69,
+  "branch": "bolt/timbers-action-binds-the-registry-its-sign-in-names",
+  "head": "6639553d52b23d9c0be4721b36c97b920b5f10ce",
+  "from": {
+    "agent": "fix/timbers-action-binds-the-registry-its-sign-in-names--takes-main",
+    "worktree": "fix/timbers-action-binds-the-registry-its-sign-in-names--takes-main",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/fix--timbers-action-binds-the-registry-its-sign-in-names--takes-main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-25T02:53:32Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "8bad4f0b04845eaf678b7bc0ed65627e8dec1d0e",
+    "on": "52756a5cdc106e19509169384afa6e5df8145967",
+    "submissions": [
+      69
+    ]
+  },
+  "result": "passed",
+  "landed_as": "9e8f6c31ac20c76149c7acb27eaa5fd2ca6e7bbe",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 81000,
+  "span": "00-47cc69edb2df8b3e2445467fbcf99511-844f7d66205e1cf3-01"
+}

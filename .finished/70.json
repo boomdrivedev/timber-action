@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 70,
+  "branch": "bolt/timbers-action-binds-the-registry-its-sign-in-names",
+  "head": "47f1ab0ba4d6ee2173510f630df34b361a95959f",
+  "from": {
+    "agent": "change/timbers-action-signs-in-to-githubs-registry-too",
+    "worktree": "change/timbers-action-signs-in-to-githubs-registry-too",
+    "path": "/Users/chuck/.local/share/flume/places/59687754b972/change--timbers-action-signs-in-to-githubs-registry-too",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-25T10:05:59Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "3ab232e507c88d1c290f80dc0803bfc70c218327",
+    "on": "9e8f6c31ac20c76149c7acb27eaa5fd2ca6e7bbe",
+    "submissions": [
+      70
+    ]
+  },
+  "result": "passed",
+  "landed_as": "5ffeea866d20bba3eb10ef6e0b9615cb4a9393dd",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 122000,
+  "span": "00-c90932dfa1814831ebadb73e4d6f36c9-adb782577d3f8bdd-01"
+}

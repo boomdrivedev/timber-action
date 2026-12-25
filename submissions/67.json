@@ -1,0 +1,32 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 67,
+  "branch": "bolt/timbers-action-binds-the-registry-its-sign-in-names",
+  "head": "00c517aea6c6dffd50fceca5eb2cde03981fe1d8",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-25T02:15:21Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 6,
+  "state": "conflict",
+  "conflict": {
+    "paths": [
+      ".github/workflows/timber.yml",
+      ".moon/workspace.yml",
+      "README.md",
+      "action/src/run.test.ts",
+      "openspec/specs/action-release/spec.md"
+    ],
+    "with": []
+  },
+  "span": "00-30ad092d910e54c0be8c6cc9f3d13e40-cabbe15d81a7d928-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-25T02:15:40Z"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/timbers-action-binds-the-registry-its-sign-in-names",
+  "log": "sluice/log@1",
+  "base": "5ffeea866d20bba3eb10ef6e0b9615cb4a9393dd",
+  "verified": true,
+  "covered_by": {
+    "at": "5ffeea866d20bba3eb10ef6e0b9615cb4a9393dd",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 0
+  },
+  "window": 2,
+  "next_place": 5,
+  "next_candidate": 5,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "5ffeea866d20bba3eb10ef6e0b9615cb4a9393dd",
+  "made_from": "main",
+  "kept": "2026-12-25T10:08:10Z",
+  "pool_starts": {
+    "forge": [
+      4
+    ]
+  }
+}
