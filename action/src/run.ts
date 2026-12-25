@@ -36,7 +36,13 @@ import type { Dispatch } from "./dispatch.ts";
 import { writeDockerConfig } from "./docker.ts";
 import { type Event, readEvent } from "./event.ts";
 import { makeRunFolder, type RunFolder } from "./folder.ts";
-import { readsGithubRegistryToo, registryLogins, secondRegistryWords } from "./github-registry.ts";
+import {
+  namesGithubRegistry,
+  readsGithubRegistryToo,
+  registryLogins,
+  secondRegistryWords,
+  tokenReadsWords,
+} from "./github-registry.ts";
 import { inputVariable, readInputs } from "./inputs.ts";
 import { digestOf, install } from "./install.ts";
 import { type Asset, assetFor } from "./machine.ts";
@@ -178,7 +184,14 @@ export async function run(system: System): Promise<number> {
         : target.kind === "push"
           ? await runPush(system, output, target, repository.value.sha, timberRun)
           : await runClose(system, output, target, timberRun);
-    for (const words of failures) fail(words);
+    for (const words of failures) {
+      // timber's words stay first, and the outputs stay timber's own.
+      fail(
+        readsGithubRegistryToo(registry) && namesGithubRegistry(words)
+          ? `${words}\n${tokenReadsWords(repository.value.repository)}`
+          : words,
+      );
+    }
     return failures.length === 0 ? 0 : 1;
   } catch (thrown) {
     return fail(

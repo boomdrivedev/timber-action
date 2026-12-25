@@ -1548,3 +1548,114 @@ test("the one form: a publish with one component refused follows the other, and 
     "::error::timber publish exited 1: api: refused: api:image did not pass%0Anext: timber status",
   ]);
 });
+
+// The older versions on GitHub's registry, for an account that has left it
+// (github-registry-login).
+
+const oldStore = "OCI registry ghcr.io/acme-inc/shop/acme/web";
+/** A refusal by the store, in the form timber v0.24.6 prints it. */
+const refusedBy = (store: string) => ({
+  answer: "refused",
+  refused: { source: { seam: "store", profile: store }, why: "said", said: "denied\n" },
+});
+const tokenReads =
+  "this run reads ghcr.io with the job's own token, which reads the packages that acme/web publishes: grant the job packages: write, and for any other package give acme/web a role under Manage Actions access in the package's settings on GitHub";
+
+test("GitHub's registry: a push's follow moves a channel off a version published to ghcr.io", async () => {
+  let bindings = "";
+  const fake: FakeSystem = pusher((args) => {
+    if (args[0] === "publish") {
+      bindings = fake.text(`${root}/config/timber/config.toml`) ?? "";
+      return ok(published([version("web", "0.2.0")]));
+    }
+    const logins = loginsOf(fake.text(`${root}/docker/config.json`));
+    return logins["ghcr.io"]?.endsWith(":ghs_job")
+      ? ok(followed("web", { beta: "ok" }))
+      : { code: 1, stdout: printed(refusedBy(oldStore)), stderr: "" };
+  });
+  signsInTo(fake, hostedRegistry);
+  assert.equal(await run(fake), 0, fake.printed.join("\n"));
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [publishOf("main"), followOf("web", "0.2.0")],
+  );
+  assert.match(bindings, /^registry = "registry\.timber\.dev\/acme\/shop"$/m);
+  assert.ok(!bindings.includes("ghcr.io"));
+  assert.equal(outputs(fake).answer, "ok");
+});
+
+test("GitHub's registry: a refusal there says what the job's own token reads", async () => {
+  const publish = published([version("web", "0.2.0")]);
+  const follows = pusher((args) =>
+    args[0] === "publish"
+      ? ok(publish)
+      : { code: 1, stdout: printed(refusedBy(oldStore)), stderr: "" },
+  );
+  signsInTo(follows, hostedRegistry);
+  assert.equal(await run(follows), 1);
+  assert.deepEqual(errors(follows), [
+    `::error::timber follow 0.2.0 of web answered refused by store (${oldStore}): said%0Adenied%0A${tokenReads}`,
+  ]);
+  assert.deepEqual(outputs(follows), {
+    answer: "refused",
+    result: publish.trim(),
+    published: '{"web":{"version":"0.2.0","tag":"v0.2.0"}}',
+  });
+
+  const refusal = printed({
+    ...errorOf("refused", `the store ${oldStore} refused the read of 1.2.0: denied`, [
+      "timber status",
+    ]),
+    drive: "d1",
+  });
+  const applies = runner({ drive: "d1", environment: "staging" }, (args) =>
+    args[0] === "apply"
+      ? { code: 1, stdout: refusal, stderr: "" }
+      : staging(ok(statusSays([installed(shouldRun("1.2.0"))])))(args),
+  );
+  signsInTo(applies, hostedRegistry);
+  assert.equal(await run(applies), 1);
+  assert.deepEqual(errors(applies), [
+    `::error::timber apply answered refused: the store ${oldStore} refused the read of 1.2.0: denied%0Anext: timber status%0A${tokenReads}`,
+  ]);
+  assert.deepEqual(outputs(applies), { answer: "refused", result: refusal.trim() });
+});
+
+test("GitHub's registry: no other failure gains the line", async () => {
+  // A publish refused by the account's own store.
+  const newStore = "OCI registry registry.timber.dev/acme/shop/acme/web";
+  const publishes = pusher(() => ({
+    code: 1,
+    stdout: printed(refusedBy(newStore)),
+    stderr: "",
+  }));
+  signsInTo(publishes, hostedRegistry);
+  assert.equal(await run(publishes), 1);
+  assert.deepEqual(errors(publishes), [
+    `::error::timber publish answered refused by store (${newStore}): said%0Adenied`,
+  ]);
+
+  // A refusal on ghcr.io, for an account that is on ghcr.io.
+  const same = pusher(() => ({ code: 1, stdout: printed(refusedBy(oldStore)), stderr: "" }));
+  assert.equal(await run(same), 1);
+  assert.deepEqual(errors(same), [
+    `::error::timber publish answered refused by store (${oldStore}): said%0Adenied`,
+  ]);
+
+  // Two follows that fail, of which the second alone names ghcr.io/.
+  const follows = pusher((args) =>
+    args[0] === "publish"
+      ? ok(published([version("web", "0.2.0"), version("api", "1.1.0")]))
+      : {
+          code: 1,
+          stdout: printed(refusedBy(args[3] === "web" ? newStore : oldStore)),
+          stderr: "",
+        },
+  );
+  signsInTo(follows, hostedRegistry);
+  assert.equal(await run(follows), 1);
+  assert.deepEqual(errors(follows), [
+    `::error::timber follow 0.2.0 of web answered refused by store (${newStore}): said%0Adenied`,
+    `::error::timber follow 1.1.0 of api answered refused by store (${oldStore}): said%0Adenied%0A${tokenReads}`,
+  ]);
+});
