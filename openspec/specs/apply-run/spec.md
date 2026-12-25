@@ -48,11 +48,12 @@ the checkout.
 ### Requirement: The action writes the registry's login for the run
 
 The action SHALL write a Docker configuration in a folder of the run's
-own, whose `auths` holds the host of the sign-in's registry alone, with
-`registry-username` and `registry-password`. Where the answer marks the
-registry `hosted`, the cloud's own, `auths` SHALL hold no host, since
-timber signs in there with the job's identity. The file SHALL be readable
-and writable by the runner's user alone.
+own, readable and writable by the runner's user alone. Its `auths` SHALL
+hold the host of the sign-in's registry, with `registry-username` and
+`registry-password`, but not where the answer marks the registry
+`hosted`, the cloud's own, where timber signs in with the job's identity.
+It SHALL hold `ghcr.io` too, with the job's own token, where the
+sign-in's registry is on another host. It SHALL hold no other host.
 
 #### Scenario: GitHub's registry with the job's token
 
@@ -62,7 +63,12 @@ and writable by the runner's user alone.
 #### Scenario: The cloud's own registry
 
 - **WHEN** the sign-in names `registry.timber.dev/acme` and `shop` with `hosted` true
-- **THEN** the run's Docker configuration names no registry, and the bindings name `registry.timber.dev/acme/shop`
+- **THEN** the run's Docker configuration names `ghcr.io` alone, with the job's own token, and the bindings name `registry.timber.dev/acme/shop`
+
+#### Scenario: Another outside registry
+
+- **WHEN** the sign-in names `registry.example.com/acme` and `shop` with `hosted` false
+- **THEN** the run's Docker configuration names `registry.example.com` and `ghcr.io`, and no other registry
 
 ### Requirement: The action applies the dispatched environment once
 
