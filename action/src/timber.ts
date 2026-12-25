@@ -43,7 +43,7 @@ import type { Dispatch } from "./dispatch.ts";
 import type { RunFolder } from "./folder.ts";
 import type { Ran } from "./system.ts";
 
-export const kinds = ["ok", "refused", "unreadable", "absent"] as const;
+const kinds = ["ok", "refused", "unreadable", "absent"] as const;
 export type Kind = (typeof kinds)[number];
 
 /**

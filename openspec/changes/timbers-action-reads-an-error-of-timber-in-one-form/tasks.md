@@ -17,7 +17,7 @@ design.md's "Facts for the builder to check again" first.
 
 ## 2. The push action
 
-- [ ] 2.1 In `action/src/cache-push.ts`, drop the file's own `kindOf` for the one of `timber.ts`, and correct its first comment. In `action/src/cache-push.test.ts`, test in the new form: a whole refusal; an entry refused beside one pushed, named by its build, with its command; an entry absent with exit 0, which fails nothing. Verify with `sluice exec main -- node --test action/src/cache-push.test.ts`, whose tests of today's form stay as they are.
+- [x] 2.1 In `action/src/cache-push.ts`, drop the file's own `kindOf` for the one of `timber.ts`, and correct its first comment. In `action/src/cache-push.test.ts`, test in the new form: a whole refusal; an entry refused beside one pushed, named by its build, with its command; an entry absent with exit 0, which fails nothing. Verify with `sluice exec main -- node --test action/src/cache-push.test.ts`, whose tests of today's form stay as they are.
 - [ ] 2.2 In `action/src/cache-run.test.ts`, test that an entry refused in the new form sets `answer` and `result`, and ends the log with its message and its command. Verify with `sluice exec main -- node --test --test-name-pattern "^the one form: " action/src/cache-run.test.ts`.
 
 ## 3. The README
