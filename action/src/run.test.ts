@@ -58,6 +58,7 @@ function runner(
     GITHUB_STATE: "/runner/state",
     GITHUB_SERVER_URL: "https://github.com",
     GITHUB_REPOSITORY: "acme/web",
+    GITHUB_ACTOR: "hubot",
     GITHUB_SHA: sha,
     RUNNER_TEMP: "/runner/temp",
     RUNNER_OS: "Linux",
@@ -68,6 +69,7 @@ function runner(
     "INPUT_REGISTRY-USERNAME": "octocat",
     "INPUT_REGISTRY-PASSWORD": "ghs_password",
     INPUT_TOKEN: "ghs_token",
+    "INPUT_GITHUB-TOKEN": "ghs_job",
     INPUT_CREDENTIALS: "onepassword=ops_ab\n",
   });
   fake.placeFolder("/runner");
@@ -182,10 +184,11 @@ test("an apply answered ok sets the outputs, and the step succeeds", async () =>
   assert.equal(ran?.env.INPUT_TOKEN, undefined);
   assert.deepEqual(outputs(fake), { answer: "ok", result: answer.trim() });
   // The masks come before anything else the run prints.
-  assert.deepEqual(fake.printed.slice(0, 3), [
+  assert.deepEqual(fake.printed.slice(0, 4), [
     "::add-mask::ops_ab",
     "::add-mask::ghs_password",
     "::add-mask::ghs_token",
+    "::add-mask::ghs_job",
   ]);
   assert.equal(fake.printed.filter((line) => line.startsWith("::error::")).length, 0);
   assert.deepEqual(
@@ -1227,14 +1230,40 @@ function reading(make: (answers: () => Ran) => FakeSystem) {
   return { fake, found };
 }
 
+/** Each login of a Docker configuration's text, `<username>:<password>` by its host. */
+function loginsOf(text: string | undefined): Record<string, string> {
+  const { auths } = JSON.parse(text ?? "") as { auths: Record<string, { auth: string }> };
+  return Object.fromEntries(
+    Object.entries(auths).map(([host, { auth }]) => [
+      host,
+      Buffer.from(auth, "base64").toString("utf8"),
+    ]),
+  );
+}
+
+/** Has the runner's timber tell what it finds each time it runs, before it answers. */
+function eachTimberRun(fake: FakeSystem, tell: (command: string) => void): void {
+  const answers = fake.programs.get(timber);
+  fake.programs.set(timber, (args, options, system) => {
+    tell(args[0] ?? "");
+    return answers?.(args, options, system) ?? assert.fail("no timber");
+  });
+}
+
+const hostedRegistry = { name: "registry.timber.dev/acme", path: "shop", hosted: true };
+const secondRegistry =
+  "timber-action signs in to ghcr.io too, with the job's own token, for each version that was published there";
+
 test("the sign-in's registry is the one the bindings and the login name", async () => {
   const { fake, found } = reading(pusher);
   fake.setEnv("TIMBER_REGISTRY", "ghcr.io/other/timber");
   signsInTo(fake, { name: "registry.example.com/acme-inc", path: "shop", hosted: false });
   assert.equal(await run(fake), 0);
   assert.match(found.bindings, /^registry = "registry\.example\.com\/acme-inc\/shop"$/m);
-  const auth = Buffer.from("octocat:ghs_password").toString("base64");
-  assert.deepEqual(JSON.parse(found.docker), { auths: { "registry.example.com": { auth } } });
+  assert.deepEqual(loginsOf(found.docker), {
+    "registry.example.com": "octocat:ghs_password",
+    "ghcr.io": "hubot:ghs_job",
+  });
   assert.ok(fake.printed.some((line) => line.includes("registry.example.com/acme-inc/shop")));
   // One sign-in, for the push's drive, before the first download, file or process.
   assert.deepEqual(
@@ -1260,12 +1289,94 @@ test("the sign-in's registry is the one the bindings and the login name", async 
   }
 });
 
-test("a hosted registry gets no login", async () => {
+test("GitHub's registry: an account on the cloud's own registry logs in to ghcr.io alone, on a dispatched apply, a dispatched follow, a push and a deleted branch", async () => {
+  const publishes = (args: readonly string[]) =>
+    ok(
+      args[0] === "publish"
+        ? published([version("web", "0.2.0")])
+        : followed("web", { beta: "ok" }),
+    );
+  const runs: [FakeSystem, string[]][] = [
+    [
+      runner(
+        { drive: "d1", environment: "staging" },
+        staging(ok(statusSays([installed(shouldRun("1.2.0"))]))),
+      ),
+      ["status", "verify", "apply"],
+    ],
+    [runner({ drive: "d1", component: "web", after: "beta" }, publishes), ["follow"]],
+    [pusher(publishes), ["publish", "follow"]],
+    [
+      deleter(() =>
+        ok(printed({ answer: "ok", value: { branch: bolt, closed: [] }, drive: "d1" })),
+      ),
+      ["close"],
+    ],
+  ];
+  for (const [fake, commands] of runs) {
+    signsInTo(fake, hostedRegistry);
+    const ran: string[] = [];
+    eachTimberRun(fake, (command) => {
+      ran.push(command);
+      assert.deepEqual(loginsOf(fake.text(`${root}/docker/config.json`)), {
+        "ghcr.io": "hubot:ghs_job",
+      });
+      assert.match(
+        fake.text(`${root}/config/timber/config.toml`) ?? "",
+        /^registry = "registry\.timber\.dev\/acme\/shop"$/m,
+      );
+    });
+    assert.equal(await run(fake), 0, fake.printed.join("\n"));
+    assert.deepEqual(ran, commands);
+    assert.equal(fake.printed.filter((line) => line === secondRegistry).length, 1);
+  }
+});
+
+test("GitHub's registry: an account on ghcr.io has the one login and the log that it had", async () => {
   const { fake, found } = reading(pusher);
-  signsInTo(fake, { name: "registry.timber.dev/acme", path: "shop", hosted: true });
   assert.equal(await run(fake), 0);
-  assert.match(found.bindings, /^registry = "registry\.timber\.dev\/acme\/shop"$/m);
-  assert.deepEqual(JSON.parse(found.docker), { auths: {} });
+  assert.deepEqual(loginsOf(found.docker), { "ghcr.io": "octocat:ghs_password" });
+  assert.deepEqual(
+    fake.printed.filter((line) => line.includes("ghcr.io")),
+    [
+      "timber-action takes the registry ghcr.io/acme-inc/shop, which the sign-in of the drive d1 names",
+    ],
+  );
+});
+
+test("GitHub's registry: the job's own token is in its mask and the Docker configuration alone", async () => {
+  // The token as it is, and as a login or a header would hold it.
+  const forms = [
+    "ghs_job",
+    Buffer.from("hubot:ghs_job").toString("base64"),
+    Buffer.from("x-access-token:ghs_job").toString("base64"),
+  ];
+  const holds = (text: string) => forms.some((form) => text.includes(form));
+  const docker = `${root}/docker/config.json`;
+  const applies = withSetup("proto");
+  const publishes = pusher((args) =>
+    ok(
+      args[0] === "publish"
+        ? published([version("web", "0.2.0")])
+        : followed("web", { beta: "ok" }),
+    ),
+  );
+  for (const fake of [applies, publishes]) {
+    signsInTo(fake, hostedRegistry);
+    const holding = new Set<string>();
+    const look = () => {
+      for (const path of fake.files.keys()) if (holds(fake.text(path) ?? "")) holding.add(path);
+    };
+    eachTimberRun(fake, look);
+    assert.equal(await run(fake), 0);
+    look();
+    assert.deepEqual([...holding], [docker]);
+    for (const ran of fake.actsOf("run")) {
+      assert.ok(!holds(JSON.stringify([ran.program, ran.args, ran.env])), ran.program);
+    }
+    assert.ok(!holds(JSON.stringify([fake.actsOf("send"), fake.actsOf("append")])));
+    assert.deepEqual(fake.printed.filter(holds), ["::add-mask::ghs_job"]);
+  }
 });
 
 test("an account that names no registry is refused before any download, file or process", async () => {
