@@ -741,3 +741,93 @@ test("the one form: a command's error that is a text, or that names no kind, is 
     });
   }
 });
+
+const beside = (error: { error: unknown }, name: Record<string, unknown>) => ({
+  ...error,
+  ...name,
+});
+const channelRefused = (name: string, next: string[]) =>
+  beside(errorOf("refused", `main may not promote web/${name}`, next), {
+    channel: { component: "web", name },
+  });
+const twoRefused = followed([
+  channelRefused("prod", ["timber policy"]),
+  channelRefused("beta", ["timber status"]),
+]);
+const twoRefusedWords =
+  "web/prod: refused: main may not promote web/prod\nnext: timber policy\nweb/beta: refused: main may not promote web/beta\nnext: timber status";
+
+test("the one form: a part of a follow, each of two channels refused, gives its command after its own message", () => {
+  assert.deepEqual(readFollow({ code: 1, stdout: twoRefused, stderr: "" }, "prod", "web"), {
+    answer: "refused",
+    result: twoRefused.trim(),
+    failed: `timber follow exited 1: ${twoRefusedWords}`,
+  });
+});
+
+test("the one form: a part of a follow of a version, each of two channels refused, gives its command after its own message", () => {
+  assert.deepEqual(readVersionFollow({ code: 1, stdout: twoRefused, stderr: "" }, web), {
+    kind: "refused",
+    failed: `timber follow 0.2.0 of web exited 1: ${twoRefusedWords}`,
+  });
+});
+
+test("the one form: a part of a publish, its policy unreadable, fails with the policy's message", () => {
+  const stdout = printed({
+    answer: "ok",
+    value: { policy: errorOf("unreadable", "policy.toml does not parse"), components: [] },
+    drive: "d1",
+  });
+  assert.deepEqual(readPublish({ code: 3, stdout, stderr: "" }), {
+    kind: "unreadable",
+    result: stdout.trim(),
+    releases: [],
+    failed: "timber publish exited 3: the policy: unreadable: policy.toml does not parse",
+  });
+});
+
+test("the one form: a part of a publish, one component refused, leaves the version of the other", () => {
+  const api = beside(errorOf("refused", "api:image did not pass", ["timber status"]), {
+    component: "api",
+  });
+  const stdout = published([version("web", "0.2.0", "v0.2.0"), api]);
+  assert.deepEqual(readPublish({ code: 1, stdout, stderr: "" }), {
+    kind: "refused",
+    result: stdout.trim(),
+    releases: [web],
+    failed: "timber publish exited 1: api: refused: api:image did not pass\nnext: timber status",
+  });
+});
+
+const shouldIn = (stdout: string, code = 0) =>
+  readShould({ code, stdout, stderr: "" }, "staging", undefined, undefined);
+
+test("the one form: a part of a status, or the whole of it, that is an error names no version, with its message", () => {
+  assert.deepEqual(shouldIn(printed(errorOf("refused", "no such drive", ["timber status"])), 1), {
+    ok: false,
+    words: "timber status answered refused: no such drive\nnext: timber status",
+  });
+  assert.deepEqual(shouldIn(statusWith(errorOf("unreadable", "policy.toml does not parse"))), {
+    ok: false,
+    words: "timber status's installations answered unreadable: policy.toml does not parse",
+  });
+  assert.deepEqual(
+    shouldIn(
+      statusOf([
+        installation("staging", "control-plane", errorOf("unreadable", "the store hung up")),
+      ]),
+    ),
+    {
+      ok: false,
+      words: "timber status cannot say what staging should run: unreadable: the store hung up",
+    },
+  );
+});
+
+test("the one form: a part of an apply's reads, a verify refused, names no revision, with its message", () => {
+  const stdout = printed(errorOf("refused", "no signer signed 1.2.0", ["timber policy"]));
+  assert.deepEqual(readRevision({ code: 1, stdout, stderr: "" }), {
+    ok: false,
+    words: "timber verify answered refused: no signer signed 1.2.0\nnext: timber policy",
+  });
+});
