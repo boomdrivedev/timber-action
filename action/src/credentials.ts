@@ -81,8 +81,8 @@ export function noValueWords({ name, line }: NoValue): string {
 
 /**
  * Asks the runner to mask each credential's value and each other secret,
- * the registry's password and the token, before the run prints anything
- * else.
+ * the registry's password, the checkout's token and the job's own token,
+ * before the run prints anything else.
  */
 export function askMasks(
   system: System,

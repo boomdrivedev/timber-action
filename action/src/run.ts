@@ -7,11 +7,13 @@
 // names the run's one registry (cloud-sign-in), the run's folder, a line
 // for each credential with no value, which names no credential for the
 // run, timber, the checkout at the run's commit, the credentials with
-// values, timber's bindings and the registry's login, and then the
-// target's run: a dispatch's one command; a
-// push's publish of its branch and the follow of each version it named on
-// that branch; or a deleted branch's one close. Their answers are the
-// step's outputs, and the folder is removed whatever the answer. An
+// values, timber's bindings and the run's logins, to its one registry
+// where that is not the cloud's own, and to GitHub's registry with the
+// job's own token where the one registry is on another host
+// (github-registry-login), and then the target's run: a dispatch's one
+// command; a push's publish of its branch and the follow of each version
+// it named on that branch; or a deleted branch's one close. Their answers
+// are the step's outputs, and the folder is removed whatever the answer. An
 // environment's dispatch runs in this order: timber status, where the
 // installation of the environment, and of the dispatched channel where the
 // dispatch names one, is found and its setup's names checked, each name
@@ -34,6 +36,13 @@ import type { Dispatch } from "./dispatch.ts";
 import { writeDockerConfig } from "./docker.ts";
 import { type Event, readEvent } from "./event.ts";
 import { makeRunFolder, type RunFolder } from "./folder.ts";
+import {
+  namesGithubRegistry,
+  readsGithubRegistryToo,
+  registryLogins,
+  secondRegistryWords,
+  tokenReadsWords,
+} from "./github-registry.ts";
 import { inputVariable, readInputs } from "./inputs.ts";
 import { digestOf, install } from "./install.ts";
 import { type Asset, assetFor } from "./machine.ts";
@@ -106,14 +115,19 @@ export async function run(system: System): Promise<number> {
 
   // The sign-in names the run's one registry, before anything is
   // downloaded, written or run.
-  askMasks(system, credentials.value.credentials, [inputs.value.password, inputs.value.token]);
+  askMasks(system, credentials.value.credentials, [
+    inputs.value.password,
+    inputs.value.token,
+    inputs.value.githubToken,
+  ]);
   const drive = target.kind === "dispatch" ? target.dispatch.drive : target.drive;
   const signedIn = await signIn(system, env, drive);
   if (!signedIn.ok) return fail(signedIn.words);
-  const { registry, hosted } = signedIn.value;
+  const { registry } = signedIn.value;
   system.print(
     `timber-action takes the registry ${registry.address}, which the sign-in of the drive ${drive} names`,
   );
+  if (readsGithubRegistryToo(registry)) system.print(secondRegistryWords());
 
   const folder = await makeRunFolder(system);
   if (!folder.ok) return fail(folder.words);
@@ -138,13 +152,7 @@ export async function run(system: System): Promise<number> {
     await writeDockerConfig(
       system,
       run.docker,
-      hosted
-        ? undefined
-        : {
-            host: registry.host,
-            username: inputs.value.username,
-            password: inputs.value.password,
-          },
+      registryLogins(signedIn.value, inputs.value, env.GITHUB_ACTOR ?? ""),
     );
     await system.makeFolder(run.state, 0o700);
     await system.makeFolder(run.data, 0o700);
@@ -176,7 +184,14 @@ export async function run(system: System): Promise<number> {
         : target.kind === "push"
           ? await runPush(system, output, target, repository.value.sha, timberRun)
           : await runClose(system, output, target, timberRun);
-    for (const words of failures) fail(words);
+    for (const words of failures) {
+      // timber's words stay first, and the outputs stay timber's own.
+      fail(
+        readsGithubRegistryToo(registry) && namesGithubRegistry(words)
+          ? `${words}\n${tokenReadsWords(repository.value.repository)}`
+          : words,
+      );
+    }
     return failures.length === 0 ? 0 : 1;
   } catch (thrown) {
     return fail(

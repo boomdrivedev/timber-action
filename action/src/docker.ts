@@ -1,7 +1,7 @@
-// The registry's login for the run: a Docker configuration in the run's
-// DOCKER_CONFIG, whose auths holds the registry's host alone, readable and
-// writable by the runner's user alone. timber reads it in place of
-// ~/.docker. The cloud's own registry gets no login here: timber signs in
+// The run's logins to its registries: a Docker configuration in the run's
+// DOCKER_CONFIG, whose auths holds the host of each login it is given and no
+// other, readable and writable by the runner's user alone. timber reads it
+// in place of ~/.docker. The cloud's own registry gets no login: timber signs in
 // there with the job's identity
 // (docker-credential-timber-signs-in-to-the-clouds-registry).
 
@@ -15,12 +15,11 @@ export interface Login {
   readonly password: string;
 }
 
-/** The text of the run's docker/config.json, its auths empty where the run logs in to no registry. */
-export function renderDockerConfig(login: Login | undefined): string {
+/** The text of the run's docker/config.json, one of its auths for each login, and none where there is no login. */
+export function renderDockerConfig(logins: readonly Login[]): string {
   const auths: Record<string, { auth: string }> = {};
-  if (login !== undefined) {
-    const auth = Buffer.from(`${login.username}:${login.password}`, "utf8").toString("base64");
-    auths[login.host] = { auth };
+  for (const { host, username, password } of logins) {
+    auths[host] = { auth: Buffer.from(`${username}:${password}`, "utf8").toString("base64") };
   }
   return `${JSON.stringify({ auths }, null, 2)}\n`;
 }
@@ -29,10 +28,10 @@ export function renderDockerConfig(login: Login | undefined): string {
 export async function writeDockerConfig(
   system: System,
   folder: string,
-  login: Login | undefined,
+  logins: readonly Login[],
 ): Promise<string> {
   await system.makeFolder(folder, 0o700);
   const path = join(folder, "config.json");
-  await system.writeFile(path, renderDockerConfig(login), 0o600);
+  await system.writeFile(path, renderDockerConfig(logins), 0o600);
   return path;
 }

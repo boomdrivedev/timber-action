@@ -5,13 +5,17 @@
 // as a private repository that answers the action's token alone, and the
 // timber release's asset; it gives the job its identity token, and stands
 // in for the cloud at TIMBER_CLOUD, whose answer to the sign-in names the
-// registry. timber is a stand-in that answers status and verify as
+// registry that the job chooses. timber is a stand-in that answers status and verify as
 // timber does, verify for the drive that TIMBER_DRIVE names alone, and
 // whose apply makes the check that timber's alchemy adapter makes
 // before it runs alchemy (`at_revision = true`, in timber's
 // crates/timber/src/profiles/target/adapter/mod.rs): the checkout's
 // head is the revision the version names, and no tracked file holds a
-// change; otherwise it refuses naming both revisions.
+// change; otherwise it refuses naming both revisions. Where the job says
+// that its version is on ghcr.io, verify and apply are refused by the store
+// there, unless the run's Docker configuration logs in to ghcr.io with the
+// job's own token, and to registry.timber.dev not at all
+// (github-registry-login).
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -30,6 +34,7 @@ import type { Fetched } from "./system.ts";
 
 const repository = "acme/control-plane";
 const token = "ghs_token";
+const jobToken = "ghs_job";
 const tag = "v0.19.0";
 const asset = "timber-x86_64-linux.tar.gz";
 const program = "alchemy.run.ts";
@@ -62,6 +67,16 @@ function git(folder: string, ...args: string[]): string {
   }).trim();
 }
 
+/** The registry of the drive's account, as the cloud names it. */
+interface AccountRegistry {
+  readonly name: string;
+  readonly path: string;
+  readonly hosted: boolean;
+}
+const onGithub: AccountRegistry = { name: "ghcr.io/acme", path: "shop", hosted: false };
+/** The registry that the running job's sign-in names. The tests run one at a time. */
+let accountRegistry = onGithub;
+
 /** What GitHub and the cloud answer the job's sign-in, by path, each to its bearer alone. */
 const signIn: Readonly<Record<string, { bearer: string; answer: object }>> = {
   "/token": { bearer: "Bearer id-bearer", answer: { count: 1, value: "id-token" } },
@@ -71,7 +86,9 @@ const signIn: Readonly<Record<string, { bearer: string; answer: object }>> = {
       token: "sync-token",
       store: "timber_d1",
       expires_at: "2026-12-22T10:00:00Z",
-      registry: { name: "ghcr.io/acme", path: "shop", hosted: false },
+      get registry() {
+        return accountRegistry;
+      },
     },
   },
 };
@@ -135,8 +152,16 @@ after(async () => {
   await rm(scratch, { recursive: true, force: true });
 });
 
+/** How a job differs from one whose account is on ghcr.io. */
+interface Account {
+  /** The registry that the job's sign-in names. */
+  readonly registry?: AccountRegistry;
+  /** Whether timber reads 1.2.0 from ghcr.io with the job's own token alone. */
+  readonly reads?: boolean;
+}
+
 /** The stand-in timber: status and verify answer as given, and apply checks the checkout as the alchemy adapter does. */
-function standIn(verify: object): string {
+function standIn(verify: object, reads: boolean): string {
   const status = {
     answer: "ok",
     value: {
@@ -159,6 +184,7 @@ function standIn(verify: object): string {
   return `#!${process.execPath}
 const { execFileSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
 const [command] = process.argv.slice(2);
 const say = (answer, code) => {
   process.stdout.write(JSON.stringify(answer, null, 2) + "\\n");
@@ -166,7 +192,14 @@ const say = (answer, code) => {
 };
 const git = (...args) => execFileSync("git", ["-C", process.cwd(), ...args], { encoding: "utf8" }).trim();
 const refused = (said) => say({ answer: "refused", refused: { source: { seam: "target", profile: "alchemy" }, what: "version 1.2.0", why: "said", said } }, 1);
-if (command === "status") say(${JSON.stringify(status)}, 0);
+const readsOldStore = () => {
+  const { auths } = JSON.parse(readFileSync(join(process.env.DOCKER_CONFIG, "config.json"), "utf8"));
+  const login = Buffer.from(auths["ghcr.io"]?.auth ?? "", "base64").toString("utf8");
+  return login === ${JSON.stringify(`hubot:${jobToken}`)} && auths["registry.timber.dev"] === undefined;
+};
+if (${reads} && (command === "verify" || command === "apply") && !readsOldStore())
+  say({ answer: "refused", refused: { source: { seam: "store", profile: "OCI registry ghcr.io/acme/shop/${repository}" }, why: "said", said: "denied" } }, 1);
+else if (command === "status") say(${JSON.stringify(status)}, 0);
 else if (command === "verify" && process.env.TIMBER_DRIVE !== "d1") say({ answer: "absent", absent: { what: "version 1.2.0" } }, 4);
 else if (command === "verify") { const verify = ${JSON.stringify(verify)}; say(verify, verify.answer === "ok" ? 0 : 1); }
 else if (command === "apply") {
@@ -189,11 +222,16 @@ class Job extends NodeSystem {
     this.folder = join(scratch, name);
   }
 
-  async start(verify: object): Promise<void> {
+  async start(verify: object, account: Account = {}): Promise<void> {
+    accountRegistry = account.registry ?? onGithub;
     await mkdir(join(this.folder, "temp"), { recursive: true });
     await mkdir(join(this.folder, "home"));
     await mkdir(join(this.folder, "archive"));
-    await writeFile(join(this.folder, "archive", "timber"), standIn(verify), { mode: 0o755 });
+    await writeFile(
+      join(this.folder, "archive", "timber"),
+      standIn(verify, account.reads ?? false),
+      { mode: 0o755 },
+    );
     execFileSync("tar", [
       "-czf",
       join(this.folder, asset),
@@ -219,6 +257,7 @@ class Job extends NodeSystem {
       GITHUB_STATE: join(this.folder, "state"),
       GITHUB_SERVER_URL: origin,
       GITHUB_REPOSITORY: repository,
+      GITHUB_ACTOR: "hubot",
       GITHUB_SHA: head,
       RUNNER_TEMP: join(this.folder, "temp"),
       RUNNER_OS: "Linux",
@@ -230,6 +269,7 @@ class Job extends NodeSystem {
       "INPUT_REGISTRY-USERNAME": "octocat",
       "INPUT_REGISTRY-PASSWORD": "ghs_password",
       INPUT_TOKEN: token,
+      "INPUT_GITHUB-TOKEN": jobToken,
       INPUT_CREDENTIALS: "",
     };
   }
@@ -305,4 +345,37 @@ test("an apply on main's head, where the reads name no revision, is refused by t
   assert.equal(outputs.answer, "refused");
   const said = JSON.parse(outputs.result ?? "").refused.said as string;
   assert.match(said, new RegExp(`is at ${head}, and version 1\\.2\\.0 is of ${version}`));
+});
+
+test("GitHub's registry: an apply of an older version reads it from ghcr.io, for an account on the cloud's own registry", async () => {
+  const job = new Job("older");
+  await job.start(
+    {
+      answer: "ok",
+      value: {
+        component: "control-plane",
+        version: "1.2.0",
+        tag: "control-plane-v1.2.0",
+        revision: version,
+        index: "sha256:1",
+      },
+    },
+    {
+      registry: { name: "registry.timber.dev/acme", path: "shop", hosted: true },
+      reads: true,
+    },
+  );
+  assert.equal(await run(job), 0, job.log.join("\n"));
+  const outputs = await job.outputs();
+  assert.equal(outputs.answer, "ok");
+  assert.deepEqual(JSON.parse(outputs.result ?? ""), {
+    answer: "ok",
+    value: { head: version, program: landed },
+  });
+  assert.ok(
+    job.log.includes(
+      `timber-action applies production at 1.2.0 of control-plane, its revision ${version}`,
+    ),
+    job.log.join("\n"),
+  );
 });
