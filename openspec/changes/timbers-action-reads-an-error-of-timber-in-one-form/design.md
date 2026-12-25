@@ -166,8 +166,11 @@ from theirs.
    this repository needs, since no version of the action runs the new timber
    before step 3. It also waits on headwater, which reads timber on each
    computer.
-3. A commit moves `action/release.json` to that timber, as
-   `feat(action)`. Not before 1 and 2. Workflows then run the new form.
+3. A commit on the branch of version 2 moves `action/release.json` to that
+   timber, as `feat(action)`. Not before 1 and 2. Version 1 stays on timber
+   0.24, which prints today's form, for good: version 2 is the first that
+   installs a timber of the new form. The workflows that name `v2` then run
+   it.
 4. A later change drops today's form: the second half of `kindOf` and
    `reasonWords`, the old answers in the tests, and the requirement "The
    action reads the form before it too". Not before `release.json` names a
