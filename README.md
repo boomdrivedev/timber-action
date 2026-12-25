@@ -163,6 +163,12 @@ timber prints no answer, the push sets no output, and fails naming
 timber's exit code and its standard error. A failed push fails the checks
 job.
 
+A failed step shows timber's message and then each command that helps, on a
+line of its own as `next: <command>`. An error in `result` is an object
+`error` with `kind`, `message` and `next`. From a timber before that form,
+it names its kind in its own `answer`, with the reason beside it. The output
+`answer` is `unreadable` for a kind that the action does not know.
+
 ## The dispatch
 
 The action reads what to do from the dispatch's inputs, not from its own:
@@ -376,6 +382,12 @@ installations did not all last report one version, is `ok`. Where the
 publish or a deleted branch's close prints no answer, the action sets no
 output, and fails naming timber's exit code and its standard error.
 
+A failed step shows timber's message and then each command that helps, on a
+line of its own as `next: <command>`. An error in `result` is an object
+`error` with `kind`, `message` and `next`. From a timber before that form,
+it names its kind in its own `answer`, with the reason beside it. The output
+`answer` is `unreadable` for a kind that the action does not know.
+
 ## The drive's store
 
 Before it downloads anything, the run signs in to timber's cloud once,
@@ -399,7 +411,7 @@ action and for timber alike.
 
 timber reads each channel from the drive's timber store, and records each
 publish and each move there. A job reaches the store by its own identity.
-The timber release that this action installs, `timber-e6edd1c`, carries
+The timber release that this action installs, `v0.24.6`, carries
 timber's sync of the drive's store by the job's identity (`6bd0536e`). So
 the publish and the follows of a push's run move the drive's channels,
 and a dispatched apply reads the channel's head that a push's run wrote.
@@ -442,24 +454,18 @@ file's shape is sluice-action's: one shape for both actions.
 
 ```json
 {
-  "timber": "timber-e6edd1c",
+  "timber": "v0.24.6",
   "assets": {
-    "timber-x86_64-linux.tar.gz": "819848ed…",
-    "timber-aarch64-linux.tar.gz": "b72b106e…",
-    "timber-aarch64-darwin.tar.gz": "9316a897…"
+    "timber-x86_64-linux.tar.gz": "c415754f…",
+    "timber-aarch64-linux.tar.gz": "10eb9bcf…",
+    "timber-aarch64-darwin.tar.gz": "e68a453f…"
   }
 }
 ```
 
-The pin names timber's fix build `timber-e6edd1c`, built at timber's
-`e6edd1c`, one GitHub prerelease with an archive for each system timber
-runs on (`every-family-tool-has-a-command-line-for-each-system-and-a-site`).
-timber's versions after `v0.19.0` have no GitHub release. `e6edd1c` is
-timber's `09e0fce` with the gate that builds the macOS archive (#253):
-its publish runs no build tool (`a-publish-runs-no-build-tool`), and it
-writes versions 1 to 3 of timber's store from the schema set `a18422e`
-of `boomdrivedev/schemas`, each of which production's cloud speaks
-(`each-tool-offers-only-schema-versions-the-cloud-speaks`).
+The pin names timber's release `v0.24.6`, built at timber's `a957b9ad`,
+one GitHub release with an archive for each system timber runs on
+(`every-family-tool-has-a-command-line-for-each-system-and-a-site`).
 
 A maintainer moves the pin on a branch:
 
@@ -483,15 +489,13 @@ three assets and no other, or names `v0.0.0`, and where
 
 Each landing on main that changes `action.yml`, `*/action.yml` or
 `action/**` is a version of the action. On each push of main,
-`.github/workflows/timber.yml` runs timber's action, with the drive from
-its one variable, `TIMBER_DRIVE`, and the registry from the job's sign-in.
-`timber init actions` writes the file from `.config/timber.toml`. While
-timber's releases are stuck, its one step names timber-action's commit
-`b88205d` by its full hash, which takes no `registry` and whose release
-file names timber's fix build `timber-e6edd1c`. A later commit names the
-action's major again, as timber writes it, once a major that takes no
-`registry` installs a timber release that carries `timber init actions`
-and the `draft` key of `github_release`. timber's
+`.github/workflows/timber.yml` runs timber's action, with the drive and
+the registry from the repository variables `TIMBER_DRIVE` and
+`TIMBER_REGISTRY`. `timber init actions` writes the file from
+`.config/timber.toml`. Its one step names the action as `@v1`, as timber
+writes it. Two of its inputs differ from timber's file: `registry`, which
+`v1` requires, and `credentials`, which holds the stored token below and
+not the job's own. timber's
 publish names the version under `cliff.toml`, from the Conventional
 Commits since the newest tag `v<x.y.z>` that the landed commit reaches,
 and pushes the tag `v<x.y.z>` on the commit that main landed. No file of
@@ -566,7 +570,7 @@ A fix build holds each of the three archives, as a version's release
 does. The script refuses a fix build that lacks any of them, naming
 each, and writes nothing. Each workflow that the stuck
 release stops uses the action at a commit whose pin names the fix build,
-by its full hash, as `timber.yml` does. Once timber's next version has a
+by its full hash. Once timber's next version has a
 release, the pin moves to its tag.
 
 ## License

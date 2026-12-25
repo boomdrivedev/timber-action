@@ -1,35 +1,14 @@
-# moon runs timber-action's checks. The root project holds what spans the
-# tree; each part with its own language or tooling, the action among them,
-# is a project of its own, listed here, holding its own checks. A
-# branch's policy requires checks by tag:
-#   check-static  each project's format, lint and typecheck tasks, the
-#                 root's licenses and lint-shellcheck among them, which
-#                 run no test and build nothing: the one tag every branch
-#                 of every boomdrive kit requires (the user, 2026-12-03)
-# Each check is tagged with its layer too, which agents and people run by
-# hand and no gate requires:
-#   check-fast    format, lint, typecheck and each project's tests
-# The projects and their tasks:
-#   root          format (treefmt), lint (statix), lint-actions
-#                 (actionlint), lint-shellcheck (shellcheck), licenses
-#                 (check-licenses.sh) and licenses-cases, its cases
-#   action        lint (Biome), typecheck (tsc), release (the pin of
-#                 timber, check-release.ts), test (the unit tests) and
-#                 test-seam (the seam suite), and install (npm ci),
-#                 untagged, which typecheck and the tests depend on
-#                 (sign-in-registry, tagged check-sign-in-registry
-#                 alone, is the proof on staging, which a person runs)
-# A task whose inputs are identical to a run that passed on this host, in
-# any worktree, replays from .moon/cache/outputs (a link into the git
-# common dir, made by devenv.nix), so every task's inputs name everything
-# it reads.
+# Every branch's gate requires the tags check-static and check-openspec;
+# check-fast adds the tests, which people and agents run by hand.
+#
+# A task whose inputs match a run that passed on this host, in any worktree,
+# replays from .moon/cache/outputs, so a task's inputs name everything it reads.
 $schema: 'https://moonrepo.dev/schemas/workspace.json'
 
 projects:
   root: '.'
   action: 'action'
 
-# --affected compares against the merge-base with main.
 vcs:
   client: 'git'
   defaultBranch: 'main'
