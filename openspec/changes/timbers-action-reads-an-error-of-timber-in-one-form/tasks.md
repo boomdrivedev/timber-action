@@ -26,8 +26,8 @@ design.md's "Facts for the builder to check again" first.
 
 ## 4. The files together
 
-- [ ] 4.1 Format with `devenv shell -- treefmt`, which runs with no sluice, and lint the files with `sluice exec main -- biome lint action/src/timber.ts action/src/timber.test.ts action/src/run.test.ts action/src/cache-push.ts action/src/cache-push.test.ts action/src/cache-run.test.ts`.
-- [ ] 4.2 Verify the types of the package with `sluice exec main -- moon run action:typecheck`.
+- [x] 4.1 Format with `devenv shell -- treefmt`, which runs with no sluice, and lint the files with `sluice exec main -- biome lint action/src/timber.ts action/src/timber.test.ts action/src/run.test.ts action/src/cache-push.ts action/src/cache-push.test.ts action/src/cache-run.test.ts`.
+- [x] 4.2 Verify the types of the package with `sluice exec main -- moon run action:typecheck`.
 
 ## Workflow follow-up
 
