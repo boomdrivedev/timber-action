@@ -44,7 +44,7 @@ makes"). It is no task here.
 
 - [x] 6.1 Format with `devenv shell -- treefmt`, which runs with no sluice, and lint with `sluice exec bolt/timbers-action-binds-the-registry-its-sign-in-names -- biome lint action/src/inputs.ts action/src/docker.ts action/src/docker.test.ts action/src/github-registry.ts action/src/github-registry.test.ts action/src/run.ts action/src/run.test.ts action/src/apply.github.test.ts action/src/cache-run.ts action/src/metadata.test.ts`.
 - [x] 6.2 Verify the types of the package with `sluice exec bolt/timbers-action-binds-the-registry-its-sign-in-names -- moon run action:typecheck`.
-- [ ] 6.3 Once everything is committed, run the whole gate once with `sluice exec bolt/timbers-action-binds-the-registry-its-sign-in-names`, with no command after it. Name each red task and the failed test.
+- [x] 6.3 Once everything is committed, run the whole gate once with `sluice exec bolt/timbers-action-binds-the-registry-its-sign-in-names`, with no command after it. Its required checks run only in the pool `forge`, so on this host it runs none of them: run them and every test here with `sluice exec bolt/timbers-action-binds-the-registry-its-sign-in-names -- moon run ':#check-static' ':#check-openspec' ':#check-fast'`. Name each red task and the failed test.
 
 ## Commits
 
