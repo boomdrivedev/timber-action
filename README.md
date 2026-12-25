@@ -151,6 +151,12 @@ timber prints no answer, the push sets no output, and fails naming
 timber's exit code and its standard error. A failed push fails the checks
 job.
 
+A failed step shows timber's message and then each command that helps, on a
+line of its own as `next: <command>`. An error in `result` is an object
+`error` with `kind`, `message` and `next`. From a timber before that form,
+it names its kind in its own `answer`, with the reason beside it. The output
+`answer` is `unreadable` for a kind that the action does not know.
+
 ## The dispatch
 
 The action reads what to do from the dispatch's inputs, not from its own:
@@ -344,6 +350,12 @@ it names no such channel. A channel that follow holds, because its
 installations did not all last report one version, is `ok`. Where the
 publish or a deleted branch's close prints no answer, the action sets no
 output, and fails naming timber's exit code and its standard error.
+
+A failed step shows timber's message and then each command that helps, on a
+line of its own as `next: <command>`. An error in `result` is an object
+`error` with `kind`, `message` and `next`. From a timber before that form,
+it names its kind in its own `answer`, with the reason beside it. The output
+`answer` is `unreadable` for a kind that the action does not know.
 
 ## The drive's store
 

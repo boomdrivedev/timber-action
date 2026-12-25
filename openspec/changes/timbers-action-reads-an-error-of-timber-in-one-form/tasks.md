@@ -22,7 +22,7 @@ design.md's "Facts for the builder to check again" first.
 
 ## 3. The README
 
-- [ ] 3.1 In `README.md`, under "The push's outputs" and "Outputs", say that a failed step shows timber's message and then each command that helps, as `next: <command>`; that an error in `result` is an object `error` with `kind`, `message` and `next`, or, from a timber before that form, names its kind in `answer`; and that a kind the action does not know is `unreadable` in `answer`. The words speak of any project. No moon task reads Markdown. Verify that `grep -c "next: <command>" README.md` prints 2.
+- [x] 3.1 In `README.md`, under "The push's outputs" and "Outputs", say that a failed step shows timber's message and then each command that helps, as `next: <command>`; that an error in `result` is an object `error` with `kind`, `message` and `next`, or, from a timber before that form, names its kind in `answer`; and that a kind the action does not know is `unreadable` in `answer`. The words speak of any project. No moon task reads Markdown. Verify that `grep -c "next: <command>" README.md` prints 2.
 
 ## 4. The files together
 
