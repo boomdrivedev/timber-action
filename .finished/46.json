@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 46,
+  "branch": "main",
+  "head": "59ecebb4d44a44ec244642bdfb94e75bca7ba7a2",
+  "from": {
+    "agent": "bolt/timber-actions-release-tags-a-commit-that-main-landed",
+    "worktree": "pull/16",
+    "head": "bolt/timber-actions-release-tags-a-commit-that-main-landed"
+  },
+  "submitted": "2026-12-21T09:45:36Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "ca5ab83fa7f35f85280bae885e4f2b80f5a5e10f",
+    "on": "584722da76167fc3965b61b5dbe12a42db6078fa",
+    "submissions": [
+      46
+    ]
+  },
+  "result": "passed",
+  "landed_as": "80a7b3ab2dbf9746b7fea6bd0ac36c1e24b8348b",
+  "subject": "bolt/timber-actions-release-tags-a-commit-that-main-landed",
+  "under_test_ms": 45000,
+  "span": "00-560365c9da085509e57cca5079156598-c3c2c59267f2a85a-01"
+}

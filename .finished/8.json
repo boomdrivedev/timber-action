@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 8,
+  "branch": "main",
+  "head": "9802020bd04d6e7dcba97ebf293deb8d102cca1a",
+  "from": {
+    "agent": "bolt/timber-applies-an-environment-in-a-github-job",
+    "worktree": "pull/2",
+    "head": "bolt/timber-applies-an-environment-in-a-github-job"
+  },
+  "submitted": "2026-12-14T18:37:43Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "1ed6cb4ed47f4f247880afa28f55ea3628bec783",
+    "on": "1caed1aa40f30dbfec7bdf4ab858d537c4c69657",
+    "submissions": [
+      8
+    ]
+  },
+  "result": "passed",
+  "landed_as": "c96c47e040ab2cd2159077307c3cc51f1d4364dd",
+  "subject": "bolt/timber-applies-an-environment-in-a-github-job",
+  "under_test_ms": 21000,
+  "span": "00-b83d6d68ed960ee6339aa9f23c9619f2-e316c7725de1224a-01"
+}

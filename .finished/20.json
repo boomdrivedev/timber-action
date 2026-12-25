@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 20,
+  "branch": "main",
+  "head": "034c8773482735f052a2d33ac64976723b8e50e8",
+  "from": {
+    "agent": "fix/main--a-macos-arm64-runner-takes-timbers-darwin-archive",
+    "worktree": "pull/6",
+    "head": "fix/main--a-macos-arm64-runner-takes-timbers-darwin-archive"
+  },
+  "submitted": "2026-12-17T15:58:06Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "031f3bd9393c902094e169f00198dfa007810417",
+    "on": "61d54cafe5e480cd09646bd4d32f61fa656f8a01",
+    "submissions": [
+      20
+    ]
+  },
+  "result": "passed",
+  "landed_as": "f3eba855b0a56dcdb75a1ed5c453c59741df2cbf",
+  "subject": "fix/main--a-macos-arm64-runner-takes-timbers-darwin-archive",
+  "under_test_ms": 20000,
+  "span": "00-1d6e5685dfa4cbb4ea8c33dc356f687a-7bb9f7137becfbce-01"
+}

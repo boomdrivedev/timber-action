@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 14,
+  "branch": "main",
+  "head": "de86c3bb76e1b82bb5e8e6d0b3bc2577cf2202c1",
+  "from": {
+    "agent": "bolt/a-checks-job-pushes-its-cache-by-timbers-action",
+    "worktree": "pull/4",
+    "head": "bolt/a-checks-job-pushes-its-cache-by-timbers-action"
+  },
+  "submitted": "2026-12-16T14:27:38Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "287ca4b509313db6355b9803cc802bc9bb442b74",
+    "on": "c8eff53c12c6bcce296c0ff431109d8986626db0",
+    "submissions": [
+      14
+    ]
+  },
+  "result": "passed",
+  "landed_as": "b086a8d76c96fe191a9bb26cb4c61a6ac793c6b3",
+  "subject": "bolt/a-checks-job-pushes-its-cache-by-timbers-action",
+  "under_test_ms": 21000,
+  "span": "00-e0148648dae161262bb6f6fa00a28750-ca35dbd7c89be016-01"
+}

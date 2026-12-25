@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 23,
+  "branch": "main",
+  "head": "f5737877d68f5a15eedefbd6e2e289018ca02df0",
+  "from": {
+    "agent": "bolt/timbers-action-runs-the-one-timber-workflow",
+    "worktree": "pull/7",
+    "head": "bolt/timbers-action-runs-the-one-timber-workflow"
+  },
+  "submitted": "2026-12-17T17:35:42Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "cf166a268463202f6dcbf49b8a297091b4c5379c",
+    "on": "f3eba855b0a56dcdb75a1ed5c453c59741df2cbf",
+    "submissions": [
+      23
+    ]
+  },
+  "result": "passed",
+  "landed_as": "4ea1754135cb3d12b42a7b7dfff526d8fa653f08",
+  "subject": "bolt/timbers-action-runs-the-one-timber-workflow",
+  "under_test_ms": 20000,
+  "span": "00-4be3e799d29e38f385632a601fc87687-55a5b4f7379bc923-01"
+}

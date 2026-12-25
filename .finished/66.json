@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 66,
+  "branch": "main",
+  "head": "f4da9b4756641e871ee889cf59573ffc5c867c71",
+  "from": {
+    "agent": "bolt/timbers-action-reads-the-one-form-of-an-error",
+    "worktree": "pull/21",
+    "head": "bolt/timbers-action-reads-the-one-form-of-an-error"
+  },
+  "submitted": "2026-12-25T02:11:48Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "cdcfa7d8985dc152a9c7171beca3095dd202d504",
+    "on": "c77a558a8c102c098098c98a2acc7a5147aa7c46",
+    "submissions": [
+      66
+    ]
+  },
+  "result": "passed",
+  "landed_as": "00c517aea6c6dffd50fceca5eb2cde03981fe1d8",
+  "subject": "bolt/timbers-action-reads-the-one-form-of-an-error",
+  "under_test_ms": 174000,
+  "span": "00-965aad27a74271be8f549ae67fcb0b15-6aa03b6fb0deb343-01"
+}
