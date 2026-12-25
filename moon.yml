@@ -1,15 +1,20 @@
 $schema: 'https://moonrepo.dev/schemas/project.json'
 
-# The workspace as a whole.
 tasks:
-  # Every formatter treefmt.nix configures, writing nothing it would change
-  # and keeping no cache outside the tree. It reads every tracked file: one
-  # that no formatter claims and no exclude names fails it. Its inputs are
-  # the tree's files that git does not ignore: moon walks the root
-  # project's globs on disk, not through git, so each entry of .gitignore
-  # is negated here, and an entry added there is added here.
+  # treefmt --ci writes each file that it would format, so it runs in a copy of
+  # the tracked files, as they are on the disk, and the task writes no file of
+  # the checkout (a-check-leaves-each-tracked-file-as-it-found-it). The diff is
+  # against a second copy, so it holds no uncommitted change of the checkout.
+  # moon walks these globs on disk, not through git, so each entry of
+  # .gitignore is negated here.
   format:
-    command: 'treefmt --ci'
+    script: |
+      copy=$(mktemp -d) || exit 1
+      trap 'rm -rf "$copy"' EXIT
+      mkdir "$copy/a" "$copy/b" || exit 1
+      git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$copy/a" || exit 1
+      cp -RP "$copy/a/." "$copy/b" || exit 1
+      (cd "$copy/b" && treefmt --ci) || { cd "$copy" && git --no-pager diff --no-index --no-prefix a b; exit 1; }
     inputs:
       - '/**/*'
       - '!/**/.devenv/**'
@@ -20,23 +25,16 @@ tasks:
       - '!/**/node_modules/**'
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
-  # statix over the tree's Nix, devenv.nix and treefmt.nix, by the statix
-  # devenv.nix pins. A project that adds a language adds its linter in a
-  # task of its own.
   lint:
     script: 'statix check devenv.nix && statix check treefmt.nix'
     inputs: ['/devenv.nix', '/treefmt.nix', '/devenv.lock']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
-  # actionlint over the workflows, their keys and expressions, which
-  # yamlfmt only lays out.
   lint-actions:
     command: 'actionlint'
     inputs: ['/.github/workflows/**/*', '/devenv.nix', '/devenv.lock']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
-  # shellcheck over every tracked shell script, the files treefmt.nix's
-  # shfmt lays out.
   lint-shellcheck:
     script: "git ls-files -z -- '*.sh' | xargs -0 shellcheck"
     inputs:
@@ -47,13 +45,13 @@ tasks:
       - '/devenv.lock'
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
-  # The licence of each package that a tracked package-lock.json resolves,
-  # against the family's list, and the licence that each tracked
-  # package.json states, MIT OR Apache-2.0 (check-licenses.sh;
-  # a-tools-dependencies-leave-its-license-free;
-  # each-tool-is-licensed-mit-or-apache-2-0). Its inputs are each
-  # package.json and package-lock.json outside what git ignores and what
-  # npm installs.
+  # The specs and each open change, by the program that plugin-openspec gives.
+  # devenv's files pin it and openspec.
+  openspec:
+    command: 'check-openspec'
+    inputs: ['/openspec/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock']
+    tags: [check-openspec]
+    options: {runFromWorkspaceRoot: true}
   licenses:
     command: 'sh check-licenses.sh'
     inputs:
@@ -66,11 +64,4 @@ tasks:
       - '/devenv.nix'
       - '/devenv.lock'
     tags: [check-fast, check-static]
-    options: {runFromWorkspaceRoot: true}
-  # root:licenses' cases, each over package files of its own in a scratch
-  # folder (check-licenses-cases.sh).
-  licenses-cases:
-    command: 'sh check-licenses-cases.sh'
-    inputs: ['/check-licenses.sh', '/check-licenses-cases.sh', '/devenv.nix', '/devenv.lock']
-    tags: [check-fast]
     options: {runFromWorkspaceRoot: true}

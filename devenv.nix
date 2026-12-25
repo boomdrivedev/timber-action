@@ -1,4 +1,5 @@
 {
+  inputs,
   pkgs,
   lib,
   ...
@@ -41,14 +42,10 @@ let
       '';
     };
 
-  # OpenSpec, which writes this repository's changes and the Claude Code
-  # skills and commands the tree tracks under .claude/: the release timber,
-  # flume, sluice and boomdrive pin, built as nixpkgs builds its older one.
-  # Bump the version, then each hash from the mismatch the build reports,
-  # then write the skills and commands again with it: `openspec init
-  # --tools claude --profile custom`, with the user's OpenSpec
-  # configuration naming the family's ten workflows, propose, explore, new,
-  # continue, apply, ff, sync, archive, bulk-archive and verify.
+  # A bump takes each hash from the mismatch the build reports, then writes
+  # .claude/'s skills and commands again: `openspec init --tools claude
+  # --profile custom`, with the user's OpenSpec configuration naming the ten
+  # workflows there.
   openspecVersion = "1.14.3";
   openspec = pkgs.openspec.overrideAttrs (
     finalAttrs: _: {
@@ -68,19 +65,11 @@ let
     }
   );
 
-  # The linter root:lint runs over the tree's Nix: nixpkgs' build, pinned
-  # by devenv.lock and asserted to be this version, so every host that
-  # runs the gate runs the same. treefmt.nix's nixfmt and deadnix are from
-  # the same nixpkgs.
+  # devenv.lock pins each of these; the assert fails a lock that moves one.
   statix =
     assert pkgs.statix.version == "0.5.8-unstable-2026-07-17";
     pkgs.statix;
 
-  # The linters of the action and its workflows, each in a task of its own
-  # and none inside treefmt: Biome over the TypeScript and JSON by
-  # biome.json, which treefmt.nix's Biome lays out by too, and actionlint
-  # over the workflows. nixpkgs' builds, pinned by devenv.lock and asserted
-  # to be these versions, as statix is.
   biome =
     assert pkgs.biome.version == "2.5.13";
     pkgs.biome;
@@ -88,11 +77,6 @@ let
     assert pkgs.actionlint.version == "1.7.12";
     pkgs.actionlint;
 
-  # The licence check: root:licenses reads each npm lockfile with jq, and
-  # root:lint-shellcheck lints its scripts with shellcheck. nixpkgs'
-  # builds, pinned by devenv.lock and asserted to be these versions, so
-  # every host that runs the gate runs the same
-  # (tools-at-their-pinned-versions).
   jq =
     assert pkgs.jq.version == "1.8.2";
     pkgs.jq;
@@ -100,9 +84,7 @@ let
     assert pkgs.shellcheck.version == "0.11.0";
     pkgs.shellcheck;
 
-  # The application toolchain .prototools pins, on PATH. proto's home is
-  # this repository's, in the git common dir so every worktree shares it,
-  # and only this repository's pins are read (no global .prototools).
+  # In the git common dir, so every worktree shares it.
   protoHome = ''
     PROTO_HOME="$(${lib.getExe pkgs.git} rev-parse --path-format=absolute --git-common-dir)/proto"
     export PROTO_HOME
@@ -113,30 +95,20 @@ let
   '';
 in
 {
-  # The system tools are this file's, pinned by devenv.lock; the application
-  # tools (moon and Node) are .prototools', installed by the
-  # timber-action:proto:install task on entering the shell and activated by
-  # enterShell. Every moon command in this repository runs inside
-  # `devenv shell`.
   packages = [
     pkgs.git
     proto
-    # The changes and specs.
     openspec
-    # The root's lint (moon.yml).
+    inputs.plugin-openspec.packages.${pkgs.stdenv.hostPlatform.system}.check-openspec
     statix
-    # The action's lint (action/moon.yml) and the root's lint-actions.
     biome
     actionlint
-    # The licence check and the lint of its scripts (moon.yml).
     jq
     shellcheck
   ];
 
-  # moon's task archives (.moon/cache/outputs) are a link into the git common
-  # dir, so every worktree shares them; the rest of .moon/cache records the
-  # checkout's absolute paths and stays its own. moon's home is the
-  # repository's too, so no moon of the user's runs in a task.
+  # Every worktree shares moon's task archives. The rest of .moon/cache records
+  # the checkout's absolute paths, so it stays the worktree's own.
   enterShell = ''
     if _moon_root="$(git rev-parse --show-toplevel 2>/dev/null)" &&
       _moon_common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"; then
@@ -154,9 +126,8 @@ in
     ${activate}
   '';
 
-  # The tool versions .prototools lists, installed before enterShell
-  # activates them. A task, not part of enterShell, so a script that only
-  # sources the shell's environment never installs.
+  # A task, not part of enterShell, so a script that only sources the shell's
+  # environment never installs.
   tasks."timber-action:proto:install" = {
     exec = ''
       cd "$(${lib.getExe pkgs.git} rev-parse --show-toplevel)"
@@ -169,9 +140,8 @@ in
   treefmt.enable = true;
   treefmt.config = {
     imports = [ ./treefmt.nix ];
-    # The tree is found from where treefmt runs, by this file, rather than
-    # devenv's evaluated root written into the wrapper: with that, a
-    # wrapper evaluated elsewhere checks the other tree.
+    # Not devenv's evaluated root, with which a wrapper evaluated elsewhere
+    # checks the other tree.
     projectRootFile = "devenv.nix";
   };
 }

@@ -34,24 +34,12 @@ jobs:
       id-token: write
       packages: write
     steps:
-      # One line differs from what timber writes, the step's `uses:`.
-      # timber's releases are stuck: v1 installs timber 0.18.0, which has
-      # no `draft` key of github_release and whose publish runs moon, and
-      # timber's versions after v0.19.0 have no GitHub release. So the
-      # step names timber-action's commit b88205d by its full hash. The
-      # action at that commit takes no `registry`, since the job learns
-      # its registry from the cloud when it signs in
-      # (`timber-binds-the-registry-of-the-checkouts-drive`). Its release
-      # file names timber's fix build timber-e6edd1c, with an archive for
-      # each system timber runs on, macOS on ARM64 among them
-      # (`every-family-tool-has-a-command-line-for-each-system-and-a-site`),
-      # and whose publish runs no build tool
-      # (`a-publish-runs-no-build-tool`), checked by its digests
-      # (`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build`).
-      # Once a major of the action takes no `registry` and installs a
-      # timber release that carries `timber init actions` and `draft`, a
-      # commit names that major again, as timber writes it.
-      - uses: boomdrivedev/timber-action@b88205d056b361a69aee0bbac12e54a390eab3be
+      # Two inputs are not as timber writes them. The action's v1 requires
+      # `registry`. `credentials` is the stored token alone, where timber adds the
+      # job's own, which cannot move `v<major>` to a commit whose workflow files
+      # differ.
+      - uses: boomdrivedev/timber-action@v1
         with:
+          registry: ${{ vars.TIMBER_REGISTRY }}
           drive: ${{ vars.TIMBER_DRIVE }}
           credentials: ${{ secrets.TIMBER_CREDENTIALS }}

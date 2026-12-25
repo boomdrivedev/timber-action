@@ -7,10 +7,11 @@
 // signs nothing (a-host-pushes-only-the-cache-entries-of-its-own-tasks).
 // A refusal names the input, and never the password's value.
 //
-// `timber push --left --json`, as timber 0.18.0 prints it, answers
-// {"answer": "ok", "value": {"at", "entries": [...]}}, each entry
-// {"build", "answer", ...} answered on its own, or a whole refusal; it
-// exits with the worst entry's kind, an absent entry counting as ok
+// `timber push --left --json` answers {"answer": "ok", "value": {"at",
+// "entries": [...]}}, each entry naming its `build` and answered on its
+// own, or it answers one error for the whole push. timber.ts reads an
+// error, a whole one's or an entry's, in either form that timber prints.
+// timber exits with the worst entry's kind, an absent entry counting as ok
 // (timber's commands/push.rs).
 
 import { posix } from "node:path";
@@ -18,7 +19,7 @@ import { accept, type Checked, refuse } from "./checked.ts";
 import type { RunFolder } from "./folder.ts";
 import { input, type Registry, readRegistry } from "./inputs.ts";
 import type { Ran } from "./system.ts";
-import { exitKind, type Kind, kinds, reasonWords, timberEnv, worst } from "./timber.ts";
+import { exitKind, type Kind, kindOf, reasonWords, timberEnv, worst } from "./timber.ts";
 
 export interface CacheInputs {
   /** The folder that sluice's action checked out and ran the checks in, an absolute path. */
@@ -92,12 +93,6 @@ type Json = Record<string, unknown>;
 
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function kindOf(value: unknown): Kind | undefined {
-  return isObject(value) && kinds.includes(value.answer as Kind)
-    ? (value.answer as Kind)
-    : undefined;
 }
 
 /**
