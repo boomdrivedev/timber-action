@@ -142,3 +142,46 @@ test("timber's push gets the job's PATH and PROTO_HOME, and the run's folders, a
     DOCKER_CONFIG: folder.docker,
   });
 });
+
+// timber's errors in the one form, which every tool prints
+// (every-tool-prints-an-error-in-one-json-form).
+const errorOf = (kind: string, message: string, next: readonly string[]) => ({
+  error: { kind, message, next },
+});
+
+test("the one form: a whole refusal fails the step with its message and its command", () => {
+  const answer = printed(errorOf("unreadable", "the run's report does not parse", ["moon check"]));
+  assert.deepEqual(readCachePush(ran(3, answer)), {
+    answer: "unreadable",
+    result: answer.trim(),
+    failed: "timber push answered unreadable: the run's report does not parse\nnext: moon check",
+  });
+});
+
+test("the one form: an entry refused beside one pushed is named by its build, with its command", () => {
+  const answer = left([
+    pushed("b7e1"),
+    {
+      build: "c3d4",
+      ...errorOf("refused", "the store refused it\ndenied: write_package\n", ["timber status"]),
+    },
+  ]);
+  assert.deepEqual(readCachePush(ran(1, answer)), {
+    answer: "refused",
+    result: answer.trim(),
+    failed:
+      "timber push exited 1: c3d4: refused: the store refused it\ndenied: write_package\nnext: timber status",
+  });
+});
+
+test("the one form: an entry absent, and exit 0: the step succeeds, as timber counts it", () => {
+  const answer = left([
+    pushed("b7e1"),
+    { build: "c3d4", ...errorOf("absent", "no archive of c3d4 on this host", []) },
+  ]);
+  assert.deepEqual(readCachePush(ran(0, answer)), {
+    answer: "ok",
+    result: answer.trim(),
+    failed: undefined,
+  });
+});
