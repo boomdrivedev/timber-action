@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 53,
+  "branch": "bolt/timbers-action-runs-on-every-system",
+  "head": "0acd55b7c8bd74d16759a229a80875c47653c49b",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T09:40:25Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "landed",
+  "tested": {
+    "combination": "208adbc7cc48e9ff2a2d3336290997bc8994d201",
+    "on": "1dbf26d79cb4a452e2aa01ebf1dbc4fc3b9592c5",
+    "submissions": [
+      53
+    ]
+  },
+  "result": "passed",
+  "landed_as": "4ab0b1eb776c30c4743da0f5b572e273aa4a71c0",
+  "under_test_ms": 22000,
+  "span": "00-b26b26ef69fd22b50f5984ae82997a30-6725e54ecf418b28-01"
+}

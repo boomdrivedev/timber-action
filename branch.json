@@ -1,0 +1,30 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/timbers-action-runs-on-every-system",
+  "log": "sluice/log@1",
+  "base": "a553295c61478f75a6c8d73baf1262018caff332",
+  "verified": true,
+  "covered_by": {
+    "at": "a553295c61478f75a6c8d73baf1262018caff332",
+    "result": "passed",
+    "ran": 0,
+    "replayed": 0
+  },
+  "window": 2,
+  "next_place": 7,
+  "next_candidate": 7,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "a553295c61478f75a6c8d73baf1262018caff332",
+  "made_from": "main",
+  "kept": "2026-12-25T02:18:34Z",
+  "pool_starts": {
+    "forge": [
+      5,
+      3
+    ]
+  }
+}
