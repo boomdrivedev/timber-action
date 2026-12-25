@@ -273,3 +273,27 @@ test("a timber that printed no JSON fails the step, and sets no output", async (
   ]);
   assert.equal(fake.modeOf(root), undefined);
 });
+
+// timber's error in the one form, which every tool prints
+// (every-tool-prints-an-error-in-one-json-form).
+test("the one form: an entry refused sets the outputs, and ends the log with its message and its command", async () => {
+  const answer = left([
+    pushed("b7e1"),
+    {
+      build: "c3d4",
+      error: {
+        kind: "refused",
+        message: "the store refused acme/web/cache/moon:c3d4\ndenied: write_package",
+        next: ["timber status"],
+      },
+    },
+  ]);
+  const fake = runner(() => ({ code: 1, stdout: answer, stderr: "" }));
+  assert.equal(await runCachePush(fake), 1);
+  assert.deepEqual(outputs(fake), { answer: "refused", result: answer.trim() });
+  const failure =
+    "::error::timber push exited 1: c3d4: refused: the store refused acme/web/cache/moon:c3d4%0Adenied: write_package%0Anext: timber status";
+  assert.deepEqual(errors(fake), [failure]);
+  assert.equal(fake.printed.at(-1), failure);
+  assert.equal(fake.modeOf(root), undefined);
+});
