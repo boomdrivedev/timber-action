@@ -1196,3 +1196,80 @@ test("a dispatch of a channel that status names for no installation applies at t
   );
   assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
 });
+
+// timber's errors in the one form, which every tool prints
+// (every-tool-prints-an-error-in-one-json-form).
+const errorOf = (kind: string, message: string, next: readonly string[]) => ({
+  error: { kind, message, next },
+});
+const errors = (fake: FakeSystem) => fake.printed.filter((line) => line.startsWith("::error::"));
+
+test("the one form: an apply refused sets the outputs, and ends the log with its message and its command", async () => {
+  const refusal = printed({
+    ...errorOf("refused", "main may not promote web/prod\nits promoters are release", [
+      "timber policy",
+    ]),
+    drive: "d1",
+  });
+  const fake = runner({ drive: "d1", environment: "staging" }, (args) =>
+    args[0] === "apply"
+      ? { code: 1, stdout: refusal, stderr: "" }
+      : staging(ok(statusSays([installed(shouldRun("1.2.0"))])))(args),
+  );
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(outputs(fake), { answer: "refused", result: refusal.trim() });
+  const failure =
+    "::error::timber apply answered refused: main may not promote web/prod%0Aits promoters are release%0Anext: timber policy";
+  assert.deepEqual(errors(fake), [failure]);
+  assert.equal(fake.printed.at(-1), failure);
+  assert.equal(fake.modeOf(root), undefined);
+});
+
+test("the one form: a verify refused shows its message, and the apply runs at the run's commit", async () => {
+  const refusal = printed(errorOf("refused", "no claim of 1.2.0 counts", ["timber policy"]));
+  const fake = runner(
+    { drive: "d1", environment: "staging" },
+    staging(ok(statusSays([installed(shouldRun("1.2.0"))])), {
+      code: 1,
+      stdout: refusal,
+      stderr: "",
+    }),
+  );
+  assert.equal(await run(fake), 0);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args[0]),
+    ["status", "verify", "apply"],
+  );
+  assert.deepEqual(checkedOut(fake), [sha]);
+  assert.ok(
+    fake.printed.includes(
+      `timber-action applies staging at the run's commit ${sha}: timber verify answered refused: no claim of 1.2.0 counts\nnext: timber policy`,
+    ),
+  );
+  assert.deepEqual(outputs(fake), { answer: "ok", result: applied.trim() });
+});
+
+test("the one form: a publish with one component refused follows the other, and fails with its message", async () => {
+  const publish = published([
+    version("web", "0.2.0"),
+    { ...errorOf("refused", "api:image did not pass", ["timber status"]), component: "api" },
+  ]);
+  const fake = pusher((args) =>
+    args[0] === "publish"
+      ? { code: 1, stdout: publish, stderr: "" }
+      : ok(followed("web", { beta: "ok" })),
+  );
+  assert.equal(await run(fake), 1);
+  assert.deepEqual(
+    timberRuns(fake).map((ran) => ran.args),
+    [publishOf("main"), followOf("web", "0.2.0")],
+  );
+  assert.deepEqual(outputs(fake), {
+    answer: "refused",
+    result: publish.trim(),
+    published: '{"web":{"version":"0.2.0","tag":"v0.2.0"}}',
+  });
+  assert.deepEqual(errors(fake), [
+    "::error::timber publish exited 1: api: refused: api:image did not pass%0Anext: timber status",
+  ]);
+});
