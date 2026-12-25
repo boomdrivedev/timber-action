@@ -644,3 +644,100 @@ test("a verify answered refused names none, in timber's words", (t) => {
 test("a verify whose revision is no commit names none", (t) => {
   t.assert.snapshot(readRevision({ code: 0, stdout: verified("main"), stderr: "" }));
 });
+
+// timber's errors in the one form, which every tool prints
+// (every-tool-prints-an-error-in-one-json-form). Each test holds its
+// expected words itself.
+const errorOf = (kind: string, message: string, next: unknown = []) => ({
+  error: { kind, message, next },
+});
+const applyOf = (answer: unknown, code = 1) =>
+  readCommand("apply", { code, stdout: printed(answer), stderr: "" });
+
+test("the one form: a command answered absent, refused or unreadable names its kind and its message", () => {
+  for (const [kind, code] of [
+    ["absent", 4],
+    ["refused", 1],
+    ["unreadable", 3],
+  ] as const) {
+    const answer = { ...errorOf(kind, "the store (drive d1) gave no version"), drive: "d1" };
+    assert.deepEqual(applyOf(answer, code), {
+      answer: kind,
+      result: printed(answer).trim(),
+      failed: `timber apply answered ${kind}: the store (drive d1) gave no version`,
+    });
+  }
+});
+
+test("the one form: a command's message of two lines stands as printed, but for its last line's end", () => {
+  const message = "the store refused web\ndenied: permission_denied: write_package";
+  const failed = `timber apply answered refused: ${message}`;
+  assert.equal(applyOf(errorOf("refused", message)).failed, failed);
+  assert.equal(applyOf(errorOf("refused", `${message}\n`)).failed, failed);
+});
+
+test("the one form: a command's next gives a line for each command that helps, in its order", () => {
+  const failedOf = (next: string[]) =>
+    applyOf(errorOf("absent", "the policy declares no channel stabel", next), 4).failed;
+  const words = "timber apply answered absent: the policy declares no channel stabel";
+  assert.equal(failedOf([]), words);
+  assert.equal(failedOf(["timber policy"]), `${words}\nnext: timber policy`);
+  assert.equal(
+    failedOf(["timber policy", "timber status"]),
+    `${words}\nnext: timber policy\nnext: timber status`,
+  );
+});
+
+test("the one form: a command's error shows none of its further members", () => {
+  const answer = {
+    error: {
+      kind: "refused",
+      message: "the landing (branch, origin) refused: main has not landed 4f2a9c1",
+      next: [],
+      source: { seam: "landing", profile: "branch, origin" },
+      what: "a revision",
+      why: { not_landed: { branch: "main", revision: "4f2a9c1" } },
+      said: "no such commit",
+      unrecorded: "the store is read-only",
+    },
+  };
+  assert.equal(
+    applyOf(answer).failed,
+    "timber apply answered refused: the landing (branch, origin) refused: main has not landed 4f2a9c1",
+  );
+});
+
+test("the one form: a command's kind that the action does not know counts as unreadable, and the words name it", () => {
+  const outcome = applyOf(errorOf("rate_limited", "the registry asks for a pause"));
+  assert.equal(outcome.answer, "unreadable");
+  assert.equal(outcome.failed, "timber apply answered rate_limited: the registry asks for a pause");
+  assert.equal(applyOf(errorOf("ok", "no such kind"), 0).answer, "unreadable");
+});
+
+test("the one form: a command's error with no message in text gives its kind alone, then its commands", () => {
+  const outcome = applyOf({ error: { kind: "refused" } });
+  assert.equal(outcome.answer, "refused");
+  assert.equal(outcome.failed, "timber apply answered refused");
+  assert.equal(
+    applyOf({ error: { kind: "refused", message: 7, next: ["timber policy"] } }).failed,
+    "timber apply answered refused\nnext: timber policy",
+  );
+});
+
+test("the one form: a command's next that is no list, or an item of it that is no text, is passed over", () => {
+  const failedOf = (next: unknown) => applyOf(errorOf("refused", "main may not", next)).failed;
+  const words = "timber apply answered refused: main may not";
+  assert.equal(failedOf("timber policy"), words);
+  assert.equal(failedOf([1, "timber policy", null]), `${words}\nnext: timber policy`);
+});
+
+test("the one form: a command's error that is a text, or that names no kind, is no answer", () => {
+  for (const error of ["refused", { message: "main may not", next: [] }, { kind: 1 }]) {
+    const stdout = printed({ error });
+    assert.deepEqual(readCommand("apply", { code: 1, stdout, stderr: "crashed\n" }), {
+      answer: undefined,
+      result: stdout.trim(),
+      failed: "timber apply printed no answer: it exited 1: crashed",
+    });
+  }
+});

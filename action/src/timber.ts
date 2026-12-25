@@ -5,10 +5,18 @@
 // environment's installation follows for this apply, such as one channel
 // that the pattern alpha/* makes (each-bolt-moves-an-alpha-channel-of-its-own).
 // The close names the deleted branch, as the publish and the follow name
-// the pushed one, and timber judges which channels that branch moved. timber prints one JSON document,
-// {"answer": "ok" | "refused" | "unreadable" | "absent", ...}, as timber
-// 0.18.0 prints it (timber-seams' answer_json), and exits 0, 1, 3 or 4
-// for the four. A follow's ok answer holds each channel it followed, each
+// the pushed one, and timber judges which channels that branch moved.
+// timber prints one JSON document, and exits 0, 1, 3 or 4 where it
+// answers ok, refused, unreadable or absent. An answer that is one is
+// {"answer": "ok", "value": ...}. An error is {"error": {"kind",
+// "message", "next", ...}} with no answer beside it, its kind one of the
+// other three (every-tool-prints-an-error-in-one-json-form). A timber
+// from before that form, as 0.18.0 to 0.24.6 are, prints an error as
+// {"answer": "refused", "refused": {...}}, the reason under its kind
+// (timber-seams' answer_json). kindOf and reasonWords read both forms,
+// for a whole document and for each part that is answered on its own, and
+// nothing else here reads an error.
+// A follow's ok answer holds each channel it followed, each
 // answered on its own and naming its channel as {"component", "name"}
 // (timber-core's Follows and PublishFollowed). A publish's ok answer holds
 // the policy's answer and each component's, in the policy's order, each
@@ -131,14 +139,45 @@ function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function kindOf(value: unknown): Kind | undefined {
+/** The object `error` of an answer in the one form, where it names its kind in text. */
+function errorOf(value: unknown): (Json & { readonly kind: string }) | undefined {
+  const error = isObject(value) ? value.error : undefined;
+  return isObject(error) && typeof error.kind === "string"
+    ? { ...error, kind: error.kind }
+    : undefined;
+}
+
+/**
+ * The kind of an answer, or of a part answered on its own: its error's,
+ * where a word that is none of an error's three counts as unreadable, else
+ * the one that `answer` names; undefined where it is in neither form.
+ */
+export function kindOf(value: unknown): Kind | undefined {
+  const error = errorOf(value);
+  if (error !== undefined) {
+    return error.kind === "absent" || error.kind === "refused" ? error.kind : "unreadable";
+  }
   return isObject(value) && kinds.includes(value.answer as Kind)
     ? (value.answer as Kind)
     : undefined;
 }
 
-/** An answer that is not ok, in timber's words: its source, what, why and what the source said. */
+/**
+ * An answer that is not ok, in timber's words: an error's kind as timber
+ * printed it, its message, and each command of its next on a line of its
+ * own; or, in the form before it, its source, what, why and what the
+ * source said. A member that is missing or of another type is passed over.
+ */
 export function reasonWords(answer: Json): string {
+  const error = errorOf(answer);
+  if (error !== undefined) {
+    const message =
+      typeof error.message === "string" ? `: ${error.message.replace(/\n$/, "")}` : "";
+    const next = (Array.isArray(error.next) ? error.next : [])
+      .filter((command) => typeof command === "string")
+      .map((command) => `\nnext: ${command}`);
+    return `${error.kind}${message}${next.join("")}`;
+  }
   const kind = kindOf(answer) ?? "unreadable";
   const reason = answer[kind];
   if (!isObject(reason)) return kind;
