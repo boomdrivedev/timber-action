@@ -10,6 +10,16 @@ exports[`the inputs' table of cases 1`] = `
 
 exports[`the inputs' table of cases 10`] = `
 {
+  "case": "signer-not-one-word",
+  "answer": {
+    "ok": false,
+    "words": "the input signer is not one word: it is empty, or holds whitespace or a control character: \\"the main\\""
+  }
+}
+`;
+
+exports[`the inputs' table of cases 11`] = `
+{
   "case": "the-fewest-inputs",
   "answer": {
     "ok": true,
@@ -17,7 +27,8 @@ exports[`the inputs' table of cases 10`] = `
       "signer": "main",
       "username": "octocat",
       "password": "ghs_password",
-      "token": "ghs_token"
+      "token": "ghs_token",
+      "githubToken": "ghs_job"
     }
   }
 }
@@ -33,6 +44,7 @@ exports[`the inputs' table of cases 2`] = `
       "username": "octocat",
       "password": "ghs_password",
       "token": "ghs_token",
+      "githubToken": "ghs_job",
       "drive": "d1"
     }
   }
@@ -40,6 +52,16 @@ exports[`the inputs' table of cases 2`] = `
 `;
 
 exports[`the inputs' table of cases 3`] = `
+{
+  "case": "no-github-token",
+  "answer": {
+    "ok": false,
+    "words": "the input github-token is empty"
+  }
+}
+`;
+
+exports[`the inputs' table of cases 4`] = `
 {
   "case": "no-identity-token",
   "answer": {
@@ -49,7 +71,7 @@ exports[`the inputs' table of cases 3`] = `
 }
 `;
 
-exports[`the inputs' table of cases 4`] = `
+exports[`the inputs' table of cases 5`] = `
 {
   "case": "no-registry-password",
   "answer": {
@@ -59,7 +81,7 @@ exports[`the inputs' table of cases 4`] = `
 }
 `;
 
-exports[`the inputs' table of cases 5`] = `
+exports[`the inputs' table of cases 6`] = `
 {
   "case": "no-registry-username",
   "answer": {
@@ -69,7 +91,7 @@ exports[`the inputs' table of cases 5`] = `
 }
 `;
 
-exports[`the inputs' table of cases 6`] = `
+exports[`the inputs' table of cases 7`] = `
 {
   "case": "no-token",
   "answer": {
@@ -79,7 +101,7 @@ exports[`the inputs' table of cases 6`] = `
 }
 `;
 
-exports[`the inputs' table of cases 7`] = `
+exports[`the inputs' table of cases 8`] = `
 {
   "case": "registry-given-empty",
   "answer": {
@@ -89,22 +111,12 @@ exports[`the inputs' table of cases 7`] = `
 }
 `;
 
-exports[`the inputs' table of cases 8`] = `
+exports[`the inputs' table of cases 9`] = `
 {
   "case": "registry-given",
   "answer": {
     "ok": false,
     "words": "the input registry is gone, since a job learns its registry from the cloud when it signs in: remove it from the step, and name the registry once, in the account's settings"
-  }
-}
-`;
-
-exports[`the inputs' table of cases 9`] = `
-{
-  "case": "signer-not-one-word",
-  "answer": {
-    "ok": false,
-    "words": "the input signer is not one word: it is empty, or holds whitespace or a control character: \\"the main\\""
   }
 }
 `;

@@ -21,6 +21,8 @@ export interface Inputs {
   readonly username: string;
   readonly password: string;
   readonly token: string;
+  /** The job's own token, which the run signs in to GitHub's registry with. */
+  readonly githubToken: string;
   /** The drive's id that the input drive names, where it names one. */
   readonly drive: string | undefined;
 }
@@ -70,6 +72,8 @@ export function readInputs(env: Readonly<Record<string, string>>): Checked<Input
   if (password === "") return refuse("the input registry-password is empty");
   const token = input(env, "token");
   if (token === "") return refuse("the input token is empty");
+  const githubToken = input(env, "github-token");
+  if (githubToken === "") return refuse("the input github-token is empty");
   const drive = input(env, "drive");
   if (drive !== "" && !driveId.test(drive)) {
     return refuse(
@@ -81,6 +85,7 @@ export function readInputs(env: Readonly<Record<string, string>>): Checked<Input
     username,
     password,
     token,
+    githubToken,
     drive: drive === "" ? undefined : drive,
   });
 }

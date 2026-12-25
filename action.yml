@@ -35,6 +35,10 @@ inputs:
     description: The token the action's checkout of the repository, and timber's fetches from it, are authorized with.
     required: false
     default: ${{ github.token }}
+  github-token:
+    description: The job's own token, which the run signs in to GitHub's registry, ghcr.io, with. No step gives it.
+    required: false
+    default: ${{ github.token }}
 
 outputs:
   answer:

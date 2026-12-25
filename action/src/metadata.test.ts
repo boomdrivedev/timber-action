@@ -41,6 +41,13 @@ test("the action declares no input registry, and the push still requires its own
   assert.equal(inputs.registry?.required, true);
 });
 
+test("GitHub's registry: the root action's github-token is not required and is the job's own token", () => {
+  const inputs = metadata.inputs as Record<string, Record<string, unknown>>;
+  assert.equal(inputs["github-token"]?.required, false);
+  assert.equal(inputs["github-token"]?.default, "${{ github.token }}");
+  assert.equal(Object.hasOwn(push.inputs as object, "github-token"), false);
+});
+
 test("the branding is layers in orange", () => {
   assert.deepEqual(metadata.branding, { icon: "layers", color: "orange" });
 });
