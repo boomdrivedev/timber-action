@@ -21,6 +21,9 @@
       "LICENSE-APACHE"
       # Git's own list of what it ignores.
       ".gitignore"
+      # The drawing of the structure: root:lint-structure checks its format by
+      # LikeC4's own formatter.
+      "structure/*.c4"
       # Empty markers that keep OpenSpec's directories in the tree.
       "*.gitkeep"
       # Caches.
