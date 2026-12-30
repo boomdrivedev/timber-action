@@ -23,6 +23,7 @@ tasks:
       - '!/**/.moon/cache/**'
       - '!/**/.DS_Store'
       - '!/**/node_modules/**'
+      - '!/.structure/**'
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   lint:
@@ -44,6 +45,14 @@ tasks:
       - '/devenv.nix'
       - '/devenv.lock'
     tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true}
+  # The drawing of the structure: its references, its warnings and its format,
+  # by the program that boomdrive gives. devenv.lock names the shared part's
+  # version.
+  lint-structure:
+    script: 'check-structure'
+    inputs: ['/structure/**/*', '/devenv.nix', '/devenv.lock']
+    tags: [check-static]
     options: {runFromWorkspaceRoot: true}
   # The specs and each open change, by the program that plugin-openspec gives.
   # devenv's files pin it and openspec.
