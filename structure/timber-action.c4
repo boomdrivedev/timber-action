@@ -4,19 +4,13 @@ model {
     apply = container 'Apply step' {
       description 'Runs Timber for a push, a deleted branch or a deploy'
       metadata {
-        paths ['action.yml', 'action/src/main.ts', 'action/src/run.ts']
+        paths ['action.yml', 'action/src/main.ts', 'action/src/run.ts', 'action/src/post.ts']
       }
     }
     push = container 'Push step' {
       description 'Pushes the cache entries that a checks job left'
       metadata {
-        paths ['push/action.yml', 'action/src/cache-main.ts', 'action/src/cache-run.ts', 'action/src/cache-push.ts']
-      }
-    }
-    cleanup = container 'Post step' {
-      description 'Removes what a step left, after the job'
-      metadata {
-        paths ['action/src/post.ts']
+        paths ['push/action.yml', 'action/src/cache-main.ts', 'action/src/cache-run.ts', 'action/src/cache-push.ts', 'action/src/post.ts']
       }
     }
     pin = container 'Pin script' {
@@ -31,24 +25,18 @@ model {
         paths ['action/release.json', 'action/setups.json']
       }
     }
-    folder = store 'Run folder' {
-      description 'Timber, logins, credentials and the checkout, for one run'
-      metadata {
-        paths ['action/src/folder.ts']
-      }
-    }
     apply -[calls]-> pins 'reads'
-    apply -[calls]-> folder 'fills, then removes'
     apply -[calls]-> github 'clones, downloads from'
     apply -[calls]-> boomdrive.timber 'runs'
     push -[calls]-> pins 'reads'
-    push -[calls]-> folder 'fills, then removes'
     push -[calls]-> github 'downloads from'
     push -[calls]-> boomdrive.timber 'runs'
-    cleanup -[calls]-> folder 'removes'
     pin -[calls]-> pins 'writes'
     pin -[calls]-> github 'downloads from'
   }
+
+  // From what has no code.
+  you -[calls]-> boomdrive.timber-action.pin 'runs'
 }
 
 views {
