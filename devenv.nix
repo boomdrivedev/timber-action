@@ -95,6 +95,8 @@ let
   '';
 in
 {
+  imports = [ "${inputs.boomdrive}/nix/devenv/structure.nix" ];
+
   packages = [
     pkgs.git
     proto

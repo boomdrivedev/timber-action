@@ -30,6 +30,11 @@ OpenSpec's skills and commands under `.claude/` are tracked as the
 OpenSpec `devenv.nix` pins writes them, and written again when its pin
 moves.
 
+## Structure
+
+The drawing of what runs here and what it keeps is `structure/timber-action.c4`.
+A box or an arrow changes in the commit that changes its code.
+
 ## Landing
 
 Work lands on main only through sluice: work on a worktree branch and

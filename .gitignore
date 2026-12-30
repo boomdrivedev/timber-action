@@ -3,3 +3,4 @@
 devenv.local.nix
 .moon/cache/
 node_modules/
+/.structure/
